@@ -156,9 +156,9 @@ function answer(kind) {
 
 const WRITE_UP = `## Load the map last
 
-All three saw the same delay. They differ on where most of it comes from: Notes blames the images, Studio and Field blame the map.
+Everyone saw the same delay. They differ on where most of it comes from, the images or the map.
 
-1. **Move the map below the photos.** Field measured 1.3 s instead of 4.1 s without it.
+1. **Move the map below the photos.** The first photo then came after 1.3 s instead of 4.1 s.
 2. **Resize photos on upload** to 640 px. The largest is 6.2 MB today.
 
 Still open: old links keep pointing at the big files.`;
