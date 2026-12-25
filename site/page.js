@@ -135,7 +135,9 @@ $('more').addEventListener('click', () => { if (waiting()) { call(); $('go').foc
 const watch = () => { stage.setAwake(seen.hero && seen.page); corner(); };
 new IntersectionObserver(([entry]) => { seen.hero = entry.isIntersecting; watch(); }, { threshold: .08 }).observe($('stage'));
 document.addEventListener('visibilitychange', () => { seen.page = !document.hidden; watch(); });
-new ResizeObserver(() => { measure(); stage.size(); stage.snap(); stage.set({}); place(); }).observe($('stage'));
+const settle = () => { measure(); stage.size(); stage.snap(); stage.set({}); place(); };
+new ResizeObserver(settle).observe($('stage'));
+document.fonts?.addEventListener('loadingdone', settle); // a font that comes late makes other lines
 const clock = () => { if (seen.hero && seen.page) { place(); stage.tick(); } setTimeout(clock, plan.bubble || !plan.trip ? 120 : 600); };
 function corner() {
   const el = $('corner'), { trip } = plan; el.hidden = !trip || seen.hero; if (el.hidden) return;

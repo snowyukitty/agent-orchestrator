@@ -17,7 +17,8 @@ const docs = path.resolve(process.argv.find(arg => arg.startsWith('--docs='))?.s
 const SIZES = [[320, 640], [390, 844], [768, 1024], [1024, 768], [1440, 900]], LANGS = { en: '', ja: 'ja/', 'zh-Hant': 'zh-Hant/' };
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.woff2': 'font/woff2' };
 const LIMIT_MS = 150_000;
-const home = fs.mkdtempSync(path.join(os.tmpdir(), 'ao-site-'));
+const home = path.join(os.tmpdir(), 'ao-site-check'); // its own and always the same one, so none pile up
+fs.mkdirSync(home, { recursive: true });
 app.setPath('userData', home); app.on('window-all-closed', () => {});
 const guard = setTimeout(() => { console.error('✗ took too long'); app.exit(1); }, LIMIT_MS);
 
@@ -73,7 +74,8 @@ app.whenReady().then(async () => {
   const server = http.createServer((request, response) => {
     let file = path.join(docs, decodeURIComponent(request.url.split('?')[0])); if (request.url.endsWith('/')) file = path.join(file, 'index.html');
     const inside = !path.relative(docs, file).startsWith('..');
-    fs.readFile(inside ? file : '', (error, bytes) => { response.writeHead(error ? 404 : 200, { 'content-type': TYPES[path.extname(file)] || 'text/plain' }); response.end(bytes || ''); });
+    const send = () => fs.readFile(inside ? file : '', (error, bytes) => { response.writeHead(error ? 404 : 200, { 'content-type': TYPES[path.extname(file)] || 'text/plain' }); response.end(bytes || ''); });
+    if (file.endsWith('.woff2')) setTimeout(send, 900); else send(); // letters arrive late in real life
   });
   await new Promise(done => server.listen(0, '127.0.0.1', done)); const base = `http://127.0.0.1:${server.address().port}/`, remote = new Set();
   session.defaultSession.webRequest.onBeforeRequest((details, answer) => { const ok = details.url.startsWith(base) || details.url.startsWith('data:'); if (!ok && /^(https?|wss?):/.test(details.url)) remote.add(details.url); answer({ cancel: !ok && /^(https?|wss?):/.test(details.url) }); });
@@ -91,9 +93,8 @@ app.whenReady().then(async () => {
     window.destroy(); if (problems.length) bad += 1;
     console.log(`${problems.length ? '✗' : '✓'} ${lang} ${width}×${height}${seen.heads ? `: ${seen.heads} headlines` : ''}`); for (const [what, detail] of problems) console.log(`    ${what}${detail === '' ? '' : ` (${detail})`}`);
   };
-  await Promise.all(Array.from({ length: 3 }, async () => { while (jobs.length) await one(jobs.shift()); }));
+  await Promise.all(Array.from({ length: 4 }, async () => { while (jobs.length) await one(jobs.shift()); }));
   if (remote.size) { bad += 1; console.log(`✗ asked for something elsewhere: ${[...remote].join(', ')}`); }
   console.log(bad ? `${bad} page check(s) failed` : `${SIZES.length * 3} rides, nothing in the way, nothing remote`);
   clearTimeout(guard); server.close(); app.exit(bad ? 1 : 0);
 });
-app.on('quit', () => { try { fs.rmSync(home, { recursive: true, force: true }); } catch { /* still in use: the system clears its temp folder */ } });
