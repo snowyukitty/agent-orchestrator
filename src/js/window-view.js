@@ -282,9 +282,9 @@ export class WindowView {
       if (active) { const el = route.querySelector(`[data-road-text="${CSS.escape(active)}"]`); el?.focus({ preventScroll: true }); el?.setSelectionRange(...spot); }
       if (going && here !== this.shownStop) { this.shownStop = here; const el = route.querySelector('.now'); if (el) route.scrollTo({ left: Math.max(0, el.offsetLeft - route.clientWidth / 2 + el.offsetWidth / 2), behavior: this.stage.calm ? 'auto' : 'smooth' }); }
     }
-    const crew = crewOf(blocks), go = $('btn-run'); go.textContent = live ? w.again : w.go; go.classList.toggle('long', go.textContent.length > 4);
+    const crew = crewOf(blocks), go = $('btn-run'); go.textContent = live ? w.again : w.go; go.classList.toggle('long', wide(go.textContent) > 4);
     go.disabled = !live && ((this.asksTeam() && !crew.length) || crew.some(b => !b.params.profileId));
-    $('btn-stop').classList.toggle('long', w.halt.length > 4);
+    $('btn-stop').classList.toggle('long', wide(w.halt) > 4);
     $('btn-plan').classList.toggle('hidden', !over);
   }
   handOptions(send) {
@@ -434,6 +434,8 @@ export class WindowView {
   mini(blocks, lanes) { return miniBus(crewOf(blocks || []).map((b, i) => { const p = this.who(b.params.profileId); return { kind: p.kind, tint: p.tint, on: lanes ? lanes[i] : true }; })); }
 }
 
+/** Letters, counting a kanji as two. */
+const wide = text => [...text].reduce((n, c) => n + (c > '⺀' ? 2 : 1), 0);
 const starts = stop => crewOf(stop.blocks).length;
 /** The old field was one line; pasted line breaks become spaces, as there. */
 export function singleLine(field) {

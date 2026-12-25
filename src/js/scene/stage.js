@@ -92,6 +92,7 @@ export class Stage {
     L.vw.to = L.W - sheet; L.road.to = L.H - s.band - GROUND; this.narrow = L.vw.to < 640;
     const len = A.busLength(columnsFor(bus.count)), share = this.narrow ? 0.62 : s.plan ? 0.5 : 0.52;
     L.busS.to = Math.max(0.3, Math.min(bus.count ? 1.14 : 1.3, L.vw.to * share / len, (L.road.to - 82) / bus.height));
+    bus.legible(L.busS.to);
     L.busX.to = L.vw.to - len * L.busS.to - (sheet ? 20 : 56);
   }
   snap() { for (const k of ['vw', 'road', 'busX', 'busS', 'trip', 'sky']) this.L[k].snap(); this.bus.snap(); }
@@ -177,8 +178,10 @@ export class Stage {
   }
   tags(a, step) {
     const scale = a.s, key = `${Math.round(step)}|${Math.round(scale * 40)}`; if (a.tagKey === key) return; a.tagKey = key;
-    const width = step / scale - 6, [t1, t2] = a.tag.children;
-    t1.textContent = a.p.more ? '' : A.fit(a.p.name, width, A.FONT.name(20)); t2.textContent = A.fit(a.p.make, width, A.FONT.small(14));
+    // Small animals keep readable labels.
+    const width = step / scale - 6, [t1, t2] = a.tag.children, f1 = Math.max(20, 15.5 / scale), f2 = Math.max(14, 13 / scale);
+    t1.setAttribute('style', `font-size:${f1}px`); t2.setAttribute('style', `font-size:${f2}px`); t1.setAttribute('y', 13 + f1); t2.setAttribute('y', 17 + f1 + f2);
+    t1.textContent = a.p.more ? '' : A.fit(a.p.name, width, A.FONT.name(f1)); t2.textContent = A.fit(a.p.make, width, A.FONT.small(f2));
   }
   dropActor(id) { this.actors.get(id)?.g.remove(); this.actors.delete(id); }
   walk(a, pts, speed) { // resolves when the last point is reached
@@ -320,7 +323,7 @@ export class Stage {
     if (key !== this.moved) {
       this.moved = key;
       $.far.firstChild.setAttribute('transform', `translate(${-((L.trip.v * .5) % 1) * PERIOD} 0)`); $.mid.firstChild.setAttribute('transform', `translate(${-x} 0)`); $.road.querySelector('.mv').setAttribute('transform', `translate(${-(x % 85)} 0)`);
-      $.pole.innerHTML = s.plan || L.trip.v < .3 ? `<g transform="translate(${-L.trip.v * PERIOD} 0)">${A.busStop(this.narrow ? 24 : 52, L.road.v - 22)}</g>` : '';
+      $.pole.innerHTML = s.plan || L.trip.v < .3 ? `<g transform="translate(${-L.trip.v * PERIOD} 0)"><g transform="translate(${this.narrow ? 24 : 52} ${L.road.v - 22}) scale(${clamp((L.road.v - 150) / 230, .42, 1)})">${A.busStop(0, 0)}</g></g>` : '';
     }
     const jig = Math.abs(roll) > .4 ? Math.sin(now / 45) * 1.6 : 0;
     $.bus.setAttribute('transform', `translate(${L.busX.v} ${L.road.v + 4 + jig}) scale(${L.busS.v}) rotate(${bus.kneel.v * 1.1} ${bus.doorX} 0)`);
@@ -372,7 +375,7 @@ export class Stage {
     }
     const hop = a.path ? Math.abs(Math.sin(a.dist / 24)) * 11 : 0, rot = a.path ? Math.sin(a.dist / 24) * 5 : held ? clamp((a.x.to - a.x.v) / 6, -16, 16) : 0;
     a.g.setAttribute('transform', `translate(${a.x.v.toFixed(1)} ${a.y.v.toFixed(1)}) scale(${a.s.toFixed(3)})`); a.bod.setAttribute('transform', `translate(0 ${(-hop).toFixed(1)}) rotate(${rot.toFixed(1)} 0 -60)`);
-    const tagged = a.state === 'queue' && !held && a.s > .5; a.tag.setAttribute('visibility', tagged ? 'visible' : 'hidden'); if (tagged) this.tags(a, this.q.step);
+    const tagged = a.state === 'queue' && !held && this.q.step > 40; a.tag.setAttribute('visibility', tagged ? 'visible' : 'hidden'); if (tagged) this.tags(a, this.q.step);
     return on;
   }
 

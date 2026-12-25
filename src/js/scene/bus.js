@@ -67,9 +67,16 @@ export class Bus {
   fit() { this.len.to = A.busLength(columnsFor(this.count, this.one)); this.up.to = this.count > this.one ? A.DECK : 0; }
   /** How tall it stands with its sign, once it has settled. */
   get height() { return 294 + this.up.to; }
+  /** A small bus keeps readable names; the second line gives way first. */
+  legible(scale) {
+    const name = Math.round(Math.min(30, Math.max(19, 13.5 / scale)));
+    if (name === this.nameSize) return; this.nameSize = name; this.text();
+  }
   text() {
+    const size = this.nameSize || 19, two = size < 21;
     for (const s of this.seats) if (s.nm) {
-      s.nm.textContent = A.fit(s.p.name, 88, A.FONT.name(19)); s.sb.textContent = A.fit(s.p.sub, 90, A.FONT.small(14));
+      s.nm.setAttribute('style', `font-size:${size}px`); s.nm.setAttribute('y', two ? -85 : -74);
+      s.nm.textContent = A.fit(s.p.name, 90, A.FONT.name(size)); s.sb.textContent = two ? A.fit(s.p.sub, 90, A.FONT.small(14)) : '';
       if (this.o.seats) s.el.setAttribute('aria-label', s.p.label || `${s.p.name}, ${s.p.sub || ''}`);
     }
   }
