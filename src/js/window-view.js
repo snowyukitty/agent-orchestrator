@@ -353,6 +353,10 @@ export class WindowView {
   saved() { const stored = !!this.app._workflowSourceFile; $('btn-save').classList.toggle('hidden', this.foreign || !this.app.workflow.blocks.length || (stored && !this.app._dirty)); }
   initRoad() {
     const route = $('route');
+    // Where more road follows, it fades out. No word is cut in half at the edge.
+    const edges = () => { const left = Math.ceil(route.scrollLeft), more = route.scrollWidth - route.clientWidth; route.classList.toggle('more-left', left > 2); route.classList.toggle('more-right', left < more - 2); };
+    route.addEventListener('scroll', edges, { passive: true });
+    new ResizeObserver(edges).observe(route); new MutationObserver(edges).observe(route, { childList: true });
     route.addEventListener('click', (e) => {
       const plus = e.target.closest('[data-plus]'), open = e.target.closest('[data-open-stop]');
       if (plus) return this.openPalette(Number(plus.dataset.plus)); if (open) this.openStop(Number(open.dataset.openStop)); return undefined;
