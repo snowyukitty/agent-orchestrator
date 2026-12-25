@@ -49,6 +49,12 @@ for (const one of receipts('site/cards', ['card-en.png', 'card-ja.png', 'card-zh
 // ── The page, once per language ──
 const styles = read('docs/site/page.css');
 const scripts = fs.existsSync(path.join(DOCS, 'site')) ? fs.readdirSync(path.join(DOCS, 'site'), { recursive: true }).filter(file => String(file).endsWith('.js')).map(file => read(`docs/site/${String(file).replaceAll('\\', '/')}`)).join('\n') : '';
+// Two things are allowed, and only these: the English page may ask its own host for the country (entry.js), and one
+// key keeps the language somebody picked (entry.js reads it, start.js writes it). The foot of the page says both.
+const ENTRY = "fetch('/cdn-cgi/trace', { signal: AbortSignal.timeout(1000), credentials: 'omit' })", KEY = 'agent-orchestrator.lang';
+const allowed = [[ENTRY, 1], [`localStorage.getItem('${KEY}')`, 1], [`localStorage.setItem('${KEY}', link.hreflang.split('-')[0])`, 1]];
+let others = scripts;
+for (const [part, times] of allowed) { if (scripts.split(part).length - 1 !== times) fail(`docs/site must hold “${part}” exactly ${times} time(s)`); others = others.replaceAll(part, ''); }
 const networkPatterns = [
   [/\bfetch\s*\(/, 'fetch'], [/\bXMLHttpRequest\b/, 'XMLHttpRequest'], [/\bWebSocket\b/, 'WebSocket'], [/\bEventSource\b/, 'EventSource'],
   [/\bsendBeacon\s*\(/, 'sendBeacon'], [/<form\b/i, 'form submission'], [/\b(?:local|session)Storage\b|document\.cookie/, 'storage'],
@@ -59,13 +65,15 @@ for (const [lang, dir] of Object.entries(PAGES)) {
   const name = `docs/${dir}index.html`, html = read(name), must = (part, why) => { if (!html.includes(part)) fail(`${name} must ${why}`); };
   must(`<html lang="${lang}">`, 'declare its language');
   must("default-src 'none'", 'keep its strict content policy');
-  must("connect-src 'none'", 'keep connections disabled');
+  must(lang === 'en' ? "connect-src 'self'" : "connect-src 'none'", lang === 'en' ? 'allow its own host and nothing else' : 'keep connections disabled');
+  if (html.includes('site/entry.js') !== (lang === 'en')) fail(`${name}: only the English page chooses a language on a first visit`);
+  if (html.split('<details class="langs">').length !== 3) fail(`${name} must have the language menu at the top and at the foot`);
   must('class="skip"', 'keep its skip link');
   must(`<link rel="canonical" href="${SITE}${dir}">`, 'keep its canonical address');
   for (const [other, at] of Object.entries(PAGES)) must(`hreflang="${other}" href="${SITE}${at}"`, `point at its ${other} version`);
   must(`<meta property="og:image" content="${SITE}site/card-${lang}.png">`, 'use its own card');
   must('href="https://github.com/snowyukitty/agent-orchestrator"', 'link to the project');
-  for (const [pattern, label] of networkPatterns) if (pattern.test(`${html}\n${scripts}`)) fail(`${name} must not use ${label}`);
+  for (const [pattern, label] of networkPatterns) if (pattern.test(`${html}\n${others}`)) fail(`${name} must not use ${label}`);
   // Snowy has chosen no licence and published no release. Change this with them.
   if (/open[- ]source|free software|オープンソース|開源|開放原始碼|releases\/|\.exe\b|\.msi\b/i.test(html)) fail(`${name} promises a licence or a download that does not exist`);
   const lost = [...new Set(html.match(/[\u3000-\u9fff\uff00-\uffef]/g) || [])].filter(char => !covered.includes(char));

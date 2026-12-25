@@ -1,6 +1,6 @@
 # The public page
 
-One page, three languages, no framework and no request to anywhere.
+One page, three languages, no framework, and no request to any other site.
 
 | File | What it is |
 |---|---|
@@ -8,13 +8,22 @@ One page, three languages, no framework and no request to anywhere.
 | `pictures.mjs` | Still pictures, drawn with the app's kit; also the no-script version |
 | `page.js`, `page.css` | What answers when somebody plays |
 | `marks.mjs` | Where a Chinese or Japanese line may end: after a mark, or at a `\|` in the copy |
-| `start.js` | Chooses between the played and the still version before the first paint |
+| `start.js` | Chooses between the played and the still version before the first paint; closes the language menus and keeps a choice |
+| `entry.js` | Which language a first visit to the root address opens in |
 | `cards/` | Link cards per language, a scene without words, and the poster frame |
 | `fonts/` | Noto Sans TC and JP cut to the characters in use, with their licence |
 
 `npm run site` writes the page into `docs/`, together with copies of the app's
 own `scene/`, `trip`, `words` and `cast` modules. The trip on the page is the
 app's stage and the app's rules with made-up events, and it says so.
+
+## First visit
+
+The root address opens in the reader's saved choice, else in Japanese from Japan and in Traditional Chinese from
+Taiwan, else in English. A link to a language, and `?lang=en`, opens as linked. The country comes from
+`/cdn-cgi/trace`, which only Cloudflare answers, so this works on the mirror. **GitHub Pages gives no country:
+there a first visit always opens in English**, and only a saved choice changes that. The foot of the page tells
+readers about both; keep that sentence true when this changes.
 
 `npm run verify:site` rides the finished page at five widths in each language and
 fails when a figure or balloon touches the headline, a heading breaks inside a

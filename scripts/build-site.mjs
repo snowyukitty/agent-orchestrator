@@ -37,7 +37,7 @@ function head(c) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src ${c.dir ? "'none'" : "'self'"}; base-uri 'none'; form-action 'none'">
 <title>${esc(c.title)}</title>
 <meta name="description" content="${esc(c.description)}">
 <meta name="theme-color" content="#bfeadd">
@@ -55,7 +55,7 @@ ${LANGS.map(l => `<link rel="alternate" hreflang="${l.lang}" href="${SITE}${l.di
 <meta property="og:image:alt" content="${esc(plain(c.hero.late))}">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="${up}site/page.css">
-<script src="${up}site/start.js"></script>
+${c.dir ? '' : '<script src="site/entry.js"></script>\n'}<script src="${up}site/start.js"></script>
 <script type="module" src="${up}site/page.js"></script>
 </head>`;
 }
@@ -63,7 +63,7 @@ ${LANGS.map(l => `<link rel="alternate" hreflang="${l.lang}" href="${SITE}${l.di
 function page(c) {
   const up = c.dir ? '../' : '', h = c.hero, names = Object.values(CAST).filter(x => x.name !== 'Shell').map(x => x.name).join(c.lang === 'en' ? ', ' : '、');
   const fill = value => value.replace('{agents}', names).replace('{unofficial}', wordsFor(c.lang).unaffiliated);
-  const langs = `<details class="langs"><summary aria-label="${esc(`${c.langs}: ${c.label}`)}">${esc(c.label)}</summary><ul>${LANGS.map(l => `<li><a href="${up}${l.dir ? `${l.dir}/` : './'}" hreflang="${l.lang}" lang="${l.lang}"${l === c ? ' aria-current="true"' : ''}>${esc(l.label)}</a></li>`).join('')}</ul></details>`;
+  const langs = `<details class="langs"><summary aria-label="${esc(`${c.code} ${c.label}${c.lang === 'en' ? ', ' : '、'}${c.langs}`)}">${c.code}</summary><ul>${LANGS.map(l => `<li><a href="${up}${l.dir ? `${l.dir}/` : c.dir ? '?lang=en' : './?lang=en'}" hreflang="${l.lang}" lang="${l.lang}"${l === c ? ' aria-current="true"' : ''}><span class="code">${l.code}</span> ${esc(l.label)}</a></li>`).join('')}</ul></details>`;
   const section = (id, n, body) => `<section class="${id}" id="${id}">${edge(n)}<div class="in">${body}</div></section>`;
   const said = (value, extra = '') => `<p class="said" ${extra}>${flow(value)}</p>`;
   const back = signText(c.lang, { phase: 'waiting', ready: 2, total: 3 });
@@ -103,7 +103,7 @@ npm ci
 npm run sample</pre><p><a href="${REPO}/blob/main/docs/getting-started.md">${esc(c.now.guide)}</a></p></details>`)}
 <div class="leaving">${pic.leaving()}</div>
 </main>
-<footer><p>${flow(wordsFor(c.lang).unaffiliated)}</p><p>${flow(c.foot.fonts)}</p><p>${flow(c.foot.none)}</p></footer>
+<footer><p>${flow(wordsFor(c.lang).unaffiliated)}</p><p>${flow(c.foot.fonts)}</p><p>${flow(c.foot.none)}</p><p>${flow(c.foot.entry)}</p>${langs}</footer>
 <button class="corner" id="corner" type="button" aria-label="${esc(c.corner)}" hidden><svg aria-hidden="true"></svg></button>
 <script type="application/json" id="copy">${JSON.stringify(copy).replace(/</g, '\\u003c')}</script>
 </body>
@@ -115,7 +115,7 @@ export function build() {
   const out = new Map();
   for (const c of LANGS) out.set(path.join(c.dir, 'index.html'), Buffer.from(page(c)));
   for (const [from, to] of Object.entries(SHARED)) out.set(`site/${to}`, Buffer.from(text(`src/js/${from}`).replace(/(from '\.[^']*)\.mjs'/g, "$1.js'")));
-  for (const [from, to] of [['page.js', 'page.js'], ['pictures.mjs', 'pictures.js'], ['marks.mjs', 'marks.js'], ['start.js', 'start.js']]) out.set(`site/${to}`, Buffer.from(text(`site/${from}`).replaceAll('../src/js/', './').replace(/(from '\.[^']*)\.mjs'/g, "$1.js'")));
+  for (const [from, to] of [['page.js', 'page.js'], ['pictures.mjs', 'pictures.js'], ['marks.mjs', 'marks.js'], ['start.js', 'start.js'], ['entry.js', 'entry.js']]) out.set(`site/${to}`, Buffer.from(text(`site/${from}`).replaceAll('../src/js/', './').replace(/(from '\.[^']*)\.mjs'/g, "$1.js'")));
   // The colours and letters of the window come first; the page adds to them.
   out.set('site/page.css', Buffer.from(text('src/styles/tokens.css').replaceAll('../fonts/', 'fonts/').replaceAll('format("woff2");', 'format("woff2"); font-display: swap;') + text('site/page.css')));
   for (const font of FONTS) out.set(`site/fonts/${font}.woff2`, read(`src/fonts/${font}.woff2`));

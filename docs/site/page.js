@@ -25,7 +25,7 @@ paper.setAttribute('class', 'paper-defs'); paper.setAttribute('aria-hidden', 'tr
 // when the words change, and no head or balloon ever reaches them.
 const sky = { head: 150, talk: 220 };
 function measure() {
-  const el = $('h1'), was = el.dataset.now ?? el.textContent; let low = 0;
+  const el = $('h1'), was = el.dataset.now ?? el.textContent; let low = -Infinity; // further down the page every place here is below zero
   for (const text of [h.short, h.full, h.out, h.late, h.home, h.write, h.done]) { write(el, text); low = Math.max(low, el.getBoundingClientRect().bottom); }
   write(el, was); const line = $('bubble').hidden ? 64 : $('bubble').offsetHeight + 22;
   sky.head = low - $('stage').getBoundingClientRect().top + 6; sky.talk = sky.head + line;
@@ -192,10 +192,6 @@ function park() {
   small.timers.push(setTimeout(() => { pic.classList.add('left'); sayIt(4); }, 7200));
 }
 $('put').addEventListener('click', park);
-
-// Links to a section must not leave a closed menu open behind them.
-document.addEventListener('click', (e) => { const menu = document.querySelector('.langs'); if (menu.open && !menu.contains(e.target)) menu.open = false; });
-document.addEventListener('keydown', (e) => { const menu = document.querySelector('.langs'); if (e.key === 'Escape' && menu.open) { menu.open = false; menu.firstElementChild.focus(); } });
 
 // Letters first: the stage measures names, and the wrong font would cut them.
 await document.fonts?.ready; headline(h.short); measure(); say(h.how); hour(); missing(0); show(); clock();

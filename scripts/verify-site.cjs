@@ -46,13 +46,26 @@ async function ride() {
   };
   let watching = true; const watch = () => { look(); if (watching) requestAnimationFrame(watch); }; await document.fonts.ready;
   const rest = ms => new Promise(done => realTimeout(done, ms)), until = async (test, what) => { for (let i = 0; i < 300; i++) { if (test()) return; await rest(100); } throw new Error(`did not see: ${what}`); };
-  await until(() => document.querySelector('#stage .actor'), 'the frog at the stop'); await rest(700); watch();
+  await until(() => document.querySelector('#stage .actor'), 'the frog at the stop'); await rest(700);
+  // Letters or a new size may arrive while somebody reads further down: the scene has to be the same on return.
+  const frog = () => document.querySelector('#stage .actor .bod').getBoundingClientRect().height, tall = frog(); if (tall < 56) say('the frog is too small to see', Math.round(tall));
+  scrollTo(0, document.documentElement.scrollHeight); await rest(250); document.fonts.dispatchEvent(new Event('loadingdone')); await rest(250); scrollTo(0, 0); await rest(400);
+  if (Math.abs(frog() - tall) > tall * .15 || $('bubble').getBoundingClientRect().top > $('stage').getBoundingClientRect().bottom) say('the scene falls apart when letters arrive further down', `${Math.round(tall)} to ${Math.round(frog())}`);
+  watch();
   const tap = node => { const at = node.getBoundingClientRect(), o = { bubbles: true, pointerId: 1, button: 0, clientX: at.x + at.width / 2, clientY: at.y + at.height / 2 }; $('stage').setPointerCapture = () => {}; node.dispatchEvent(new PointerEvent('pointerdown', o)); $('stage').dispatchEvent(new PointerEvent('pointerup', o)); };
   const start = $('h1').textContent; tap(document.querySelector('#stage .actor')); await rest(1500); $('go').click();
   await until(() => !$('more').hidden, 'the call'); const late = $('h1').textContent, sign = document.querySelector('#stage .b-sign .roll').textContent; await rest(2600); $('go').click(); await rest(200); $('more').click();
   await until(() => $('go').classList.contains('done'), 'the end'); await rest(700); watching = false; look();
   $('more').click(); if ($('letter').hidden) say('the parcel does not open');
 
+  // Both language menus: open, on the screen, shut by Escape, and English is where the link says.
+  const menus = all('.langs'); if (menus.length !== 2) say('the language menu is not at the top and at the foot', menus.length);
+  for (const menu of menus) {
+    menu.scrollIntoView({ block: 'center' }); menu.open = true; const list = menu.querySelector('ul').getBoundingClientRect();
+    if (list.left < 0 || list.right > innerWidth || list.top < 0 || list.bottom > innerHeight) say('a language menu opens off the screen', `${Math.round(list.top)} to ${Math.round(list.bottom)}`);
+    for (const a of menu.querySelectorAll('a')) if (a.getBoundingClientRect().height > 50) say('a language takes two lines', a.textContent);
+    dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); if (menu.open) say('Escape does not shut a language menu');
+  }
   for (const d of all('details')) d.open = true; for (const b of all('.tty button, .day button')) if (b.getAttribute('aria-expanded') === 'false') b.click();
   for (const h of all('h1, h2')) { const walk = document.createTreeWalker(h, NodeFilter.SHOW_TEXT); while (walk.nextNode()) { const range = document.createRange(); range.selectNodeContents(walk.currentNode); if (document.documentElement.lang !== 'en' && new Set([...range.getClientRects()].map(r => Math.round(r.top))).size > 1) say('a heading breaks inside a phrase', walk.currentNode.data); } }
   if (document.documentElement.scrollWidth > innerWidth) say('the page scrolls sideways', document.documentElement.scrollWidth - innerWidth);
