@@ -185,6 +185,19 @@ try {
   check('it has its seat from the tap, and is drawn in it once it arrives', seen.at?.join() === 'codex:studio' && !seen.walkers && seen.lit === 1, seen);
 
   seen = await page(async () => {
+    const { stage } = app.view, { svg } = stage, out = {}; stage.still = false; svg.setPointerCapture = () => {}; // the events below are made up
+    for (const end of ['pointercancel', 'pointerup']) {
+      app._setDirty(false); app._newWorkflow(); await new Promise(done => setTimeout(done, 300)); stage.tapQueue('claude-notes'); await new Promise(done => setTimeout(done, 150));
+      const seat = svg.querySelector('.seat[data-id]'), walking = stage.coming.size, x = stage.L.busX.to + 80, y = stage.L.road.v - 90;
+      const say = (type, target, dx = 0) => target.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 7, button: 0, clientX: x + dx, clientY: y }));
+      say('pointerdown', seat); say('pointermove', svg, 20); say('pointermove', svg, 30); say(end, svg, 30); await new Promise(done => setTimeout(done, 400));
+      out[end] = { walking, coming: stage.coming.size, aboard: aboard().join(), lit: stage.bus.seats[0]?.inK.to };
+    }
+    delete svg.setPointerCapture; stage.still = true; return out;
+  });
+  check('picked up on its way to the door and put back, it is in its seat', Object.values(seen).every(one => one.walking === 1 && !one.coming && one.aboard === 'claude-notes' && one.lit === 1), seen);
+
+  seen = await page(async () => {
     app._setDirty(false); trip(); const ask = () => app.workflow.blocks.find(b => b.type === 'agentSend' && !b.params.handoffFrom);
     const saving = app.saveWorkflow(); app.setParam(ask().id, 'text', 'typed on'); await saving; const typed = app._dirty;
     app._setDirty(false); trip(); const other = app.saveWorkflow(); app._setDirty(false); app._newWorkflow(); await other; const file = app._workflowSourceFile;

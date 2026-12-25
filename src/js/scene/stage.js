@@ -448,10 +448,11 @@ export class Stage {
         if (Math.hypot(e.clientX - D.x, e.clientY - D.y) < 6 || D.p.trouble) return;
         const id = D.seat ? D.p.profileId : D.id;
         this.drag = { id, seatId: D.seat ? D.id : null };
-        if (D.seat) this.set({});
+        if (D.seat) { this.coming.delete(D.id); this.set({}); }
         let a = this.actors.get(id);
         if (!a) { a = this.actor({ ...D.p, id, kind: D.p.kind || 'shell', make: '' }); a.x.v = e.clientX; a.y.v = e.clientY + 60; }
-        a.path = null; a.state = 'queue'; a.s = 1.16; a.g.classList.add('drag'); this.$.front.append(a.g); this.drag.a = a; this.queue();
+        const walk = a.path; a.path = null; walk?.done(); // picked up on the way: that walk is over
+        a.state = 'queue'; a.s = 1.16; a.g.classList.add('drag'); this.$.front.append(a.g); this.drag.a = a; this.queue();
       }
       const { a } = this.drag, { L, bus } = this; a.x.to = e.clientX; a.y.to = e.clientY + 58;
       const near = e.clientX > L.busX.to - 60 && e.clientX < L.vw.to && e.clientY > L.road.v - 330 && e.clientY < L.road.v + 80;
