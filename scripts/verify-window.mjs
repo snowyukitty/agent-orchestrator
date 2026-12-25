@@ -70,6 +70,27 @@ try {
   check('Go asks who gets them instead of leaving', !seen.running && seen.waits && seen.says.includes('Notes'), seen);
 
   seen = await page(async () => {
+    const { agents, view } = app, was = agents._state, shown = id => document.getElementById(id).getClientRects().length > 0, out = {};
+    agents._state = { ...was, local: [], routed: [], entrypointFound: false, entrypointChosen: false, sample: false }; agents.render(); app._dirty = false; app._newWorkflow(); await rest();
+    out.offered = shown('btn-try-sample') && shown('btn-first-agent'); out.calm = !document.getElementById('agents-routed-list').querySelector('.warn') && document.getElementById('agents-body').classList.contains('own-first');
+    trip(); press('btn-run'); await rest(); out.gone = !shown('btn-try-sample'); out.running = app.engine.isRunning; out.act = document.querySelector('#toast .btn')?.textContent;
+    agents._state = was; agents.render(); app._dirty = false; app._newWorkflow(); await rest(); out.after = shown('btn-try-sample'); return out;
+  });
+  check('with no account the window offers one, and a sample, and Go says what is missing', seen.offered && seen.calm && seen.gone && !seen.running && seen.act === 'Add an account' && !seen.after, seen);
+
+  seen = await page(async () => {
+    const out = [];
+    for (const language of ['en', 'ja', 'zh-Hant']) {
+      app.view.useSettings({ language }); app._dirty = false; trip(); app.view.board('claude-notes'); app.view.board('codex:studio'); fake(app.workflow.blocks); await rest();
+      const route = document.getElementById('route'), floor = route.getBoundingClientRect().top + route.clientHeight;
+      for (const el of route.querySelectorAll('.stop :is(h3, p)')) if (el.offsetParent && el.getBoundingClientRect().bottom > floor + .5) out.push(`${language}: ${el.textContent}`);
+      app.view.event({ type: 'complete', status: 'completed' }); app.view.backToPlan();
+    }
+    app.view.useSettings({ language: 'en' }); return out;
+  });
+  check('no line under a stop is cut in half during a run, in any language', !seen.length, seen);
+
+  seen = await page(async () => {
     app.view.backToPlan(); trip(); for (const id of ['claude-notes', 'codex:studio']) app.view.board(id);
     app.view.alight(seatOf('claude-notes'));
     app.view.board('grok-field'); document.querySelector('#toast .btn')?.click(); await rest(); return aboard();

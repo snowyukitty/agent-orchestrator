@@ -457,7 +457,7 @@ const ROUTED = { id: 'codex:a', kind: 'routed', agent: 'codex', alias: 'a', disp
 test('a routed profile launches through agent-entrypoint codex shell', () => {
   const spec = agents.buildLaunchSpec(ROUTED, {
     baseEnv: { PATH: '/bin' },
-    entrypointPath: 'C:/AI_Projects/ai-agent-entrypoint',
+    entrypointPath: 'C:/Work/ai-agent-entrypoint',
     exists: () => true,
   });
   assert.equal(spec.file, 'pwsh.exe');
@@ -492,7 +492,7 @@ test('routed sessions prefer the MSI PowerShell 7 over the Store build on PATH',
 test('a routed Codex workflow session is result-input capable', () => {
   const spec = agents.buildLaunchSpec(ROUTED, {
     baseEnv: {},
-    entrypointPath: 'C:/AI_Projects/ai-agent-entrypoint',
+    entrypointPath: 'C:/Work/ai-agent-entrypoint',
     exists: () => true,
     workflowSession: true,
   });
@@ -504,7 +504,7 @@ test('a routed Codex direct-agent session uses the public target run contract an
   const notifyScriptPath = 'C:/AgentOrchestrator/codex-notify.ps1';
   const spec = agents.buildLaunchSpec(ROUTED, {
     baseEnv: { PATH: '/bin' },
-    entrypointPath: 'C:/AI_Projects/ai-agent-entrypoint',
+    entrypointPath: 'C:/Work/ai-agent-entrypoint',
     notifyScriptPath,
     exists: () => true,
     sessionMode: 'direct-agent',

@@ -20,7 +20,7 @@ export const WORDS = {
     next: time => `next ${time}`,
     save: 'Save', close: 'Close', nameLabel: 'Workflow name', newName: 'New Workflow', openLibrary: 'Workflows',
     whos: 'Who’s coming?', whosHow: 'Drag them onto the bus, or just tap.',
-    nobody: 'Nobody here yet', nobodyHow: 'Add an account under Agents, or start with a ready-made trip.',
+    nobody: 'Nobody here yet', nobodyHow: 'Add an account, or watch a trip with made-up ones first.', trySample: 'Try a made-up trip', addFirst: 'Add an account',
     looking: 'Looking for your accounts…',
     signs: {
       empty: 'Empty', ready: 'Ready', riding: 'On the road', all: 'Everyone’s back', done: 'All done', last: 'Last stop',
@@ -77,6 +77,8 @@ export const WORDS = {
       cannotOpen: (name, why) => `“${name}” can’t be opened here: ${why}`,
       readerGone: who => `The answers are addressed to ${who}, who is not on the bus. Choose who gets them, or let ${who} back on.`,
       nobodyThere: who => `One stop is meant for ${who}, who is not on the bus. Choose somebody else there, or let ${who} back on.`,
+      nobodyToBoard: 'Nobody is waiting at the stop yet. Add an account first, and it will turn up there.', sampleOpens: 'The sample opens in a window of its own.', sampleOpen: 'The sample is already open in another window.', sampleFailed: 'The sample could not be opened.',
+      sampleHow: 'This is the sample: made-up accounts, pretend terminals, nothing real. Press Go, and watch who comes back.',
       sampleFiles: 'This is the sample. It keeps its hands off your files, so there is nothing to open or save here. The real app can.',
     },
     sheet: {
@@ -99,6 +101,7 @@ export const WORDS = {
       busMove: 'Move it by the six dots on its side. It remembers its place on each display.', busFull: 'It cannot tell when another app fills the whole screen. Before a film or a talk, turn it off here, or right-click it to put it away until the next run.', busHome: 'Put it back in its corner', still: 'Keep the picture still',
       workflow: 'This workflow', clear: 'Remove all blocks', trips: 'Ready-made trips', about: 'About',
     },
+    madeBy: 'Made by Snowy', licence: 'Open source, under the MIT licence. The licences of everything inside are next to the program.',
     unaffiliated: 'Agent Orchestrator is unofficial. It is not affiliated with, or endorsed by, the companies whose agents it can start. Their product names belong to them.',
     hibernate: { name: 'Hibernate', text: 'This computer will hibernate in', cancel: 'Cancel hibernate' },
     busHint: 'Click to open. Right-click to put it away.',
@@ -129,7 +132,7 @@ export const WORDS = {
     next: time => `次は ${time}`,
     save: '保存', close: '閉じる', nameLabel: 'ワークフロー名', newName: '新しいワークフロー', openLibrary: 'ワークフロー一覧',
     whos: 'だれを乗せる？', whosHow: 'バスまで引っぱるか、クリックしてください。',
-    nobody: 'まだだれもいません', nobodyHow: '「エージェント」でアカウントを追加するか、できあがったコースから始めてください。',
+    nobody: 'まだだれもいません', nobodyHow: 'アカウントを追加するか、まずは架空の乗客で試してみてください。', trySample: '架空の乗客で試す', addFirst: 'アカウントを追加',
     looking: 'アカウントを探しています…',
     signs: {
       empty: '空車', ready: '発車準備OK', riding: '運行中', all: '全員そろいました', done: '運行完了', last: '終点です',
@@ -186,6 +189,8 @@ export const WORDS = {
       cannotOpen: (name, why) => `「${name}」はこのアプリでは開けません：${why}`,
       readerGone: who => `答えの宛先は ${who} ですが、バスに乗っていません。渡す相手を選び直すか、${who} をもう一度乗せてください。`,
       nobodyThere: who => `${who} あての停留所がありますが、${who} はバスに乗っていません。そこで別の相手を選ぶか、${who} をもう一度乗せてください。`,
+      nobodyToBoard: '停留所にはまだだれもいません。先にアカウントを追加すると、ここで待つようになります。', sampleOpens: 'お試し版は、別のウィンドウで開きます。', sampleOpen: 'お試し版は、もう別のウィンドウで開いています。', sampleFailed: 'お試し版を開けませんでした。',
+      sampleHow: 'これはお試し版です。アカウントは架空、端末は見せかけで、本物は何も動きません。「発車」を押して、だれが戻るか見ていてください。',
       sampleFiles: 'これはお試し版です。あなたのファイルにはさわらないので、ここでは開いたり保存したりできません。本物のアプリならできます。',
     },
     sheet: {
@@ -208,6 +213,7 @@ export const WORDS = {
       busMove: '横にある6つの点をつかむと動かせます。場所はディスプレイごとに覚えます。', busFull: 'ほかのアプリが全画面になっているかどうかは、見分けられません。映画や発表の前には、ここでオフにするか、右クリックで次の実行までしまってください。', busHome: 'もとの隅に戻す', still: '絵を動かさない',
       workflow: 'このワークフロー', clear: 'ブロックをすべて外す', trips: 'できあがったコース', about: 'このアプリについて',
     },
+    madeBy: 'Snowy がつくりました', licence: 'オープンソースです（MIT ライセンス）。含まれるもののライセンスは、プログラムと同じフォルダーにあります。',
     unaffiliated: 'Agent Orchestrator は非公式のアプリです。起動できるエージェントの提供元各社とは提携しておらず、推奨も受けていません。製品名は各社のものです。',
     hibernate: { name: '休止状態', text: '休止状態まで', cancel: '休止を取り消す' },
     busHint: 'クリックで開く。右クリックでしまう。',
@@ -238,7 +244,7 @@ export const WORDS = {
     next: time => `下一班 ${time}`,
     save: '儲存', close: '關閉', nameLabel: '工作流程名稱', newName: '新的工作流程', openLibrary: '工作流程清單',
     whos: '今天誰要上車？', whosHow: '把他們拖上車，點一下也可以。',
-    nobody: '這裡還沒有人', nobodyHow: '到「Agent」新增帳號，或直接搭現成的路線。',
+    nobody: '這裡還沒有人', nobodyHow: '先新增帳號，或是用假帳號試一趟看看。', trySample: '用假帳號試一趟', addFirst: '新增帳號',
     looking: '正在找你的帳號…',
     signs: {
       empty: '空車', ready: '準備好了', riding: '行駛中', all: '全員到齊', done: '全部完成', last: '終點站',
@@ -295,6 +301,8 @@ export const WORDS = {
       cannotOpen: (name, why) => `「${name}」在這裡打不開：${why}`,
       readerGone: who => `答案寫明要交給 ${who}，可是它不在車上。請重新選一位，或是讓 ${who} 再上車。`,
       nobodyThere: who => `有一站是給 ${who} 的，可是它不在車上。請在那一站換一位，或是讓 ${who} 再上車。`,
+      nobodyToBoard: '站牌旁還沒有人。先新增帳號，它就會來這裡等車。', sampleOpens: '試玩版會在另一個視窗打開。', sampleOpen: '試玩版已經在另一個視窗開著了。', sampleFailed: '試玩版打不開。',
+      sampleHow: '這是試玩版：帳號是假的，終端機也是假的，不會動到任何真的東西。按「發車」，看看誰先回來。',
       sampleFiles: '這是試玩版，不會碰你的檔案，所以在這裡不能打開或另存。正式的 app 可以。',
     },
     sheet: {
@@ -317,6 +325,7 @@ export const WORDS = {
       busMove: '抓住車身上的六個點就能移動。每個螢幕的位置都會記住。', busFull: '它無法判斷其他 app 是不是正在全螢幕。看影片或簡報之前，請在這裡關掉，或按右鍵收起來，下次執行才會再出現。', busHome: '放回原來的角落', still: '畫面保持不動',
       workflow: '這個工作流程', clear: '移除所有步驟', trips: '現成的路線', about: '關於',
     },
+    madeBy: '由 Snowy 製作', licence: '開放原始碼，採用 MIT 授權。裡面用到的東西，授權都放在程式旁邊。',
     unaffiliated: 'Agent Orchestrator 是非官方的應用程式，與它能啟動的 agent 背後的公司沒有合作關係，也未經其認可。產品名稱屬於各該公司。',
     hibernate: { name: '休眠', text: '這台電腦將進入休眠，倒數', cancel: '取消休眠' },
     busHint: '點一下打開，按右鍵收起來。',

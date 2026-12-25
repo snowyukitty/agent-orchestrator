@@ -108,7 +108,9 @@ export class WindowView {
     const aboard = new Set(crew.map(block => block.params.profileId));
     const queue = this.planning ? this.accounts().filter(p => !aboard.has(p.id)).map((p) => { const a = this.who(p.id); return { id: p.id, kind: a.kind, tint: a.tint, name: a.name, make: a.trouble ? w.seat.trouble : a.make, trouble: a.trouble, label: `${a.name}, ${a.make}. ${a.trouble ? w.seat.trouble : w.boardHint}` }; }) : [];
     const empty = !blocks.length, counts = tally(trip, at), { ready, late, total, open } = counts, stops = groupStops(blocks), index = stopIndexOf(stops, trip.blockId);
-    const everyone = this.accounts().length > 0;
+    const everyone = this.accounts().length > 0, alone = this.accountsKnown && !everyone;
+    $('first-steps').classList.toggle('hidden', !(empty && this.planning && alone));
+    $('btn-more-sample').classList.toggle('hidden', !!this.app.agents?.sample);
     this.stage.set({
       plan: this.planning, run: this.runs, doc: this.app.opened, seats, queue, night: this.night, words: { ...w, more: w.more },
       hello: empty && this.planning ? (everyone || !this.accountsKnown ? { big: everyone ? w.whos : '', small: everyone ? w.whosHow : w.looking } : { big: w.nobody, small: w.nobodyHow }) : null,
@@ -239,7 +241,9 @@ export class WindowView {
       this.toast(trip.carries ? `${text} ${t.kept}` : text, ...look(gone[0]));
     } else if (trip.phase === 'failed') {
       const stops = groupStops(this.blocks), stop = stops[stopIndexOf(stops, trip.failedAt)];
-      this.toast(t.failed(stop ? this.stopTitle(stop) : this.run.name), t.openLog, () => this.openTerminal('log'));
+      const start = trip.lanes.find(lane => lane.key === trip.failedAt), account = start && this.accounts().find(p => p.id === start.profileId);
+      const why = account?.programFound === false ? ` ${w.people.notFoundHow(account.command.trim().split(/\s+/)[0])}` : '';
+      this.toast(t.failed(stop ? this.stopTitle(stop) : this.run.name) + why, t.openLog, () => this.openTerminal('log'));
     }
   }
   /** Put the last run away and show the plan again. */
@@ -295,7 +299,8 @@ export class WindowView {
     this.gapShown = gap.kind;
     const show = (el) => { el?.focus(); el?.closest('.stop').scrollIntoView({ block: 'nearest', inline: 'center' }); };
     const control = name => $('route').querySelector(`[data-road-${name}="${CSS.escape(gap.block.id)}"]`);
-    if (gap.kind === 'seats') { this.toast(words().toast.fill(gap.count), null, null, 7000); this.stage.point(); }
+    if (gap.kind === 'seats' && this.accountsKnown && !this.accounts().length) this.toast(words().toast.nobodyToBoard, words().addFirst, () => this.app.agents.add());
+    else if (gap.kind === 'seats') { this.toast(words().toast.fill(gap.count), null, null, 7000); this.stage.point(); }
     else if (gap.kind === 'address') {
       this.toast(this.addressGone(gap), null, null, 9000);
       const pick = control('who'); if (pick) show(pick); else this.openStop(stopIndexOf(groupStops(this.app.workflow.blocks), gap.block.id));
@@ -529,7 +534,16 @@ export class WindowView {
     this.toast(this.stopTitle(stop), w.toast.undo, this.undoing(before, gone), 7000);
   }
 
+  /** The sample is a window of its own; this one keeps its accounts and files. */
+  async trySample() {
+    const t = words().toast, said = await window.api.openSample(language()).catch(() => null);
+    this.toast({ opened: t.sampleOpens, 'already-open': t.sampleOpen }[said] || t.sampleFailed, null, null, 6000);
+  }
+
   initMore() {
+    $('btn-maker').addEventListener('click', () => window.api.openMakerPage().catch(() => {}));
+    $('btn-first-agent').addEventListener('click', () => this.app.agents.add());
+    for (const id of ['btn-try-sample', 'btn-more-sample']) $(id).addEventListener('click', () => { this.close(); this.trySample(); });
     $('look-select').addEventListener('change', (e) => { this.save({ look: e.target.value }); this.look(); });
     $('language-select').addEventListener('change', (e) => { this.save({ language: e.target.value }); this.useSettings({}); });
     $('little-bus-on').addEventListener('change', e => this.save({ littleBus: e.target.checked }));

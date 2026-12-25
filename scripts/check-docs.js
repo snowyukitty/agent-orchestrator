@@ -3,8 +3,8 @@
 //
 // scripts/build-site.mjs --check compares docs/ with its sources. This file
 // holds what must stay true whatever the page says: nothing is loaded from or
-// sent to anywhere, three languages point at each other, no promise of a
-// download or a licence, and every public picture has its receipt.
+// sent to anywhere, three languages point at each other, the one download is
+// the released file and its terms stand beside it, and every public picture has its receipt.
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
@@ -69,6 +69,8 @@ const networkPatterns = [
   [/\bfetch\s*\(/, 'fetch'], [/\bXMLHttpRequest\b/, 'XMLHttpRequest'], [/\bWebSocket\b/, 'WebSocket'], [/\bEventSource\b/, 'EventSource'],
   [/\bsendBeacon\s*\(/, 'sendBeacon'], [/<form\b/i, 'form submission'], [/\b(?:local|session)Storage\b|document\.cookie/, 'storage'],
 ];
+const manifest = JSON.parse(read('package.json')), RELEASE_URL = `https://github.com/snowyukitty/agent-orchestrator/releases/download/v${manifest.version}/AgentOrchestrator-${manifest.version}-win-x64.zip`;
+const RELEASE_MB = read('site/release.mjs').match(/megabytes: (\d+)/)?.[1];
 const covered = read('site/fonts/coverage.txt');
 let references = 0, anchors = 0;
 for (const [lang, dir] of Object.entries(PAGES)) {
@@ -86,8 +88,14 @@ for (const [lang, dir] of Object.entries(PAGES)) {
   must(`<meta property="og:image" content="${SITE}site/card-${lang}.png">`, 'use its own card');
   must('href="https://github.com/snowyukitty/agent-orchestrator"', 'link to the project');
   for (const [pattern, label] of networkPatterns) if (pattern.test(`${html}\n${others}`)) fail(`${name} must not use ${label}`);
-  // Snowy has chosen no licence and published no release. Change this with them.
-  if (/open[- ]source|free software|オープンソース|開源|開放原始碼|releases\/|\.exe\b|\.msi\b/i.test(html)) fail(`${name} promises a licence or a download that does not exist`);
+  // One download, the released file, with what a stranger has to know beside it.
+  const files = [...html.matchAll(/href="([^"]*(?:releases\/|\.zip|\.exe|\.msi)[^"]*)"/g)].map(match => match[1]);
+  if (files.join() !== RELEASE_URL) fail(`${name} must offer exactly the released file, saw: ${files.join(', ') || 'nothing'}`);
+  must('href="#get"', 'lead from the top to the download');
+  const [, beside = ''] = html.match(/id="get">([\s\S]*?)<\/div>/) || [], plainly = beside.replace(/<[^>]+>/g, '');
+  for (const part of [manifest.version, `${RELEASE_MB} MB`, 'Windows', { en: 'isn’t signed', ja: '署名のない', 'zh-Hant': '沒有簽章' }[lang], { en: 'Smart App Control', ja: 'スマート アプリ コントロール', 'zh-Hant': '智慧型應用程式控制' }[lang]]) if (!plainly.includes(part)) fail(`${name} must say beside the button: ${part}`);
+  if (manifest.license !== 'MIT' || !html.includes('MIT')) fail(`${name} must name the licence the project has`);
+  if (/no download|まだ配布前|ダウンロードはまだ|還不能下載|rights are reserved|権利を留保|保留所有權利/i.test(html)) fail(`${name} still says that there is no download or no licence`);
   const lost = [...new Set(html.match(/[\u3000-\u9fff\uff00-\uffef]/g) || [])].filter(char => !covered.includes(char));
   if (lost.length) fail(`${name} has characters the page fonts lack (${lost.join('')}); run site/fonts/subset.py`);
 
@@ -96,7 +104,7 @@ for (const [lang, dir] of Object.entries(PAGES)) {
   for (const [, reference] of html.matchAll(/\s(?:href|src)="([^"]+)"/g)) {
     references += 1;
     if (reference.startsWith('#')) { if (!ids.has(decodeURIComponent(reference.slice(1)))) fail(`${name}: missing anchor target: ${reference}`); continue; }
-    if (/^https:\/\/github\.com\/snowyukitty\/agent-orchestrator/.test(reference) || reference.startsWith(SITE)) continue;
+    if (/^https:\/\/github\.com\/snowyukitty\/agent-orchestrator/.test(reference) || reference.startsWith(SITE) || reference === 'https://github.com/snowyukitty') continue;
     if (/^[a-z][a-z\d+.-]*:/i.test(reference)) { fail(`${name}: unsupported external reference: ${reference}`); continue; }
     const resolved = path.resolve(DOCS, dir, reference.split(/[?#]/, 1)[0]), relative = path.relative(DOCS, resolved);
     if (relative.startsWith('..') || path.isAbsolute(relative)) fail(`${name}: reference escapes docs/: ${reference}`);

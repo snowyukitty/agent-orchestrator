@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { extractFile, listPackage } from '@electron/asar';
@@ -24,6 +25,13 @@ const forbidden = [
   /^\/(?:AGENTS|CONTRIBUTING|README|SECURITY)\.md$/,
   /^\/package-lock\.json$/,
   /^\/src\/assets\/icon-source\.png$/,
+  // Tests, debug files and sources of the parts: nothing that runs needs them.
+  /\.(?:map|pdb|ts|test\.js|cc|h|gyp|md)$/i,
+  /^\/src\/js\/selftest\.js$/,
+  /^\/src\/main\/(?:visual-fixtures|little-bus-fixture|task-host\/(?:fixture-run|qualify-run|qualify-notify))\.js$/,
+  // The packager leaves one empty folder behind for a part that only builds.
+  /^\/node_modules\/(?!node-addon-api$|(?:@xterm|node-pty|sortablejs)(?:\/|$))/,
+  /^\/node_modules\/node-pty\/(?:src|build|scripts|third_party|prebuilds\/(?!win32-x64))/,
 ];
 const required = [
   '/main.js',
@@ -31,6 +39,9 @@ const required = [
   '/preload-task.js',
   '/preload-bus.js',
   '/package.json',
+  '/LICENSE',
+  '/src/main/sample-launch.js',
+  '/src/main/tray-words.js',
   '/src/index.html',
   '/src/task-window.html',
   '/src/little-bus.html',
@@ -66,7 +77,6 @@ const required = [
   '/src/js/engine.js',
   '/src/js/session-prompt-schedules.js',
   '/src/js/sessions.js',
-  '/src/js/selftest.js',
   '/src/main/agents.js',
   '/src/main/codex-lifecycle.js',
   '/src/main/orchestrator-pty-continuation-backend.js',
@@ -145,10 +155,35 @@ const forbiddenLoose = looseEntries.filter((entry) => {
   return /(?:^|\/).*\.log$/i.test(normalized) ||
     /(?:^|\/).*\.bat$/i.test(normalized) ||
     /^(?:\.github|docs|mcps|scripts|tests)(?:\/|$)/i.test(normalized) ||
-    /^(?:AGENTS|CONTRIBUTING|README|SECURITY)\.md$/i.test(normalized);
+    /\.(?:map|pdb|ts|test\.js|cc|gyp|md)$/i.test(normalized);
 });
 if (forbiddenLoose.length > 0) {
   throw new Error(`Package contains forbidden loose files: ${forbiddenLoose.join(', ')}`);
+}
+
+// What a stranger needs beside the program, and the licences of what is inside.
+const beside = name => {
+  const file = path.join(packageRoot, name);
+  if (!fs.existsSync(file)) throw new Error(`Package is missing ${name}.`);
+  return fs.readFileSync(file, 'utf8');
+};
+if (!beside('LICENSE.txt').includes('Copyright (c) 2026 Snowy (snowyukitty)')) throw new Error('LICENSE.txt is not this project\'s licence.');
+if (!beside('README.txt').includes(`Agent Orchestrator ${manifest.version}`)) throw new Error('README.txt speaks of another version.');
+beside('LICENSE.electron.txt');
+if (beside('LICENSES.chromium.html').length < 1_000_000) throw new Error('LICENSES.chromium.html looks cut short.');
+const notices = beside('THIRD-PARTY-NOTICES.txt');
+for (const name of ['Electron', 'node-pty', 'winpty', 'xterm.js', 'SortableJS', 'Barlow']) {
+  if (!notices.includes(name)) throw new Error(`THIRD-PARTY-NOTICES.txt does not name ${name}.`);
+}
+
+// No file, programs included, may name this computer's home or this checkout.
+const traces = [os.homedir(), projectRoot].flatMap(place => [place, place.replaceAll('\\', '/'), place.replaceAll('\\', '\\\\')])
+  .flatMap(place => [Buffer.from(place, 'utf8'), Buffer.from(place, 'utf16le')]);
+for (const entry of looseEntries) {
+  const file = path.join(packageRoot, entry);
+  if (!fs.statSync(file).isFile()) continue;
+  const bytes = fs.readFileSync(file);
+  if (traces.some(trace => bytes.includes(trace))) throw new Error(`Package names a folder of this computer in ${entry}.`);
 }
 
 console.log(`Package identity and privacy verification passed (${entries.length} archive entries).`);

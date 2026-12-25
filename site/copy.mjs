@@ -3,9 +3,9 @@
 //
 // Each language was written on its own, for its own reader; the sentences do
 // not match one to one, and they should not. Claims stay within what the app
-// does today: README.md and docs/limitations.md are the check. There is no
-// release and no licence yet, so nothing here may offer a download or call the
-// app free or open source.
+// does today: README.md and docs/limitations.md are the check. The
+// download is the one in release.mjs, and what a stranger has to know about it
+// is said once, beside the button.
 //
 // In Chinese and Japanese headings a “|” is where a line may end (marks.mjs).
 //
@@ -13,6 +13,7 @@
 // src/js/cast.mjs, the one place that holds them.
 // ============================================================
 export const REPO = 'https://github.com/snowyukitty/agent-orchestrator';
+export const MAKER = 'https://github.com/snowyukitty';
 export const SITE = 'https://snowyukitty.github.io/agent-orchestrator/';
 
 export const COPY = {
@@ -21,7 +22,8 @@ export const COPY = {
     title: 'Agent Orchestrator: hold on, we’re one frog short',
     description: 'Give several AI agents the same question and go make tea. A Windows app that waits at the stop until everyone is back. Try the simulation in your browser.',
     skip: 'Skip to what it does', langs: 'Language',
-    tag: 'A Windows app. No download yet.',
+    tag: 'A Windows app.',
+    get: { short: 'Download', button: 'Download for Windows', note: 'Version {version}, {size} MB, for 64-bit Windows 10 and 11. The file isn’t signed: Windows may warn you, and a PC with Smart App Control turned on won’t open it.' },
     hero: {
       short: 'Hold on. We’re one frog short.', // at the stop
       late: 'Hold on. We’re one frog short.', // sent out, not back; the same words are true
@@ -52,7 +54,7 @@ export const COPY = {
     // The real window, as large as the drawings (site/window, npm run pictures:window).
     real: {
       h: 'And this is the real window.',
-      today: ['You can’t download it yet. Today you can play at the stop above, run it from source and let pretend agents take the bus, or ', 'read the code on GitHub', '. One thing before you borrow any of it: there’s no licence yet, so all rights are reserved.'], stand: 'Where things stand',
+      today: ['Unzip it, open the app, and take a made-up trip before you bring any account. It’s open source under the MIT licence, and ', 'the code is on GitHub', '.'], stand: 'Where things stand',
       cap: 'The real window, with made-up accounts and pretend terminals. Nobody’s agent was running.', whole: 'See the whole window',
       alt: 'The app’s window: five accounts wait at a bus stop beside an empty bus, with four ready-made trips below.',
     },
@@ -113,7 +115,7 @@ export const COPY = {
       qa: [
         ['It went quiet. Is it finished?', 'Quiet isn’t finished. It may be done, or thinking, or waiting for you to say yes. The sign says “gone quiet”, and then you go and look.'],
         ['Are the answers right?', 'I drive the bus. I can tell you who answered, not who was right. Read them before you act on them.'],
-        ['Do I need my own accounts?', 'Yes. It opens the agents already installed on your PC, under the accounts you’re signed in to: {agents}. Ask three, and each one spends its own allowance.'],
+        ['Do I need my own accounts?', 'To look around, no: there’s a made-up trip inside. For real answers, yes. It opens the agents already installed on your PC, under the accounts you’re signed in to: {agents}. Ask three, and each one spends its own allowance. An account for Codex needs a helper program that isn’t public yet. Without it, Codex can only run as a plain command, and the app can’t collect its answer.'],
         ['Will it run on my Mac?', 'Windows 10 and 11 only. I never learned the other roads.'],
         ['Does it report home?', 'No telemetry, no analytics, and this page has no trackers either. The agents talk to their own companies, as they always do.'],
         ['Is it official?', '{unofficial}'],
@@ -121,10 +123,10 @@ export const COPY = {
     },
     now: {
       h: 'Where things stand.',
-      p: 'The bus runs, but you can’t take it home yet. There’s no release to download, and no licence yet either, so all rights are reserved for now.',
-      p2: 'You can watch it being built, though, and tell us where it hurts.',
-      link: 'See the project on GitHub',
-      source: 'I’m at home in a command line',
+      p: 'Version {version} is the first one you can download. It’s early: it runs on Windows only, and a trip that broke off can be looked at, but not picked up again.',
+      p2: 'It doesn’t update itself; new versions turn up on GitHub. That’s also the place to tell us where it hurts.',
+      link: 'Back up to the download', project: 'See the project on GitHub',
+      source: 'I’d rather run it from source',
       needs: 'You need Windows 10 or 11, Node.js 22 or newer, and Git. The last line opens the whole app with made-up accounts and pretend terminals. When you want real passengers, use npm start instead.',
       guide: 'Getting started, on GitHub',
     },
@@ -137,7 +139,8 @@ export const COPY = {
     title: 'Agent Orchestrator：ちょっと待って、カエルがまだ',
     description: '同じ質問をいくつかの AI エージェントに投げたら、お茶でもどうぞ。全員が戻るまで発車しない Windows アプリです。ブラウザーでお試し運行できます。',
     skip: '本文へ進む', langs: '言語',
-    tag: 'Windows アプリ。まだ配布前です。',
+    tag: 'Windows アプリ。',
+    get: { short: 'ダウンロード', button: 'Windows 版をダウンロード', note: 'バージョン {version}、{size} MB、64 ビットの Windows 10 と 11 用。署名のないファイルなので Windows が警告することがあり、スマート アプリ コントロールがオンの PC では開けません。' },
     hero: {
       short: 'ちょっと|待って。カエルが|まだ。',
       late: 'ちょっと|待って。カエルが|戻りません。',
@@ -168,7 +171,7 @@ export const COPY = {
     // The real window, as large as the drawings (site/window, npm run pictures:window).
     real: {
       h: '本物の|ウィンドウは、|こちらです。',
-      today: ['ダウンロードはまだできません。上のバス停で遊んだり、ソースから起動して、見せかけのエージェントをバスに乗せたりはできます。', 'コードは GitHub で読めます', '。ただ、ライセンスはまだ決まっていません。いまはすべての権利を留保しているので、転用はまだご遠慮ください。'], stand: 'いま、どこまで来たか',
+      today: ['展開してアプリを開いたら、まずは架空の乗客で一周どうぞ。アカウントはそのあとで大丈夫です。オープンソース（MIT ライセンス）で、', 'コードは GitHub にあります', '。'], stand: 'いま、どこまで来たか',
       cap: '本物のウィンドウです。アカウントは架空、端末は見せかけ。だれのエージェントも動いていません。', whole: 'ウィンドウ全体を見る',
       alt: 'アプリのウィンドウ。空のバスの横で五つのアカウントが待ち、下には用意された路線が四つ並んでいます。',
     },
@@ -229,7 +232,7 @@ export const COPY = {
       qa: [
         ['静かになった。終わったの？', '静かなのと、終わったのは別です。済んだのか、考え中か、「はい」を待っているのか。表示には「静かになりました」と出るので、見に行ってください。'],
         ['答えは正しい？', '私はバスの運転手です。だれが答えたかはわかりますが、だれが正しいかは。使う前に読んでください。'],
-        ['自分のアカウントは要る？', '要ります。パソコンに入っているエージェントを、ログイン済みのアカウントで開きます（{agents}）。3人に聞けば、それぞれの利用枠を使います。'],
+        ['自分のアカウントは要る？', '見てまわるだけなら要りません。架空の乗客で試せます。本物の答えがほしいときは要ります。パソコンに入っているエージェントを、ログイン済みのアカウントで開きます（{agents}）。3人に聞けば、それぞれの利用枠を使います。Codex をアカウントとして乗せるには、まだ公開していない補助プログラムが必要です。ない場合はただのコマンドとして動かせますが、答えを集めることはできません。'],
         ['Mac でも走る？', 'Windows 10 と 11 だけです。ほかの道は習っていなくて。'],
         ['どこかへ報告している？', '利用状況は集めていません。このページにも追跡はありません。エージェントは、いつもどおり各社と通信します。'],
         ['公式のもの？', '{unofficial}'],
@@ -237,10 +240,10 @@ export const COPY = {
     },
     now: {
       h: 'いま、どこまで|来たか。',
-      p: 'バスは走っています。ただ、まだお持ち帰りはできません。ダウンロードできる版はまだなく、ライセンスも決まっていないため、当面すべての権利を留保しています。',
-      p2: '作っている様子は見られます。困ったところも、ぜひ教えてください。',
-      link: 'GitHub でプロジェクトを見る',
-      source: 'コマンドラインなら慣れている、という方へ',
+      p: 'バージョン {version} が、ダウンロードできる最初の版です。まだ若いアプリで、走るのは Windows だけ。途中で止まった運行は、中を見ることはできても、続きから走らせることはまだできません。',
+      p2: '自動では更新されません。新しい版は GitHub に出ます。困ったところも、そこでぜひ教えてください。',
+      link: 'ダウンロードのところへ戻る', project: 'GitHub でプロジェクトを見る',
+      source: 'ソースから動かしたい、という方へ',
       needs: 'Windows 10 か 11、Node.js 22 以降、Git が必要です。最後の行で、架空のアカウントと見せかけの端末を使ったアプリ全体が開きます。本物の乗客を乗せるときは npm start で。',
       guide: 'はじめかた（英語、GitHub）',
     },
@@ -253,7 +256,8 @@ export const COPY = {
     title: 'Agent Orchestrator：等一下，青蛙還沒回來',
     description: '把同一個問題丟給幾個 AI agent，你就去泡杯茶吧。這個 Windows app 會等到大家都回來才開車。在瀏覽器裡就能試開一趟。',
     skip: '跳到內容', langs: '語言',
-    tag: 'Windows app，還不能下載。',
+    tag: 'Windows app。',
+    get: { short: '下載', button: '下載 Windows 版', note: '版本 {version}，{size} MB，適用 64 位元的 Windows 10 和 11。這個檔案沒有簽章：Windows 可能會警告；開啟智慧型應用程式控制的電腦，會打不開它。' },
     hero: {
       short: '等一下，青蛙還沒來。',
       late: '等一下，青蛙還沒回來。',
@@ -284,7 +288,7 @@ export const COPY = {
     // The real window, as large as the drawings (site/window, npm run pictures:window).
     real: {
       h: '真的視窗，|長這樣。',
-      today: ['現在還不能下載。你可以先在上面的站牌玩一趟，或是從原始碼啟動，請幾個假的 agent 上車試試。也歡迎', '到 GitHub 讀程式碼', '，只是授權方式還沒決定，目前保留所有權利，想拿去用的話請先等等。'], stand: '目前開到哪裡了',
+      today: ['解壓縮、打開 app，先用假帳號試一趟，之後再讓自己的帳號上車。這是開放原始碼的專案，採用 MIT 授權，', '程式碼在 GitHub', '。'], stand: '目前開到哪裡了',
       cap: '這是真的視窗。帳號是編的，終端機是假的，沒有任何人的 agent 在跑。', whole: '看整個視窗',
       alt: 'app 的視窗：五個帳號在空車旁邊等著，下面有四條現成的路線。',
     },
@@ -345,7 +349,7 @@ export const COPY = {
       qa: [
         ['它安靜下來了，是做完了嗎？', '安靜不等於做完。可能好了，可能還在想，也可能在等你說「好」。牌子會寫「安靜了」，接下來要請你去看一眼。'],
         ['答案是對的嗎？', '我是開車的。誰回答了，我知道；誰說得對，我不知道。照著做之前，請先讀過。'],
-        ['要用自己的帳號嗎？', '要。它開的是你電腦上已經裝好、已經登入的 agent：{agents}。問三位，就各用各的額度。'],
+        ['要用自己的帳號嗎？', '只是逛逛的話不用，裡面有假帳號可以試一趟。想要真的答案就要。它開的是你電腦上已經裝好、已經登入的 agent：{agents}。問三位，就各用各的額度。要讓 Codex 以帳號的身分上車，需要一個還沒公開的輔助程式；沒有它，Codex 只能當成一般指令來跑，app 收不到它的答案。'],
         ['Mac 能用嗎？', '目前只有 Windows 10 和 11。別條路我沒學過。'],
         ['它會回報什麼嗎？', '沒有遙測，也不做統計，這一頁也沒有追蹤。Agent 會跟自己的公司連線，和平常一樣。'],
         ['這是官方的嗎？', '{unofficial}'],
@@ -353,10 +357,10 @@ export const COPY = {
     },
     now: {
       h: '目前|開到|哪裡了。',
-      p: '車會跑了，但你還不能把它開回家。現在沒有可以下載的版本，授權方式也還沒決定，所以暫時保留所有權利。',
-      p2: '不過你可以看著它一點一點做出來，哪裡卡卡的，也歡迎告訴我們。',
-      link: '到 GitHub 看這個專案',
-      source: '我平常就在用指令列',
+      p: '{version} 是第一個可以下載的版本。它還很年輕：只在 Windows 上跑；半路中斷的車，可以打開來看，但還不能從中斷的地方接著開。',
+      p2: '它不會自己更新，新版本會放在 GitHub。哪裡卡卡的，也歡迎到那裡告訴我們。',
+      link: '回到下載的地方', project: '到 GitHub 看這個專案',
+      source: '我想從原始碼執行',
       needs: '需要 Windows 10 或 11、Node.js 22 以上，還有 Git。最後一行會打開完整的 app，用的是假帳號和假終端機。想載真的乘客，就改用 npm start。',
       guide: '開始使用（英文，GitHub）',
     },

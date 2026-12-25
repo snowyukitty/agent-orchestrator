@@ -5,8 +5,8 @@ there as the real window, larger than any drawing. The app looks like the page
 because the page runs the app's own stage; the pictures prove it.
 
 - **Reader:** somebody who runs several command-line agents and loses track of
-  them. They should leave knowing what it is, what it looks like, and that they
-  cannot download it yet.
+  them. They should leave knowing what it is, what it looks like, and what they
+  need to run it.
 - **Style:** the app's own (bus, paper grain, six flat grounds, Barlow Condensed).
   No website-art style card is used. Ranking borrowed from `pictures-first`: the
   subject outranks the site's drawings.
@@ -21,12 +21,12 @@ because the page runs the app's own stage; the pictures prove it.
 | What failed the reader | What changed |
 |---|---|
 | 8,500 px of page and not one pixel of the real window. Nobody could tell whether the bus is the app or a metaphor | Four pictures of the real window per language: the stop, a trip waiting, a write-up with its warning, a trip that broke off. A phone gets the part to look at and a link to the whole |
-| The first screen was a joke about a frog; what the product is came below it | The joke stays first. Right under it, two short sentences say the whole job; beside the name, that it is a Windows app without a download |
-| "No download" came after nine tenths of the page | Said in that first line, and again above the first picture with what you can do today |
+| The first screen was a joke about a frog; what the product is came below it | The joke stays first. Right under it, two short sentences say the whole job; beside the name, that it is a Windows app, and the way to the download |
+| "No download" came after nine tenths of the page | The download, since 0.5.0, is linked in that first line and stands above the first picture with its terms |
 | On phones the frog's name was cream on green, and the hill ended in a hard line at its feet: a still picture's pattern shared its id with the stage's | Dark name with a halo; the stills have their own pattern |
 | The space above the terminals looked unfinished | Whoever hides behind a terminal shows an ear |
 | On a phone the waiting picture was a whole window made small, and its steps could not be read | The part a phone shows comes from the smallest window the app opens, where the bus stands right above its step; the whole window is one tap away |
-| “Read the code” was words without a link, and the missing licence was said far below | The link is in the sentence, and the sentence says that all rights are reserved |
+| “Read the code” was words without a link, and the missing licence was said far below | The link is in the sentence, and the sentence says which licence it has |
 | Text at 200% ran into the headline; paper printed cream on white with the answers folded; a chosen button looked like the other one in forced colours | Room is measured, print rules, system colours |
 
 **Ledger, conventions kept on purpose.** Flat scenes made of shapes (M3): they are

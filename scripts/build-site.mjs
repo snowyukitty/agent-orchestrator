@@ -12,7 +12,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CAST } from '../src/js/cast.mjs';
 import { signText, wordsFor } from '../src/js/words.mjs';
-import { COPY, REPO, SITE } from '../site/copy.mjs';
+import { COPY, MAKER, REPO, SITE } from '../site/copy.mjs';
+import { RELEASE } from '../site/release.mjs';
 import { phrases, plain } from '../site/marks.mjs';
 import * as pic from '../site/pictures.mjs';
 import { lost } from '../site/lost.mjs';
@@ -67,8 +68,8 @@ ${c.dir ? '' : '<script src="site/entry.js"></script>\n'}<script src="${up}site/
 }
 
 function page(c) {
-  const up = c.dir ? '../' : '', h = c.hero, names = Object.values(CAST).filter(x => x.name !== 'Shell').map(x => x.name).join(c.lang === 'en' ? ', ' : '、');
-  const fill = value => value.replace('{agents}', names).replace('{unofficial}', wordsFor(c.lang).unaffiliated);
+  const up = c.dir ? '../' : '', h = c.hero, names = Object.values(CAST).filter(x => !['Shell', 'Codex'].includes(x.name)).map(x => x.name).join(c.lang === 'en' ? ', ' : '、');
+  const fill = value => value.replace('{agents}', names).replace('{unofficial}', wordsFor(c.lang).unaffiliated).replace('{version}', RELEASE.version).replace('{size}', RELEASE.megabytes);
   const langs = `<details class="langs"><summary aria-label="${esc(`${c.code} ${c.label}${c.lang === 'en' ? ', ' : '、'}${c.langs}`)}">${c.code}</summary><ul>${LANGS.map(l => `<li><a href="${up}${l.dir ? `${l.dir}/` : c.dir ? '?lang=en' : './?lang=en'}" hreflang="${l.lang}" lang="${l.lang}"${l === c ? ' aria-current="true"' : ''}><span class="code">${l.code}</span> ${esc(l.label)}</a></li>`).join('')}</ul></details>`;
   const section = (id, n, body) => `<section class="${id}" id="${id}">${edge(n)}<div class="in">${body}</div></section>`;
   const said = (value, extra = '') => `<p class="said" ${extra}>${flow(value)}</p>`;
@@ -85,7 +86,7 @@ function page(c) {
 <body>
 <!-- Written by scripts/build-site.mjs from site/. Change it there. -->
 <a class="skip" href="#real">${esc(c.skip)}</a>
-<header class="top"><div class="who"><a class="name" href="./">Agent Orchestrator</a><p class="tag">${flow(c.tag)}</p></div>${langs}</header>
+<header class="top"><div class="who"><a class="name" href="./">Agent Orchestrator</a><p class="tag">${flow(c.tag)} <a href="#get">${esc(c.get.short)}</a></p></div>${langs}</header>
 <main>
 <section class="hero" id="hero">
 <div class="scene"><svg id="stage" role="group" aria-label="${esc(h.sim)}" hidden></svg><svg class="still" viewBox="0 0 1440 620" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${pic.poster(c, { back, frog: 1.85 })}</svg><svg class="still phone" viewBox="0 0 640 1060" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${pic.poster(c, { back, w: 640, h: 1060, road: 930, bus: 1, frog: 1.7, frogX: 150, frogY: 628, k: 2.5 })}</svg></div>
@@ -99,7 +100,7 @@ function page(c) {
 </div>
 <div class="letter" id="letter" role="region" aria-label="${esc(h.letter[0])}" tabindex="-1" hidden><b>${esc(h.letter[0])}</b><p>${flow(h.letter[1])}</p><p>${flow(h.letter[2])}</p></div>
 </section>
-<section class="real" id="real"><div class="in"><h2>${flow(c.real.h)}</h2><div class="lead"><p>${flow(h.lead)}</p><p class="today">${flow(c.real.today[0])}<a href="${REPO}">${flow(c.real.today[1])}</a>${flow(c.real.today[2])} <a href="#now">${flow(c.real.stand)}</a></p></div>${shot('stop', [c.real.cap, c.real.alt], 'big')}</div></section>
+<section class="real" id="real"><div class="in"><h2>${flow(c.real.h)}</h2><div class="lead"><p>${flow(h.lead)}</p><div class="get" id="get"><a class="btn" href="${RELEASE.url}">${esc(c.get.button)}</a><p>${flow(fill(c.get.note))}</p></div><p class="today">${flow(c.real.today[0])}<a href="${REPO}">${flow(c.real.today[1])}</a>${flow(c.real.today[2])} <a href="#now">${flow(c.real.stand)}</a></p></div>${shot('stop', [c.real.cap, c.real.alt], 'big')}</div></section>
 ${section('desk', 0, `<h2>${flow(c.desk.h)}</h2><p>${flow(c.desk.p)}</p><div class="ttys">${pic.RIDERS.map((r, i) => `<div class="tty"><button type="button" aria-expanded="true">${pic.peek(r.kind)}<span class="bar">${esc(c.desk.names[i])}</span><span class="lines">${c.desk.lines.map(line => `<span>${esc(line)}</span>`).join('')}<i></i></span></button>${said(c.desk.say[i])}</div>`).join('')}</div><p class="after">${flow(c.desk.after)}</p>`)}
 ${section('ask', 1, `<div class="say-it"><h2>${flow(c.ask.h)}</h2><p>${flow(c.ask.p)}</p></div><div class="front"><label for="question">${esc(c.ask.field)}</label><input id="question" maxlength="60" autocomplete="off" value="${esc(c.ask.start)}"><p class="note">${flow(c.ask.note)}</p></div><div class="ears">${pic.listeners().map(one => `<div><p class="heard" aria-hidden="true">${esc(c.ask.start)}</p>${one}</div>`).join('')}</div>`)}
 ${section('miss', 2, `<div class="text"><h2>${flow(c.miss.h)}</h2><p>${flow(c.miss.p)}</p><div class="pick" role="group" aria-label="${esc(c.miss.pick)}"><button type="button" data-miss="0" aria-pressed="true">${esc(c.miss.stay)}</button><button type="button" data-miss="1" aria-pressed="false">${esc(c.miss.go)}</button></div>${said(c.miss.say[0], 'id="miss-say" aria-live="polite"')}</div><div class="pic">${pic.miss(missed[0])}</div>${shot('waiting', c.miss.shot)}`)}
@@ -108,13 +109,13 @@ ${section('parcel', 0, `<div class="pic">${pic.parcel(c)}</div><div class="text"
 ${section('little', 1, `<div class="text"><h2>${flow(c.little.h)}</h2><p>${flow(c.little.p)}</p><button class="btn" type="button" id="put">${esc(c.little.put)}</button><p class="said" id="little-say" aria-live="polite"></p></div><div class="pic">${pic.little(c)}</div>`)}
 ${section('runs', 2, `<h2>${flow(c.runs.h)}</h2><p>${flow(c.runs.p)}</p><div class="days">${c.runs.days.map((day, i) => `<div class="day"><button type="button" aria-expanded="true"><b>${esc(day)}</b>${pic.dayBus(i === 1)}</button>${said(c.runs.say[i])}</div>`).join('')}</div>${shot('runs', c.runs.shot)}`)}
 ${section('driver', 0, `${pic.driver()}<div class="text"><h2>${flow(c.driver.h)}</h2><p>${flow(c.driver.p)}</p>${c.driver.qa.map(([q, a]) => `<details><summary>${flow(q)}</summary><p>${flow(fill(a))}</p></details>`).join('')}</div>`)}
-${section('now', 1, `<h2>${flow(c.now.h)}</h2><p>${flow(c.now.p)}</p><p>${flow(c.now.p2)}</p><p><a class="btn" href="${REPO}">${esc(c.now.link)}</a></p><details class="source"><summary>${flow(c.now.source)}</summary><p>${flow(c.now.needs)}</p><pre tabindex="0">git clone ${REPO}.git
+${section('now', 1, `<h2>${flow(c.now.h)}</h2><p>${flow(fill(c.now.p))}</p><p>${flow(c.now.p2)}</p><p><a class="btn" href="#get">${esc(c.now.link)}</a></p><p><a href="${REPO}">${esc(c.now.project)}</a></p><details class="source"><summary>${flow(c.now.source)}</summary><p>${flow(c.now.needs)}</p><pre tabindex="0">git clone ${REPO}.git
 cd agent-orchestrator
 npm ci
 npm run sample</pre><p><a href="${REPO}/blob/main/docs/getting-started.md">${esc(c.now.guide)}</a></p></details>`)}
 <div class="leaving">${pic.leaving()}</div>
 </main>
-<footer><p>${flow(wordsFor(c.lang).unaffiliated)}</p><p>${flow(c.foot.fonts)}</p><p>${flow(c.foot.none)}</p><p>${flow(c.foot.entry)}</p>${langs}</footer>
+<footer><p><a href="${MAKER}">${esc(wordsFor(c.lang).madeBy)}</a></p><p>${flow(wordsFor(c.lang).unaffiliated)}</p><p>${flow(c.foot.fonts)}</p><p>${flow(c.foot.none)}</p><p>${flow(c.foot.entry)}</p>${langs}</footer>
 <button class="corner" id="corner" type="button" aria-label="${esc(c.corner)}" hidden><svg aria-hidden="true"></svg></button>
 <script type="application/json" id="copy">${JSON.stringify(copy).replace(/</g, '\\u003c')}</script>
 </body>

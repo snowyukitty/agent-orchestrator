@@ -409,6 +409,70 @@ function discoverRoutedProfiles({ entrypointPath, timeoutMs = 20_000, run = exec
   });
 }
 
+// ── Finding the programs ─────────────────────────────────────
+
+const AGENT_COMMANDS = new Set(Object.values(AGENT_KINDS).map(kind => kind.command).filter(Boolean));
+
+/**
+ * Look for a plain program name the way PowerShell does: folder by folder, a
+ * script before a program. Returns null for anything but a plain name, because
+ * a path or an expression is not ours to judge. `file` is the name to start.
+ *
+ * npm installs `gemini.ps1` beside `gemini.cmd`, and PowerShell takes the
+ * script, which a new Windows refuses to run. The program beside it does the
+ * same and needs no change to that safety setting, so it is named outright.
+ */
+function locateCommand(name, { env = process.env, exists = fs.existsSync } = {}) {
+  if (!/^[A-Za-z0-9_-]+$/.test(name || '')) return null;
+  const folders = String(env.PATH ?? env.Path ?? '').split(';').map(dir => dir.trim().replace(/^"|"$/g, '')).filter(Boolean);
+  for (const dir of folders) {
+    const here = ['.exe', '.cmd', '.bat'].find(ext => exists(path.join(dir, name + ext)));
+    if (exists(path.join(dir, `${name}.ps1`))) return { found: true, file: here ? name + here : name };
+    if (here) return { found: true, file: name };
+  }
+  return { found: false, file: name };
+}
+
+/** The command line to start, with a known agent's name made exact if needed. */
+function startableCommand(commandLine, options) {
+  const text = String(commandLine ?? ''), [, name] = text.match(/^([A-Za-z0-9_-]+)(?=\s|$)/) || [];
+  if (!AGENT_COMMANDS.has(name)) return text;
+  return locateCommand(name, options).file + text.slice(name.length);
+}
+
+/**
+ * Whether the program of a command line is there: true, false, or null when
+ * unknown. Somebody's PowerShell profile may define the name, and it is not
+ * read here, so with a profile "not on PATH" proves nothing.
+ */
+function commandFound(commandLine, { documents = '', ...options } = {}) {
+  const [name] = String(commandLine ?? '').trim().split(/\s+/), exists = options.exists || fs.existsSync;
+  const { found = null } = (name && locateCommand(name, options)) || {};
+  if (found !== false) return found;
+  const { SystemRoot = '' } = options.env || process.env;
+  const scripts = [documents && path.join(documents, 'WindowsPowerShell'), SystemRoot && path.join(SystemRoot, 'System32', 'WindowsPowerShell', 'v1.0')].filter(Boolean)
+    .flatMap(dir => ['profile.ps1', 'Microsoft.PowerShell_profile.ps1'].map(file => path.join(dir, file)));
+  return scripts.some(exists) ? null : false;
+}
+
+/**
+ * A missing agent leaves an open PowerShell prompt behind, and the steps after
+ * it would type their questions there, or hibernate the computer. Say so and
+ * stop. Only for the agents this app knows; other commands are left alone.
+ */
+function assertAgentPresent(commandLine, options) {
+  const [name] = String(commandLine ?? '').trim().split(/\s+/);
+  if (AGENT_COMMANDS.has(name) && commandFound(name, options) === false) {
+    throw new Error(`"${name}" was not found on this computer. Install that agent first; if you have just done so, restart this app.`);
+  }
+}
+
+/** Windows' own PowerShell by its full path, so a damaged PATH cannot hide it. */
+function resolveWindowsPowerShell({ env = process.env, exists = fs.existsSync } = {}) {
+  const file = env.SystemRoot && path.join(env.SystemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+  return file && exists(file) ? file : 'powershell.exe';
+}
+
 // ── Launch spec ──────────────────────────────────────────────
 
 /**
@@ -420,6 +484,8 @@ function discoverRoutedProfiles({ entrypointPath, timeoutMs = 20_000, run = exec
  * @param {string} [ctx.entrypointPath] required for routed profiles
  * @param {string} [ctx.defaultCwd]   used when the profile sets none
  * @param {function} [ctx.exists]     injected for tests
+ * @param {string} [ctx.powershell]   Windows PowerShell, for local profiles
+ * @param {function} [ctx.commandLine] makes a local command startable here
  * @param {boolean} [ctx.workflowSession] true only for workflow Agent Session blocks
  * @returns {{file, args, env, cwd, profileId, agent, label, assurance, resultInputCapable}}
  */
@@ -433,6 +499,8 @@ function buildLaunchSpec(profile, ctx = {}) {
     defaultCwd = undefined,
     exists = fs.existsSync,
     pwsh = 'pwsh.exe',
+    powershell = 'powershell.exe',
+    commandLine = text => text,
   } = ctx;
   const workflowSession = ctx.workflowSession === true;
   const sessionMode = ctx.sessionMode === 'direct-agent' ? 'direct-agent' : 'account-shell';
@@ -515,15 +583,16 @@ function buildLaunchSpec(profile, ctx = {}) {
 
   const local = normalizeProfile(profile);
   const overrides = local.env;
+  const command = commandLine(local.command);
 
   return {
-    file: 'powershell.exe',
+    file: powershell,
     // A workflow wrapper must disappear when its agent exits; otherwise later
     // result text could land at the PowerShell prompt. Manual tabs retain their
     // long-lived -NoExit behavior.
     args: workflowSession
-      ? (local.command ? ['-Command', local.command] : [])
-      : (local.command ? ['-NoExit', '-Command', local.command] : ['-NoExit']),
+      ? (command ? ['-Command', command] : [])
+      : (command ? ['-NoExit', '-Command', command] : ['-NoExit']),
     env: { ...baseEnv, ...overrides },
     cwd: local.cwd || defaultCwd,
     profileId: local.id,
@@ -591,6 +660,11 @@ module.exports = {
   parseDoctorOutput,
   discoverRoutedProfiles,
   isConservativeAgentInvocation,
+  locateCommand,
+  startableCommand,
+  commandFound,
+  assertAgentPresent,
+  resolveWindowsPowerShell,
   buildLaunchSpec,
   describeProfile,
 };

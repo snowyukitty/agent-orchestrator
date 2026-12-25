@@ -1,7 +1,13 @@
 # Limits and unfinished work
 
 Agent Orchestrator states its boundaries rather than implying capabilities it
-does not have. Everything below is current for v0.4.0.
+does not have. Everything below is current for v0.5.0.
+
+- **No Codex account without a helper**: Codex accounts are opened only through
+  `ai-agent-entrypoint`, which has not been published. Without it, Codex can be
+  started from a Command step, where the app observes quiet and nothing more.
+- **The download is not signed**: Windows may warn, and a PC with Smart App
+  Control turned on will not open it. The app does not update itself.
 
 - **Results are explicit, not transcript capture**: ordinary `Wait for Agent`
   and readiness-only `Join Agents` still observe bounded activity without
@@ -11,7 +17,7 @@ does not have. Everything below is current for v0.4.0.
   bodies are labelled untrusted and delimiter-escaped, but they still enter the
   downstream agent's user prompt. Treat web, issue, and other third-party
   content as hostile; restrict downstream tools or require human review before
-  a sensitive stage. v0.4 does not enforce an agent-native data channel.
+  a sensitive stage. v0.5 does not enforce an agent-native data channel.
 - **Journal evidence is not automatic resume**: interrupted runs and their
   completed visits now receive a deterministic metadata assessment: blocked,
   review required, or recorded boundary. Even a recorded boundary is not an

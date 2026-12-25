@@ -17,7 +17,6 @@ import {
   mergeScheduledWorkflowSources,
   DEFAULT_GRACE_MS,
 } from './schedule.js';
-import { runSelfTest } from './selftest.js';
 import { SessionManager, TARGET_ACTIVE } from './sessions.js';
 import { SessionPromptSchedulesUI } from './session-prompt-schedules.js';
 import { AgentsUI } from './agents-ui.js';
@@ -47,6 +46,7 @@ class App {
   constructor() {
     const query = new URLSearchParams(location.search);
     this._isSelfTest = query.get('selftest') === '1';
+    this._sampleTrip = query.get('trip') === 'sample';
     this._defaultDirectory = '.';
     /** @type {{ id: string, name: string, defaultDirectory: string, blocks: Array }} */
     this.workflow = this._normalizeWorkflow({
@@ -82,6 +82,7 @@ class App {
   async _runSelfTest() {
     let result;
     try {
+      const { runSelfTest } = await import('./selftest.js'); // not in a released copy
       result = await runSelfTest();
     } catch (err) {
       result = { passed: false, details: `self-test harness threw: ${err?.message || err}` };
@@ -332,7 +333,7 @@ class App {
     if (!this._confirmDiscardIfDirty()) return false;
     const dir = this._defaultDirectory || '.';
     this.workflow = this._normalizeWorkflow({
-      id: `wf-${Date.now()}`, name: 'New Workflow', defaultDirectory: dir, blocks: [],
+      id: `wf-${Date.now()}`, name: words().newName, defaultDirectory: dir, blocks: [],
     });
     this._workflowSourceFile = null;
     this._opened();
@@ -400,6 +401,9 @@ class App {
     } catch (_e) { return; }
     if (!stored) return;
     this.view.useSettings(stored);
+    // An untouched new plan is named in the language that has just been set.
+    if (!this._dirty && !this._workflowSourceFile && !this.workflow.blocks.length) this._nameWorkflow(words().newName);
+    if (this._sampleTrip) this._openSampleTrip();
 
     if (stored.theme) {
       const select = document.getElementById('theme-selector');
@@ -415,6 +419,14 @@ class App {
       if (log) log.style.flex = `0 0 ${stored.logPaneHeight}px`;
     }
     if (this.fitAddon) this.fitAddon.fit();
+  }
+
+  _nameWorkflow(name) { this.workflow.name = name; document.getElementById('workflow-name').value = name; }
+
+  /** The sample opened from the real window: one trip ready, and what to do. */
+  async _openSampleTrip() {
+    this._savedWorkflowsRaw = await window.api.loadWorkflow({}).catch(() => []);
+    if (this._openSavedWorkflow('sample-photo-page.json')) this.view.toast(words().toast.sampleHow);
   }
 
   /**

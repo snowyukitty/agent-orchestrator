@@ -38,5 +38,5 @@ Please also:
 - describe checks actually run and any manual verification still required.
 
 Security-sensitive reports belong in a private vulnerability report, not a
-public issue. This repository does not currently declare an open-source license;
-do not assume public visibility grants reuse rights.
+public issue. The project is under the
+[MIT licence](LICENSE); by sending a change you agree that it is too.

@@ -6,24 +6,44 @@ From zero to your first automated agent run in about ten minutes.
 
 - **Windows 10/11 x64** (the only packaged platform today; the app relies on
   Windows ConPTY for its terminals).
-- **Node.js 22 or newer** with npm.
-- At least one **CLI AI agent** installed and logged in — e.g. Claude Code
-  (`claude`), Codex (`codex`), Grok, or Gemini CLI. The orchestrator drives
-  the CLIs you already use; it does not replace their logins.
+- For real answers, at least one **CLI AI agent** installed and signed in:
+  Claude Code (`claude`), Grok or Gemini CLI. The app opens the agents you
+  already use; it neither installs them nor replaces their logins. Codex
+  accounts need a helper that is not public yet, see
+  [Adding accounts](#adding-accounts).
 
 ## Install and launch
+
+1. [Download the ZIP](https://github.com/snowyukitty/agent-orchestrator/releases/latest)
+   and unzip the whole folder, for example into Documents.
+2. Open `AgentOrchestrator.exe`. The file is not signed: Windows may warn, and
+   a PC with Smart App Control turned on will not open it.
+3. The app opens at an empty bus stop. Press **Try a made-up trip** to see one
+   first: a second window opens with made-up accounts and pretend terminals,
+   and nothing real starts. Or press **Add an account**.
+
+The app lives in the system tray: closing the window hides it; quit from the
+tray icon. To remove it, quit it and delete the folder, and
+`%APPDATA%\agent-orchestrator` if you want your workflows gone too.
+
+To check that your copy is the published one, compare this with
+`SHA256SUMS.txt` on the release page:
+
+```powershell
+Get-FileHash .\AgentOrchestrator-0.5.0-win-x64.zip
+```
+
+### From source
+
+With Node.js 22 or newer and Git:
 
 ```bash
 git clone https://github.com/snowyukitty/agent-orchestrator.git
 cd agent-orchestrator
 npm ci
-npm start
+npm run sample   # made-up accounts, simulated terminals, a throwaway data folder
+npm start        # your own accounts
 ```
-
-The app opens at a bus stop: your accounts are waiting, and the bus is empty.
-It lives in the system tray — closing the window hides it; quit from the tray
-icon. To look around first without any account, run `npm run sample`: made-up
-accounts and simulated terminals in a throwaway data folder.
 
 ## Your first workflow (2 minutes)
 
@@ -62,8 +82,10 @@ Open **Agents**:
   Launch it once and log in inside that tab; the login sticks to that profile.
   Profiles accept paths and flags only — anything that looks like a
   credential is rejected by design.
-- **Routed accounts (L1)** — if you use `ai-agent-entrypoint` to manage Codex
-  accounts, they are discovered automatically and launch fail-closed: an
+- **Routed accounts (L1)** — for Codex, through `ai-agent-entrypoint`, a
+  separate helper that has not been published yet. Without it, start Codex from
+  a **Command** step (`codex`): the app sees when it goes quiet, but cannot
+  collect its answer. With it, Codex accounts are discovered automatically and launch fail-closed: an
   unresolvable alias refuses to start rather than falling back to the wrong
   identity. Under **About this account**, **Open its terminal** opens the
   long-lived routed shell. **Open Codex directly** runs Codex as the routed target and is the only mode eligible for an
@@ -126,6 +148,8 @@ one process-local named pipe for minimal direct-Codex lifecycle receipts.
 
 ## Troubleshooting
 
+- **“… was not found on this computer”** — the agent's own program is not
+  installed, or not on `PATH`. Install it, then start this app again.
 - **Session opens then instantly dies** — the working directory doesn't
   exist, or the CLI isn't on `PATH` for the spawned shell.
 - **Scheduled run missed while minimized** — the machine was asleep. The

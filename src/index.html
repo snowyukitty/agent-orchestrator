@@ -14,6 +14,12 @@
   <!-- ═══ The picture: bus, passengers, desks on the hill ═══ -->
   <svg id="stage" aria-label="Agent Orchestrator"></svg>
 
+  <!-- ═══ Nobody here yet: the two ways to begin ═══ -->
+  <div class="first-steps hidden" id="first-steps">
+    <button class="btn" type="button" id="btn-first-agent" data-w="addFirst"></button>
+    <button class="btn plain" type="button" id="btn-try-sample" data-w="trySample"></button>
+  </div>
+
   <!-- ═══ Header: the workflow's name, and everything one step away ═══ -->
   <header class="top" id="titlebar">
     <div class="workflow-info">
@@ -138,10 +144,13 @@
           <button class="btn quiet" type="button" id="btn-every-step" data-w="sheet.all"></button>
           <button class="btn quiet" type="button" id="btn-trips" data-w="more_.trips"></button>
           <button class="btn quiet" type="button" id="btn-export" data-w="library.export"></button>
+          <button class="btn quiet" type="button" id="btn-more-sample" data-w="trySample"></button>
           <button class="btn quiet" type="button" id="btn-clear" data-w="more_.clear"></button>
         </div>
         <h3 data-w="more_.about"></h3>
         <p><b>Agent Orchestrator</b> <span id="app-version"></span></p>
+        <p><button class="link maker" type="button" id="btn-maker" data-w="madeBy"></button></p>
+        <p data-w="licence"></p>
         <p id="unaffiliated" data-w="unaffiliated"></p>
       </div>
     </div>
@@ -267,8 +276,8 @@
 
       <div class="modal-body" id="agents-body">
         <!-- Routed accounts (owned by ai-agent-entrypoint) -->
-        <section class="people">
-          <h3 data-w="people.routed"></h3>
+        <section class="people" id="agents-routed">
+          <h3 id="agents-routed-title"></h3>
           <div id="agents-routed-list"></div>
           <details class="deeper" id="agents-source">
             <summary data-w="people.source"></summary>
@@ -284,7 +293,7 @@
         </section>
 
         <!-- Local env-only profiles -->
-        <section class="people">
+        <section class="people" id="agents-own">
           <h3 data-w="people.own"></h3>
           <div id="agents-local-list"></div>
         </section>
@@ -312,6 +321,7 @@
             <span data-w="profile.kind"></span>
             <select id="agent-field-kind"></select>
           </label>
+          <p class="warn hidden" id="agent-kind-missing" role="status"></p>
           <label class="agent-field">
             <span data-w="profile.name"></span>
             <input type="text" id="agent-field-name" data-w-ph="profile.namePh" spellcheck="false" required>

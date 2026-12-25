@@ -6,21 +6,21 @@
       "file": "plan.png",
       "width": 1920,
       "height": 1200,
-      "sha256": "0765f7c9f3a81793ce51ce357611b17c7e80e804cfabebfd108cfa5131083d03",
+      "sha256": "ab36e45740e87f43ada50fef1fc0615c5a2830881382456971f6a6728b78f0d8",
       "says": "Before Go: two passengers aboard, the rest at the stop, the trip as three stops"
     },
     {
       "file": "waiting.png",
       "width": 1920,
       "height": 1200,
-      "sha256": "c584778fc457ccfe5fde89f7e71f3857b52c2b0a8e4a3305ab9e1e247df0e4c8",
+      "sha256": "5aa3c93d5eb777df54da6415c0fd7e7182ea33b6a3c7827d32cce58752b95f60",
       "says": "One is back with a parcel, one is still working, and the bus stays"
     },
     {
       "file": "answer.png",
       "width": 1920,
       "height": 1200,
-      "sha256": "8795b713ce62494fb02332a60fc11004c6255c93ce71a164e99dbbba748ca6e3",
+      "sha256": "bf3b8ef7ea81a88691f4ede043edcb0d776d08e5c3cfda3dd4794e72671d6edc",
       "says": "The write-up opened, labelled as untrusted input"
     }
   ]

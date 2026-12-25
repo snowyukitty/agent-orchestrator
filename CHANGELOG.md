@@ -3,7 +3,26 @@
 Every notable change to Agent Orchestrator, newest first. The README keeps only
 the product story; this file keeps the history.
 
-## Unreleased (Journal v2 + Evidence-First Field Guide)
+## v0.5.0 - 2026-12-26 (The bus stop)
+
+The first version with a download.
+
+- **A ZIP for Windows.** One folder: unzip it and open `AgentOrchestrator.exe`.
+  It holds only what runs, with every licence beside it. No debug files, tests
+  or sources of the parts are in it any more. The file is not signed.
+- **Open source, under the MIT licence.** Credits are in `CREDITS.md`.
+- **A computer with nothing on it is welcome.** With no account the window
+  offers two buttons: add one, or try a made-up trip, which opens a second
+  window with made-up accounts and pretend terminals, in your language. Agents
+  no longer opens on an error about a helper program few people have.
+- **A missing agent is said at once.** If an account's program is not on this
+  computer, Agents and the form say so, and a run stops with its name. Before,
+  the next steps could type a prompt into a bare PowerShell.
+- Agents installed with npm start on a new Windows, whose default settings
+  refuse their PowerShell script.
+- The tray menu and a new plan's name are in the window's language.
+- Fixed: under “hand it on”, a line was cut in half during a run in Japanese and
+  Chinese.
 
 - **The window is a road now.** Your accounts wait at a bus stop as animals,
   one kind per agent and one scarf per account. Drag or tap them aboard, and

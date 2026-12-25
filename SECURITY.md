@@ -2,7 +2,7 @@
 
 ## Supported version
 
-Security fixes are made against the current `0.4.x` line. Older preview builds
+Security fixes are made against the current `0.5.x` line. Older preview builds
 should be upgraded before a report is reproduced.
 
 ## Reporting a vulnerability

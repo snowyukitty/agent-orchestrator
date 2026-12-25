@@ -1,6 +1,6 @@
 # Feature reference
 
-What v0.4.0 actually ships, and the implementation decisions behind it. The
+What v0.5.0 actually ships, and the implementation decisions behind it. The
 [README](../README.md) shows the product in three frames; this page is the long
 form for people deciding whether a specific behavior exists.
 

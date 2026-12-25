@@ -4,6 +4,7 @@ One page, three languages, no framework, and no request to any other site.
 
 | File | What it is |
 |---|---|
+| `release.mjs` | The version, name, size and address of the download; `npm run release` stops when the size is wrong |
 | `copy.mjs` | Every sentence, written separately for each language |
 | `pictures.mjs` | Still pictures, drawn with the app's kit; also the no-script version |
 | `page.js`, `page.css` | What answers when somebody plays |
@@ -43,8 +44,9 @@ The icons come from `icon/master.svg`. After changing it, review it again with I
 ## What it may say
 
 - Only what the app does today. `docs/limitations.md` settles doubts.
-- No download until GitHub Releases has one, and nothing about a licence until
-  one is chosen. The check refuses the usual phrases; change it with the facts.
+- One download: the file in `release.mjs`, straight from GitHub Releases. Beside
+  the button, once and in one line, what a stranger needs: version, size, Windows,
+  not signed, and Smart App Control. The licence is MIT; say it as a plain word.
 - Sample content is made up and labelled. No invented users, numbers or quotes.
 - Quiet is not done, answers are untrusted, L2 is never “isolated”, and the app
   is unofficial.
@@ -59,6 +61,8 @@ file nobody decided to publish, a path from a computer, a private machine or
 project name, an address, a secret, or a second canonical address. `npm run
 check` runs it too. Add `-- --names` for the list.
 
+0. **The release first.** The page links to a file on GitHub Releases, so that
+   file has to be there before the page is.
 1. **GitHub Pages** serves all of `docs/` from `main`, the Markdown guides
    included, so **pushing `main` publishes**. The page tells people to clone and
    run `npm run sample`, so the app and the page have to reach `main` together.

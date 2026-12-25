@@ -1,9 +1,11 @@
 {
   "name": "agent-orchestrator",
   "productName": "Agent Orchestrator",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
   "description": "Multi-account desktop workflow orchestrator for local CLI AI agents",
+  "author": "Snowy (https://github.com/snowyukitty)",
+  "license": "MIT",
   "main": "main.js",
   "repository": {
     "type": "git",
@@ -33,7 +35,8 @@
     "verify:direct-live": "node scripts/manual-verify-direct-delivery.js",
     "verify:routed": "node scripts/manual-verify-routed.js",
     "icons": "electron scripts/build-icons.js",
-    "build": "electron-packager . AgentOrchestrator --platform=win32 --arch=x64 --overwrite --out=dist --icon=src/assets/icon.ico --ignore=\"(^/site|dist|scripts|tests|docs|mcps|\\.git|\\.github|icon-source\\.png|AGENTS\\.md|README\\.md|CONTRIBUTING\\.md|SECURITY\\.md|package-lock\\.json|.*\\.log|.*\\.bat)\" --asar.unpackDir=node_modules/node-pty --extra-resource=src/main/codex-notify.ps1 && node scripts/verify-package.mjs",
+    "build": "node scripts/package-app.mjs && node scripts/verify-package.mjs",
+    "release": "node scripts/make-release.mjs",
     "verify": "npm run check && npm test && npm audit --audit-level=moderate && npm run build",
     "verify:package": "node scripts/verify-package.mjs"
   },

@@ -74,6 +74,8 @@ src/main/            Main-process modules, CommonJS, unit-tested with node --tes
   settings.js          persisted preferences
   little-bus.js        the desktop bus window: placement, shape, what it may know
   sample-data.js       made-up accounts and terminals for `npm run sample`
+  sample-launch.js     opens that sample as its own copy, from the window's button
+  tray-words.js        the tray menu in the window's language
   store.js             atomic JSON read/write
   validate.js          IPC payload validation
   user-data.js         canonical/legacy user-data location and one-time migration
@@ -107,6 +109,10 @@ scripts/
   sample-window.mjs    opens the sample window for verify-window and the pictures
   build-site.mjs       writes the public page into docs/ (never edit docs/site or
                        the three index.html files by hand)
+  package-app.mjs      what is packaged: an allow-list; a new runtime file outside
+                       src/ or a new dependency has to be named there
+  verify-package.mjs   looks at the finished package on its own
+  make-release.mjs     `npm run release`: ZIP, unpacked again, SHA256SUMS.txt; uploads nothing
 site/                the page's own words, drawings and cards; see site/README.md
 tests/               node --test suites for src/main/
 ```

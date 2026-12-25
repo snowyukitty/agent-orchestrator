@@ -7,6 +7,7 @@ Orchestrator is a Windows app that keeps the bus at the stop until the last one
 is back, and takes all the answers to whoever writes them up. Each agent runs
 in its own terminal, with the command-line tool and the account you already use.
 
+**[Download for Windows](#install-and-run)** ·
 **[Try the simulation in your browser](https://snowyukitty.github.io/agent-orchestrator/)** ·
 [Getting started](docs/getting-started.md) ·
 [Features](docs/features.md) ·
@@ -87,7 +88,7 @@ pairing is stated rather than implied:
 
 | Level | What it means | How a session starts |
 |---|---|---|
-| **L1 · routed** | A Codex alias owned by [`ai-agent-entrypoint`](../ai-agent-entrypoint), which builds the child environment | account shell, or explicit direct Codex through the public `target run` contract |
+| **L1 · routed** | A Codex alias owned by `ai-agent-entrypoint`, a separate helper that is not public yet, which builds the child environment | account shell, or explicit direct Codex through the public `target run` contract |
 | **L2 · env-only** | A local profile that points the agent at its own state directory (`CLAUDE_CONFIG_DIR`, `GROK_HOME`, …) for that child process | `powershell.exe` with env overrides |
 | **L0 · native** | No account selected | plain `powershell.exe` |
 
@@ -111,19 +112,31 @@ broadcast.
 
 ## Install and run
 
-Windows 10/11 x64, Node 22+, and the CLI agents you want to drive already
-installed and logged in.
+**[Download Agent Orchestrator 0.5.0 for Windows](https://github.com/snowyukitty/agent-orchestrator/releases/download/v0.5.0/AgentOrchestrator-0.5.0-win-x64.zip)**
+(ZIP, 149 MB, 64-bit Windows 10 and 11). Unzip the whole folder and open
+`AgentOrchestrator.exe`. The file is not signed: Windows may warn, and a PC with
+Smart App Control turned on will not open it. `SHA256SUMS.txt` on the
+[release page](https://github.com/snowyukitty/agent-orchestrator/releases/latest)
+lets you check your copy.
+
+No account is needed to look around: press **Try a made-up trip**. For real
+answers, have at least one agent installed and signed in: Claude Code, Grok or
+Gemini CLI. The app opens them; it does not install them.
+
+**Codex, for now:** an account for Codex needs `ai-agent-entrypoint`, a helper
+program that has not been published. Without it, Codex can be started from a
+**Run a command** step, and the app cannot collect its answer.
+
+To run it from source instead, with Node 22+ and Git:
 
 ```bash
 git clone https://github.com/snowyukitty/agent-orchestrator.git
 cd agent-orchestrator
-npm install
+npm ci
 npm run sample           # look around first: made-up accounts, simulated terminals
 npm start                # run from source, with your own accounts
-npm run build            # package to dist/ and verify package privacy
+npm run build            # package to dist/ and verify the package
 ```
-
-No prebuilt release is published yet — see [Project status](#project-status).
 
 ## Limits worth knowing
 
@@ -175,6 +188,7 @@ npm run verify:site # ride the public page at six widths in three languages
 npm run site        # write docs/index.html and its two translations from site/
 npm run icons       # regenerate icon.png + icon.ico from src/assets/icon-source.png
 npm run verify      # the complete checkpoint gate used by CI
+npm run release     # from a clean commit: build, zip, unpack again, compare, SHA256SUMS.txt
 npm run verify:routed -- --confirm-live   # opt-in gate: two real routed accounts
 npm run verify:direct-live -- --confirm-live  # opt-in: two harmless prompts on one routed account
 ```
@@ -188,13 +202,14 @@ manual check live in [`AGENTS.md`](AGENTS.md).
 
 ## Project status
 
-**Version**: 0.4.0 · **Platform**: Windows x64 · **Runtime**: Electron 43 ·
+**Version**: 0.5.0 · **Platform**: Windows x64 · **Runtime**: Electron 43 ·
 **Release history**: [`CHANGELOG.md`](CHANGELOG.md)
 
-Pre-1.0 and unreleased: no tagged release, no published binary, and no license
-chosen yet, so all rights are reserved for now. Read the code, run it from
-source, and open an issue — but do not assume redistribution rights until a
-license file lands.
+An early version. The code is open source under the [MIT licence](LICENSE);
+what others made and it uses is in [CREDITS.md](CREDITS.md).
+
+Made by [Snowy](https://github.com/snowyukitty). If you make your own version,
+please give it a name and an icon of its own.
 
 Agent Orchestrator is unofficial. It is not affiliated with, or endorsed by, the
 companies whose agents it can start. Their product names belong to them.

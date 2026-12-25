@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+message: If you write about Agent Orchestrator, this is how to name it.
+title: Agent Orchestrator
+type: software
+authors:
+  - name: Snowy
+    alias: snowyukitty
+    website: https://github.com/snowyukitty
+version: 0.5.0
+date-released: 2026-12-26
+license: MIT
+repository-code: https://github.com/snowyukitty/agent-orchestrator
+url: https://snowyukitty.github.io/agent-orchestrator/

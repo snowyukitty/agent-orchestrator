@@ -63,6 +63,8 @@ export class AgentsUI {
       modal?.classList.remove('hidden');
       await Promise.all([this._loadEntrypointSetting(), this.refresh()]);
     };
+    /** Straight to the form, with the list behind it. */
+    this.add = async () => { await this.open(); this._openEditor(null); };
     const close = () => modal?.classList.add('hidden');
     const closeEdit = () => editModal?.classList.add('hidden');
 
@@ -196,6 +198,9 @@ export class AgentsUI {
     status.classList.toggle('error', isError);
   }
 
+  /** The sample window: everybody in it is made up. */
+  get sample() { return this._state.sample === true; }
+
   /** Every startable profile, routed first. Used by the block param dropdown. */
   allProfiles() {
     return [...this._state.routed, ...this._state.local];
@@ -217,7 +222,15 @@ export class AgentsUI {
   _renderRouted() {
     const list = document.getElementById('agents-routed-list');
     if (!list) return;
-    const { routed, routedError, entrypointFound } = this._state, w = words().people;
+    const { routed, routedError, entrypointFound, entrypointChosen } = this._state, w = words().people;
+
+    // Most people have no routed accounts and never asked for any. That is not
+    // a fault: their own accounts come first, and this says what Codex needs.
+    const unused = !entrypointFound && !entrypointChosen;
+    document.getElementById('agents-body')?.classList.toggle('own-first', unused);
+    const title = document.getElementById('agents-routed-title');
+    if (title) title.textContent = unused ? w.codex : w.routed;
+    if (unused) { list.innerHTML = `<p class="people-none">${esc(w.codexHow)}</p>`; return; }
 
     if (routedError || !entrypointFound) {
       // Fail closed and say why: a routed account must never quietly become
@@ -244,11 +257,12 @@ export class AgentsUI {
     const list = document.getElementById('agents-local-list');
     if (!list) return;
     const w = words().people;
-    if (this._state.local.length === 0) { list.innerHTML = `<p class="people-none">${esc(w.noneHere)}</p>`; return; }
+    if (this._state.local.length === 0) { list.innerHTML = `<div class="people-none"><p>${esc(w.noneHere)}</p><p>${esc(w.needs)}</p></div>`; return; }
 
     this._list(list, this._state.local.map(p => this._person(p, {
       // Nothing here can see a local login, so none is claimed.
-      state: p.envKeys.length ? w.ownFolder : w.defaultLogin, tone: 'own',
+      state: p.programFound === false ? w.notFoundHere : p.envKeys.length ? w.ownFolder : w.defaultLogin, tone: p.programFound === false ? 'out' : 'own',
+      note: p.programFound === false ? w.notFoundHow(p.command.trim().split(/\s+/)[0]) : '',
       // Show which variable is set, never its value: it is a machine-local path.
       facts: `<p>${esc(w.sets)}: ${p.envKeys.length ? `<code>${esc(p.envKeys.join(', '))}</code>` : esc(w.setsNothing)}</p><p>${esc(w.ownNote)}</p>`,
       acts: `<button class="btn quiet btn-sm" type="button" data-start-shell="${esc(p.id)}">${esc(w.terminal)}</button>`
@@ -311,7 +325,9 @@ export class AgentsUI {
   _updateHomeHint(agentKey) {
     const hint = document.getElementById('agent-field-home-hint');
     if (!hint) return;
-    const variable = HOME_ENV_HINT[agentKey];
+    const variable = HOME_ENV_HINT[agentKey], kind = this._state.agentKinds.find(k => k.key === agentKey);
+    const missing = document.getElementById('agent-kind-missing');
+    if (missing) { missing.textContent = kind?.programFound === false ? words().people.notFoundHow(kind.command) : ''; missing.classList.toggle('hidden', !missing.textContent); }
     hint.textContent = variable
       ? words().profile.homeHow(variable)
       : words().profile.homeNone;

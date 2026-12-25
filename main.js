@@ -15,6 +15,7 @@ const {
   powerSaveBlocker,
   safeStorage,
   screen,
+  shell,
 } = require('electron');
 const path = require('path');
 const { spawn, execFile } = require('child_process');
@@ -23,6 +24,8 @@ const pty = require('node-pty');
 
 const { SessionRegistry } = require('./src/main/sessions');
 const sampleData = require('./src/main/sample-data');
+const { createSampleLauncher, sampleLanguage } = require('./src/main/sample-launch');
+const { trayWords } = require('./src/main/tray-words');
 const { CodexLifecycleBroker } = require('./src/main/codex-lifecycle');
 const { SessionPromptScheduleStore } = require('./src/main/session-prompt-schedules');
 const { SessionPromptScheduler } = require('./src/main/session-prompt-scheduler');
@@ -39,9 +42,6 @@ const { CANONICAL_STORAGE_NAME, prepareUserData } = require('./src/main/user-dat
 const { RoutedDiscoveryCache } = require('./src/main/routed-cache');
 const { ShutdownCoordinator } = require('./src/main/shutdown');
 const { RunJournal } = require('./src/main/run-journal');
-const {
-  seedVisualRunJournal,
-} = require('./src/main/visual-fixtures');
 const {
   RendererDocumentLifecycle,
   RendererContainmentCoordinator,
@@ -87,6 +87,17 @@ if (sampleClash.length) {
   console.error(`--sample-data cannot be combined with ${sampleClash.join(', ')}. Nothing was started.`);
   process.exit(2);
 }
+// The test modes need files that a released copy does not carry. Asked for one,
+// it must not open on somebody's real workflows instead.
+const sourceOnly = ['--self-test', '--visual-test', '--task-host-fixture', '--task-host-qualify', '--little-bus-fixture']
+  .filter(flag => process.argv.includes(flag));
+if (app.isPackaged && sourceOnly.length) {
+  console.error(`${sourceOnly.join(', ')} works only from the source. Nothing was started.`);
+  process.exit(2);
+}
+// The sample as people open it from the window or the archive: one trip ready.
+const isSampleTrip = isSampleData && process.argv.includes('--sample-trip');
+const WINDOW_TITLE = isSampleData ? 'Agent Orchestrator (sample)' : 'Agent Orchestrator';
 app.setName('Agent Orchestrator');
 const userDataState = prepareUserData({
   appDataRoot: app.getPath('appData'),
@@ -164,6 +175,11 @@ const isDev = process.argv.includes('--dev');
 // desktop. The tray icon opens the window as usual.
 const startInBackground = process.argv.includes('--background');
 let selfTestTimer = null;
+
+/** Where Windows PowerShell keeps a person's profile; '' when there is none. */
+function documentsDir() {
+  try { return app.getPath('documents'); } catch (_e) { return ''; }
+}
 
 function isDirectory(dir) {
   try {
@@ -454,6 +470,7 @@ function createWindow() {
     ...(bounds && bounds.x !== undefined && bounds.y !== undefined
       ? { x: bounds.x, y: bounds.y }
       : { center: true }),
+    title: WINDOW_TITLE,
     minWidth: 1000,
     minHeight: 600,
     // The sky at rest, so opening the window never flashes another colour.
@@ -551,11 +568,12 @@ function createWindow() {
       if (isReloadAccelerator(input)) event.preventDefault();
     });
   }
+  mainWindow.on('page-title-updated', event => event.preventDefault());
   mainWindow.loadFile(
     RENDERER_ENTRY_FILE,
     isSelfTest
       ? { query: { selftest: '1' } }
-      : undefined
+      : isSampleTrip ? { query: { trip: 'sample' } } : undefined
   );
 
   // Show window only after content is fully rendered
@@ -654,20 +672,35 @@ function createTray() {
   const icon = getTrayIcon();
   tray = new Tray(icon);
 
-  const contextMenu = Menu.buildFromTemplate([
+  tray.setToolTip(WINDOW_TITLE);
+  setTrayMenu();
+
+  // Left-click on tray icon shows/focuses window
+  tray.on('click', () => {
+    showMainWindow();
+  });
+
+  console.log('[Main] System tray created');
+}
+
+/** In the window's language; built again when that changes. */
+function setTrayMenu(language = loadSettings(settingsFile()).language) {
+  if (!tray) return;
+  const words = trayWords(language, app.getLocale());
+  tray.setContextMenu(Menu.buildFromTemplate([
     {
-      label: '🎛️ Agent Orchestrator',
+      label: WINDOW_TITLE,
       enabled: false,
     },
     { type: 'separator' },
     {
-      label: '📋 Show Window',
+      label: words.show,
       click: () => {
         showMainWindow();
       }
     },
     {
-      label: '🔄 Restart',
+      label: words.restart,
       click: () => {
         app.isQuitting = true;
         app.relaunch();
@@ -676,23 +709,13 @@ function createTray() {
     },
     { type: 'separator' },
     {
-      label: '❌ Quit',
+      label: words.quit,
       click: () => {
         app.isQuitting = true;
         app.quit();
       }
     }
-  ]);
-
-  tray.setToolTip('Agent Orchestrator');
-  tray.setContextMenu(contextMenu);
-
-  // Left-click on tray icon shows/focuses window
-  tray.on('click', () => {
-    showMainWindow();
-  });
-
-  console.log('[Main] System tray created');
+  ]));
 }
 
 // ── App Lifecycle ────────────────────────────────────────────
@@ -849,9 +872,12 @@ if (!gotSingleInstanceLock) {
       if (!rendererContainment.failed && isSampleData) {
         sampleData.seedSampleData({ userData: app.getPath('userData'), agentsFile: agentProfileFile() });
         await sampleData.seedSampleRuns(runJournal);
+        const language = sampleLanguage(process.argv);
+        if (language) saveSettings(settingsFile(), { language });
         console.log('[Main] Sample data: made-up accounts, simulated terminals, throwaway folder');
       }
       if (!rendererContainment.failed && isVisualTest) {
+        const { seedVisualRunJournal } = require('./src/main/visual-fixtures');
         const fixture = await seedVisualRunJournal(runJournal);
         console.log(`[Journal] prepared ${fixture.recoveredCount} visual resume scenario(s)`);
       }
@@ -1331,13 +1357,15 @@ handleTrusted('execute-command', async (_event, payload, rendererEpoch) => {
     const command = asText(p.command ?? '', { what: 'command', max: 32_000 });
     console.log(`[IPC] execute-command: id=${id}, commandChars=${command.length}`);
 
+    if (!isSampleData) agentProfiles.assertAgentPresent(command, { documents: documentsDir() });
+
     const { id: sessionId, pid } = await rendererContainment.admitSession(
       rendererEpoch,
       {
         waitForTerminations: () => sessions.whenTerminationsComplete(),
         create: () => sessions.create({
-          file: 'powershell.exe',
-          args: ['-NoExit', '-Command', command],
+          file: agentProfiles.resolveWindowsPowerShell(),
+          args: ['-NoExit', '-Command', agentProfiles.startableCommand(command)],
           env: isSampleData ? {} : process.env,
           cwd: isSampleData ? sampleData.SAMPLE_DIRECTORY : resolveWorkingDir(p.cwd),
           agent: 'shell',
@@ -1502,7 +1530,13 @@ handleTrusted('agents:list', async (_event, payload) => {
   const { force = false } = payload && typeof payload === 'object' ? payload : {};
   const routed = await getRoutedProfiles({ force });
   return {
-    local: getLocalProfiles().map(agentProfiles.describeProfile),
+    local: getLocalProfiles().map(profile => ({
+      ...agentProfiles.describeProfile(profile),
+      // Whether Windows can find its program. Nothing is started to learn it.
+      programFound: isSampleData ? true : agentProfiles.commandFound(profile.command, { documents: documentsDir() }),
+    })),
+    sample: isSampleData,
+    entrypointChosen: !isSampleData && !!loadSettings(settingsFile()).entrypointPath,
     routed: routed.profiles.map(agentProfiles.describeProfile),
     routedError: routed.error,
     entrypointFound: isSampleData || !!entrypointPath(),
@@ -1510,6 +1544,7 @@ handleTrusted('agents:list', async (_event, payload) => {
       .filter(([key]) => key !== 'codex')
       .map(([key, def]) => ({
         key, label: def.label, icon: def.icon, command: def.command, homeEnv: def.homeEnv,
+        programFound: isSampleData ? true : agentProfiles.commandFound(def.command, { documents: documentsDir() }),
       })),
   };
 });
@@ -1527,6 +1562,16 @@ handleTrusted('agents:delete', async (_event, payload) => {
   const removed = agentProfiles.deleteLocalProfile(agentProfileFile(), String(id ?? ''));
   if (removed) console.log(`[Agents] deleted local profile "${id}"`);
   return removed;
+});
+
+// ── IPC: Open the sample beside this window ──────────────────
+// It takes no command, path or argument from the renderer, only a language.
+const launchSample = createSampleLauncher({
+  spawn, execPath: process.execPath, appPath: app.getAppPath(), isPackaged: app.isPackaged, env: process.env,
+});
+handleTrusted('sample:open', async (_event, payload) => {
+  if (isSampleData) return 'already-open';
+  return launchSample({ language: asPlainObject(payload, 'sample:open payload').language });
 });
 
 // ── IPC: Start a Session from a Profile ──────────────────────
@@ -1555,6 +1600,8 @@ handleTrusted('session:create', async (_event, payload, rendererEpoch) => {
       sessionMode: p.sessionMode || 'account-shell',
       notifyScriptPath: codexNotifyScriptPath(),
       pwsh: agentProfiles.resolvePwsh(),
+      powershell: agentProfiles.resolveWindowsPowerShell(),
+      commandLine: agentProfiles.startableCommand,
     });
     if (!isSampleData) spec.cwd = resolveWorkingDir(spec.cwd);
 
@@ -1683,6 +1730,8 @@ handleTrusted('kill-all-processes', async () => {
 handleTrusted('get-default-directory', async () => (
   isSampleData ? sampleData.SAMPLE_DIRECTORY : app.getPath('home')
 ));
+// One fixed address, opened in the person's own browser and only when pressed.
+handleTrusted('open-maker-page', async () => { await shell.openExternal('https://github.com/snowyukitty'); });
 handleTrusted('get-app-version', async () => app.getVersion());
 
 // ── IPC: Run Journal ─────────────────────────────────────────
@@ -1810,6 +1859,7 @@ handleTrusted('update-settings', async (_event, payload) => {
   const saved = saveSettings(settingsFile(), patch);
   if (saved.entrypointPath !== before.entrypointPath) routedCache.invalidate();
   if (saved.littleBus !== before.littleBus) littleBus?.setEnabled(saved.littleBus);
+  if (saved.language !== before.language) setTrayMenu(saved.language);
   if (Object.hasOwn(patch, 'littleBusSpots')) littleBus?.setSpots(saved.littleBusSpots);
   return saved;
 });

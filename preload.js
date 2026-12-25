@@ -71,6 +71,8 @@ const api = {
   listAgents: (params) => invokeTrusted('agents:list', params || {}),
   saveAgentProfile: (profile) => invokeTrusted('agents:save', { profile }),
   deleteAgentProfile: (id) => invokeTrusted('agents:delete', { id }),
+  openMakerPage: () => invokeTrusted('open-maker-page'),
+  openSample: (language) => invokeTrusted('sample:open', { language }),
   createSession: (params) => invokeTrusted('session:create', params),
 
   // Durable prompts bound to one exact direct-agent PTY incarnation.
