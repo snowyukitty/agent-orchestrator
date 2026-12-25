@@ -90,6 +90,8 @@ export class WindowView {
   // ── What is shown: the run while there is one, else the plan ──
   get blocks() { return this.run?.blocks || this.app.workflow.blocks; }
   get planning() { return !this.run; }
+  /** The run on show belongs to a workflow other than the open one. */
+  get foreign() { return !!this.run && (this.run.foreign || this.run.id !== this.app.workflow.id); }
   /** Structure or accounts changed. */
   refresh() { this.road(); this.scene(); this.filterBlocks(); }
   accountsLoaded() { this.accountsKnown = true; this.app.renderBlocks(); }
@@ -143,6 +145,7 @@ export class WindowView {
     this.trip = startTrip(plan.blocks);
     if (this.sheet === 'editor-panel' || this.sheet === 'palette-panel') this.close();
     this.clock(); this.refresh();
+    if (foreign) this.toast(words().scheduledRun(this.app.workflow.name), null, null, 9000);
   }
   event(event) {
     if (!this.run) return;
@@ -260,9 +263,9 @@ export class WindowView {
   }
   road() {
     const w = words(), { blocks } = this, live = !this.planning, going = live && isLive(this.trip), empty = !blocks.length;
-    document.body.classList.toggle('run', live); document.body.classList.toggle('foreign', !!this.run?.foreign);
+    document.body.classList.toggle('run', live); document.body.classList.toggle('foreign', this.foreign);
     $('starts').classList.toggle('hidden', !empty); $('road').classList.toggle('hidden', empty);
-    const name = $('workflow-name'); name.readOnly = !!this.run?.foreign; if (document.activeElement !== name) name.value = this.run?.foreign ? this.run.name : this.app.workflow.name;
+    const name = $('workflow-name'); name.readOnly = this.foreign; if (document.activeElement !== name) name.value = this.foreign ? this.run.name : this.app.workflow.name;
     this.saved(); this.hostSay();
     this.measure(); if (empty) return;
     const stops = groupStops(blocks), marks = repeatMarks(stops), here = stopIndexOf(stops, this.trip.blockId), problems = new Set(this.app.unmatchedLoops || []);
@@ -286,13 +289,15 @@ export class WindowView {
     go.disabled = !live && ((this.asksTeam() && !crew.length) || crew.some(b => !b.params.profileId));
     $('btn-stop').classList.toggle('long', wide(w.halt) > 4);
     $('btn-plan').classList.toggle('hidden', !over);
+    // “Again” would start the open workflow, not the one on show.
+    go.classList.toggle('elsewhere', over && this.foreign);
   }
   handOptions(send) {
     const w = words(), id = send.params.profileId, crew = [...new Set(crewOf(this.blocks).map(b => b.params.profileId).filter(Boolean))], list = [['', w.stop.current], ...crew.map(p => [p, this.who(p).name])];
     if (id === WORKFLOW_AGENT_TARGET) list.push([id, w.stop.everyone]); else if (id && !crew.includes(id)) list.push([id, this.who(id).name]);
     return list.map(([v, text]) => `<option value="${esc(v)}" ${v === id ? 'selected' : ''}>${esc(text)}</option>`).join('');
   }
-  saved() { const stored = !!this.app._workflowSourceFile; $('btn-save').classList.toggle('hidden', !!this.run?.foreign || !this.app.workflow.blocks.length || (stored && !this.app._dirty)); }
+  saved() { const stored = !!this.app._workflowSourceFile; $('btn-save').classList.toggle('hidden', this.foreign || !this.app.workflow.blocks.length || (stored && !this.app._dirty)); }
   initRoad() {
     const route = $('route');
     route.addEventListener('click', (e) => {
@@ -375,7 +380,7 @@ export class WindowView {
   openDriver() { const shell = this.app.sessions?.list?.().find(meta => meta.agent === 'shell' && meta.status !== 'exited'); this.openTerminal(shell?.id); }
 
   openStop(index) {
-    if (this.run?.foreign) return;
+    if (this.foreign) return;
     if (!this.planning) { if (isLive(this.trip)) return; }
     const stop = groupStops(this.app.workflow.blocks)[index]; if (!stop) return;
     this.stopAnchor = stop.blocks[0].id; this.open('editor-panel'); this.filterBlocks(); $('editor-canvas').scrollTop = 0;
@@ -383,7 +388,7 @@ export class WindowView {
   openSteps() { this.stopAnchor = null; this.open('editor-panel'); this.filterBlocks(); }
   openPalette(index) { this.insertAt = index; this.open('palette-panel'); }
   addStop(type, index = this.insertAt ?? -1) {
-    if (this.run) { if (isLive(this.trip) || this.run.foreign) return; this.backToPlan(); }
+    if (this.run) { if (isLive(this.trip) || this.foreign) return; this.backToPlan(); }
     const block = this.app.addBlock(type, index); if (!block) return;
     this.openStop(stopIndexOf(groupStops(this.app.workflow.blocks), block.id));
   }

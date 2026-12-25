@@ -35,6 +35,7 @@ const FRAME_STEPS = Object.freeze([
     }),
     script: `(() => {
       document.querySelectorAll('.modal-overlay').forEach((modal) => modal.classList.add('hidden'));
+      document.getElementById('btn-every-step')?.click();
       document.querySelectorAll('.workflow-block').forEach((block) => block.classList.remove('done', 'error', 'executing'));
       const blocks = [...document.querySelectorAll('.workflow-block')];
       blocks.slice(0, 4).forEach((block) => block.classList.add('done'));
@@ -80,12 +81,12 @@ const FRAME_STEPS = Object.freeze([
     claim: 'join-handoff',
     evidence: evidenceConfig({
       selectors: [
-        '.workflow-block[data-type="agentJoin"]',
-        '.workflow-block[data-type="agentJoin"] + .block-connector + .workflow-block'
+        '.workflow-block[data-type="agentJoin"] .block-header',
+        '.workflow-block[data-type="agentJoin"] + .block-connector + .workflow-block .block-header'
       ],
       boundary: '#editor-canvas',
       scrollContainer: '#editor-canvas',
-      paddingY: 16,
+      paddingY: 8,
     }),
     script: `(() => {
       const blocks = [...document.querySelectorAll('.workflow-block')];
@@ -124,11 +125,11 @@ const FRAME_STEPS = Object.freeze([
       selectors: [
         '#runs-list .run-row.selected',
         '#run-detail .run-detail-head',
-        '#run-detail .run-resume-evidence'
+        '#run-detail .run-resume-evidence .run-resume-head'
       ],
       boundary: '#runs-modal .run-journal-layout',
-      paddingX: 12,
-      paddingY: 12,
+      paddingX: 8,
+      paddingY: 4,
     }),
     script: `(() => {
       document.getElementById('btn-runs')?.click();
@@ -156,11 +157,14 @@ const BOOTSTRAP_SCRIPT = `(() => {
   document.head.appendChild(captureStyle);
   document.getElementById('btn-templates')?.click();
   document.querySelector('[data-template-id="tpl-multi-account"]')?.click();
+  // Everything already in its place, so two captures are the same capture.
+  document.getElementById('still-picture')?.click();
+  document.querySelector('#toast .x')?.click();
   const badge = document.createElement('div');
   badge.id = 'promo-capture-badge';
   badge.textContent = 'PRODUCT UI · INERT CAPTURE FIXTURE';
   Object.assign(badge.style, {
-    position: 'fixed', right: '18px', top: '42px', zIndex: '10000',
+    position: 'fixed', left: '18px', top: '74px', zIndex: '10000',
     padding: '7px 11px', borderRadius: '999px',
     border: '1px solid rgba(110, 231, 183, .45)',
     background: 'rgba(7, 17, 31, .92)', color: '#6ee7b7',

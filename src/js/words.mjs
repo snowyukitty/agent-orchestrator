@@ -27,7 +27,7 @@ export const WORDS = {
     },
     seat: {
       aboard: 'aboard', out: 'out', back: 'is back', late: 'missing', left: 'terminal closed', wrote: 'wrote it up',
-      unknown: 'not on this PC', pick: 'pick an account', trouble: 'needs a look',
+      unknown: 'not on this PC', pick: 'pick one', trouble: 'needs a look',
     },
     desk: {
       writing: 'writing', quiet: s => `quiet for ${s} s`, quietLong: m => `quiet for ${m} min`, setting: 'setting off',
@@ -120,7 +120,7 @@ export const WORDS = {
     },
     seat: {
       aboard: '乗車中', out: '外出中', back: '戻りました', late: '戻らず', left: '端末は終了', wrote: 'まとめました',
-      unknown: 'このPCになし', pick: 'アカウント未選択', trouble: '要確認',
+      unknown: 'このPCになし', pick: '未選択', trouble: '要確認',
     },
     desk: {
       writing: '書いています', quiet: s => `${s}秒 静か`, quietLong: m => `${m}分 静か`, setting: '出発しました',

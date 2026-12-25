@@ -614,7 +614,8 @@ function createWindow() {
   // Hidden, minimised or in the tray: the picture stops, the little bus starts.
   const seen = () => {
     if (app.isQuitting || !mainWindow || mainWindow.isDestroyed()) return;
-    sendToRenderer('window-seen', mainWindow.isVisible() && !mainWindow.isMinimized());
+    // A capture run photographs a hidden window, so its picture has to be drawn.
+    sendToRenderer('window-seen', Boolean(promoCapture) || (mainWindow.isVisible() && !mainWindow.isMinimized()));
     littleBus?.sync();
   };
   for (const name of ['show', 'hide', 'minimize', 'restore']) mainWindow.on(name, seen);
