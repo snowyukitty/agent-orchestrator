@@ -93,7 +93,21 @@ try {
       return out;
     }, language));
   }
-  await page(async () => { app.view.useSettings({ language: 'en' }); app.agents._state = window.wereAccounts; app.agents.render(); app._dirty = false; app._newWorkflow(); });
+  const behind = [];
+  for (const language of ['en', 'ja', 'zh-Hant']) for (const look of ['day', 'night']) for (const height of [600, 739, 740, 800, 850, 900, 940, 1080, 1400]) for (const width of [1000, 1650, 2560]) {
+    await sized(width, height); await sleep(60);
+    behind.push(...await page(async (look, language) => {
+      const { view } = app, { stage } = view; if (document.documentElement.lang !== language) { view.useSettings({ language }); await rest(); }
+      if (view.night !== (look === 'night')) { view.useSettings({ look }); await rest(); if (view.night !== (look === 'night')) return ['the look did not change']; }
+      stage.L.road.v = stage.L.road.to; stage.L.road.s = 0; stage.land(); stage.landMoves(performance.now(), 0);
+      const hit = (a, b) => a.width && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom, buttons = [...document.querySelectorAll('#first-steps .btn')].map(b => b.getBoundingClientRect());
+      const clouds = [...document.querySelectorAll('#stage .clouds > *')].filter(el => el.getBoundingClientRect().width > 20), sign = document.querySelectorAll('#stage .pole > g');
+      if (clouds.length < 2 || buttons.length !== 2) return [`${language} ${look} ${innerWidth}×${innerHeight}: nothing to compare`];
+      return [...clouds, ...sign].filter(el => buttons.some(b => hit(el.getBoundingClientRect(), b))).map(el => `${language} ${look} ${innerWidth}×${innerHeight}: ${el.closest('.pole') ? 'the round sign' : 'a cloud'}`);
+    }, look, language));
+  }
+  check('no cloud and no sign stands behind the two first buttons, at any size, by day or night', !behind.length, behind);
+  await page(async () => { app.view.useSettings({ look: 'auto' }); app.view.useSettings({ language: 'en' }); app.agents._state = window.wereAccounts; app.agents.render(); app._dirty = false; app._newWorkflow(); });
   await send('Emulation.clearDeviceMetricsOverride'); await sleep(300);
   check('the two first buttons cover none of the words above them, in any language or the smallest window', !covered.length, covered);
 

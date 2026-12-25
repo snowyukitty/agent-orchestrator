@@ -119,7 +119,7 @@ export class Stage {
   standStill() { this.q = this.queueLayout(); this.line?.forEach((id, i) => { const a = this.actors.get(id), at = this.queueAt(i, this.q); if (a?.state === 'queue') { a.x.v = a.x.to = at.x; a.y.v = a.y.to = at.y; a.s = at.s; } }); }
   low() { return Math.min(1, Math.max(0.2, (this.L.road.v - 90) / 380)); }
   land() {
-    const { L, $ } = this, road = Math.round(L.road.v), key = `${road}|${L.H}|${L.W}|${this.s.night}|${this.lift}`, { lift } = this;
+    const { L, $ } = this, road = Math.round(L.road.v), key = `${road}|${L.H}|${L.W}|${this.s.night}|${this.lift}|${this.s.first || ''}`, { lift } = this;
     if (key === this.landKey) return; this.landKey = key;
     const w = PERIOD * 3, low = this.low(), pts = list => [0, 1, 2].flatMap(k => list.map(([x, y]) => [x + k * PERIOD, road - y * low - lift]));
     const mid = pts([[-300, 150], [60, 176], [420, 158], [820, 128], [1180, 196], [1400, 150]]), far = pts([[-300, 200], [120, 232], [430, 214], [760, 322], [1130, 238]]);
@@ -128,7 +128,7 @@ export class Stage {
     $.mid.innerHTML = `<g class="mv">${A.pa(A.hill(mid, w, road + 20), 'var(--mid)', 'hill')}${[0, 1, 2].map(k => trees.map(([x, size, kind]) => A.tree(x + k * PERIOD, A.hillAt(mid, x + k * PERIOD) + 10, size * Math.max(.6, low), kind)).join('')).join('')}</g>`;
     $.road.innerHTML = `<rect x="-10" y="${road - 40}" width="${L.W + 20}" height="24" fill="var(--pave)"/><rect x="-10" y="${road - 18}" width="${L.W + 20}" height="90" fill="var(--road)"/><rect x="-10" y="${road - 18}" width="${L.W + 20}" height="90" fill="${A.sp('road')}"/>`
       + `<g class="mv">${Array.from({ length: Math.ceil(L.W / 85) + 2 }, (_, i) => `<rect x="${i * 85}" y="${road + 44}" width="42" height="6" rx="3" fill="var(--dash)"/>`).join('')}</g><rect x="-10" y="${road + GROUND}" width="${L.W + 20}" height="${L.H}" fill="var(--bg)"/>`;
-    $.clouds.innerHTML = A.cloud(690, Math.max(118, road - 415), 1.05) + A.cloud(410, Math.max(205, road - 316), .7) + A.cloud(1190, Math.max(130, road - 390), .8)
+    $.clouds.innerHTML = A.cloud(690, Math.max(118, road - 415), 1.05) + (this.s.first ? '' : A.cloud(410, Math.max(205, road - 316), .7)) + A.cloud(1190, Math.max(130, road - 390), .8)
       + (this.s.night ? A.pa(`M 566 ${Math.max(100, road - 400)} a 34 34 0 1 0 37 47 a 28 28 0 0 1 -37 -47 Z`, '#ffe9b0', 'plum')
         + [[60, -330], [236, -386], [330, -350], [420, -400], [860, -420], [930, -372], [1090, -430], [40, -420], [560, -430]].map(([x, y]) => A.el(x, Math.max(84, road + y), 2.6, 2.6, '#ffe9b0')).join('') : '');
     this.svg.querySelector('.hillsp').setAttribute('patternTransform', `translate(0 ${road - 330 - this.lift}) scale(1 ${(330 + this.lift) / 330})`);
@@ -361,8 +361,9 @@ export class Stage {
       this.moved = key;
       $.far.firstChild.setAttribute('transform', `translate(${-((L.trip.v * .5) % 1) * PERIOD} 0)`); $.mid.firstChild.setAttribute('transform', `translate(${-x} 0)`); $.road.querySelector('.mv').setAttribute('transform', `translate(${-(x % 85)} 0)`);
       // Under a headline the round sign keeps below the words.
-      const foot = L.road.v - 22 - this.lift * 1.12, room = this.room.clear ? (foot - this.taken().head - 6) / 174 : 1;
-      $.pole.innerHTML = s.plan || L.trip.v < .3 ? `<g transform="translate(${-L.trip.v * PERIOD} 0)"><g transform="translate(${this.narrow ? 24 : 52} ${foot}) scale(${clamp(Math.min((L.road.v - 150) / 230, room), .42, 1)})">${A.busStop(0, 0)}</g></g>` : '';
+      // Under buttons it does too, or it is not there: half a sign behind a button is a mistake.
+      const foot = L.road.v - 22 - this.lift * 1.12, room = this.room.clear ? (foot - this.taken().head - 6) / 174 : s.first ? (foot - s.first - 6) / 174 : 1;
+      $.pole.innerHTML = s.first && room < .42 ? '' : s.plan || L.trip.v < .3 ? `<g transform="translate(${-L.trip.v * PERIOD} 0)"><g transform="translate(${this.narrow ? 24 : 52} ${foot}) scale(${clamp(Math.min((L.road.v - 150) / 230, room), .42, 1)})">${A.busStop(0, 0)}</g></g>` : '';
     }
     const jig = Math.abs(roll) > .4 ? Math.sin(now / 45) * 1.6 : 0;
     $.bus.setAttribute('transform', `translate(${L.busX.v} ${L.road.v + 4 + jig}) scale(${L.busS.v}) rotate(${bus.kneel.v * 1.1} ${bus.doorX} 0)`);

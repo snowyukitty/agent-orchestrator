@@ -40,7 +40,7 @@ export class WindowView {
     this.dark = matchMedia('(prefers-color-scheme: dark)');
     this.dark.addEventListener('change', () => this.look());
     matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', () => this.stage.kick());
-    addEventListener('resize', () => { this.measure(); this.stage.hello(); this.stage.queue(); this.stage.kick(); });
+    addEventListener('resize', () => { this.measure(); if (this.stage.s.first) this.stage.s.first = innerHeight < 740 ? 206 : 272; this.stage.hello(); this.stage.queue(); this.stage.kick(); });
     window.api.onWindowSeen?.((seen) => { this.stage.setAwake(seen); this.clock(); });
     this.initSheets(); this.initRoad(); this.initMore();
     this.applyWords(); this.look(); this.refresh();
@@ -109,10 +109,13 @@ export class WindowView {
     const queue = this.planning ? this.accounts().filter(p => !aboard.has(p.id)).map((p) => { const a = this.who(p.id); return { id: p.id, kind: a.kind, tint: a.tint, name: a.name, make: a.trouble ? w.seat.trouble : a.make, trouble: a.trouble, label: `${a.name}, ${a.make}. ${a.trouble ? w.seat.trouble : w.boardHint}` }; }) : [];
     const empty = !blocks.length, counts = tally(trip, at), { ready, late, total, open } = counts, stops = groupStops(blocks), index = stopIndexOf(stops, trip.blockId);
     const everyone = this.accounts().length > 0, alone = this.accountsKnown && !everyone;
-    $('first-steps').classList.toggle('hidden', !(empty && this.planning && alone));
+    const first = empty && this.planning && alone;
+    $('first-steps').classList.toggle('hidden', !first);
     $('btn-more-sample').classList.toggle('hidden', !!this.app.agents?.sample);
     this.stage.set({
       plan: this.planning, run: this.runs, doc: this.app.opened, seats, queue, night: this.night, words: { ...w, more: w.more },
+      // How far down the two buttons reach (see .first-steps). No cloud goes behind them.
+      first: first ? (innerHeight < 740 ? 206 : 272) : 0,
       hello: empty && this.planning ? (everyone || !this.accountsKnown ? { big: everyone ? w.whos : '', small: everyone ? w.whosHow : w.looking } : { big: w.nobody, small: w.nobodyHow }) : null,
       writer: this.writerShown()?.key || null,
       sign: this.signNow(crew, counts),
