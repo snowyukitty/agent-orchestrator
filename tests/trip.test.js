@@ -131,10 +131,39 @@ test('a repeat that opens the same block again starts from nothing', async () =>
   const home = play(trip, [...OUT, { type: 'join', sessionId: 's1', reason: 'match', came: true, at: 2 }, { type: 'join', sessionId: 's2', reason: 'match', came: true, at: 3 },
     block('hand', 'agentSend'), { type: 'sent', sessionIds: ['s1'], handoff: true, at: 4 }]);
   assert.equal(home.writer, 'a');
-  const again = [block('a', 'agentStart'), { type: 'spawned', sessionId: 's3', at: 5 }, block('b', 'agentStart'), { type: 'spawned', sessionId: 's4', at: 5 }].reduce(trip.reduceTrip, home);
+  const wrote = trip.reduceTrip(home, { type: 'waited', sessionId: 's1', reason: 'match', at: 5 });
+  const again = [block('a', 'agentStart'), { type: 'spawned', sessionId: 's3', at: 5 }, block('b', 'agentStart'), { type: 'spawned', sessionId: 's4', at: 5 }].reduce(trip.reduceTrip, wrote);
   assert.deepEqual(again.lanes.map(l => [l.sessionId, l.state, l.parcel]), [['s3', 'aboard', false], ['s4', 'aboard', false]]);
   assert.equal(again.writer, null);
   assert.equal(trip.tally(again).ready, 0);
+});
+
+test('a wait after a repeat still counts on every session the repeat opened', async () => {
+  const trip = await load();
+  const round = (id, at) => [block('a', 'agentStart'), { type: 'spawned', sessionId: id, at }, block('ask', 'agentSend'), { type: 'sent', sessionIds: [id], at }];
+  const wait = block('join', 'agentJoin');
+  const out = [...round('s1', 1), ...round('s2', 2), wait].reduce(trip.reduceTrip, trip.startTrip([{ id: 'a', type: 'agentStart', params: { profileId: 'alpha' } }]));
+  const ends = [['s1', 'idle'], ['s2', 'match']];
+  for (const order of [ends, [...ends].reverse()]) {
+    const half = trip.reduceTrip(out, { type: 'join', sessionId: order[0][0], reason: order[0][1], at: 10 });
+    assert.equal(half.lanes[0].state, 'out', 'one of them is still out');
+    const both = trip.reduceTrip(half, { type: 'join', sessionId: order[1][0], reason: order[1][1], at: 11 });
+    const end = trip.reduceTrip(both, { type: 'complete', status: 'completed' });
+    assert.deepEqual([end.lanes[0].state, end.lanes[0].sessionId], ['quiet', 's1'], 'the seat shows the one that never answered');
+    assert.deepEqual([trip.tally(end).ready, trip.tally(end).quiet], [0, 1]);
+    assert.equal(trip.busReport(end, { kindOf: () => 'codex', tintOf: () => 0 }).seats[0].state, 'quiet');
+    // Printing again is about the one that prints, not about the seat.
+    const other = trip.reduceTrip(end, { type: 'output', sessionId: 's2', at: 5000 });
+    assert.equal(trip.resumed(other.lanes[0], 5001), false);
+    assert.equal(trip.resumed(trip.reduceTrip(end, { type: 'output', sessionId: 's1', at: 5000 }).lanes[0], 5001), true);
+  }
+  const all = ['s1', 's2'].reduce((t, sessionId) => trip.reduceTrip(t, { type: 'join', sessionId, reason: 'match', at: 12 }), out);
+  assert.equal(all.lanes[0].state, 'back');
+  // A terminal that closed on its question is still owed; one that closed after answering is not.
+  const shut = [...round('s1', 1), { type: 'exit', sessionId: 's1', at: 2 }, ...round('s2', 3), wait, { type: 'join', sessionId: 's2', reason: 'match', at: 4 }].reduce(trip.reduceTrip, trip.startTrip([{ id: 'a', type: 'agentStart', params: { profileId: 'alpha' } }]));
+  assert.equal(shut.lanes[0].state, 'left');
+  const late = trip.reduceTrip(shut, { type: 'join', sessionId: 's1', reason: 'exit', came: false, at: 5 });
+  assert.deepEqual(trip.missingLanes(late).map(l => [l.key, l.sessionId]), [['a', 's1']]);
 });
 
 test('somebody one wait went on without is not blamed when a later wait fails', async () => {

@@ -172,6 +172,19 @@ test('a departure cut short by opening the window leaves the parcel, not an empt
   assert.equal(windows[1].sent.at(-1)[1].phase, 'riding');
 });
 
+test('one seat with two sessions does not drive off while one of them never answered', async () => {
+  const { startTrip, reduceTrip, busReport } = await import('../src/js/trip.mjs');
+  const run = (first) => {
+    const round = id => [{ type: 'block-start', blockId: 'a', kind: 'agentStart' }, { type: 'spawned', sessionId: id }, { type: 'block-start', blockId: 'q', kind: 'agentSend' }, { type: 'sent', sessionIds: [id], at: 1 }];
+    const events = [...round('s1'), ...round('s2'), { type: 'block-start', blockId: 'j', kind: 'agentJoin' }, { type: 'join', sessionId: 's1', reason: first, at: 2 }, { type: 'join', sessionId: 's2', reason: 'match', at: 3 }, { type: 'complete', status: 'completed' }];
+    const { bus, windows, handlers, event } = rig();
+    bus.update(busReport(events.reduce(reduceTrip, startTrip([{ id: 'a', type: 'agentStart', params: { profileId: 'x' } }])), { lang: 'en', night: false, kindOf: () => 'codex', tintOf: () => 0 }));
+    return handlers.get('little-bus:current')(event(windows[0]));
+  };
+  assert.equal(run('idle').leaving, false);
+  assert.equal(run('match').leaving, true);
+});
+
 test('put away stays away until the next run; no passengers means no bus', () => {
   const { bus, windows, handlers, event } = rig();
   bus.update(trip([], 'riding'));

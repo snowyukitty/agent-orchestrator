@@ -19,9 +19,12 @@ const CALLED_OFF = new Set(['cancelled', 'canceled', 'aborted', 'stopped']);
 
 export const emptyTrip = () => ({
   phase: 'plan',        // plan | riding | waiting | missing | done | failed | stopped
-  // `since` is when a lane got its state, `seen` when it last printed (0: not
+  // A lane is a seat. A repeat can open its block again while a later wait still
+  // counts on the first session, so a seat holds every session it opened. The
+  // seat's own fields are worked out from them (see `seatOf`), never written.
+  // `since` is when a session got its state, `seen` when it last printed (0: not
   // since it was asked), `wait` the wait that found it missing.
-  lanes: [],            // [{ key, profileId, sessionId, state, reason, since, seen, wait, parcel }]
+  lanes: [],            // [{ key, profileId, sessions, sessionId, state, reason, since, seen, wait, parcel }]
   visit: 0,             // counts the blocks started, so a repeated one is a new one
   blockId: null,        // the block being run
   kind: null,           // its type
@@ -35,11 +38,38 @@ export const emptyTrip = () => ({
 
 /** What the reason a wait ended really says about the lane. */
 const settledAs = reason => (reason === 'match' ? 'back' : reason === 'idle' ? 'quiet' : 'late');
-const lane = (trip, test) => trip.lanes.find(test);
-const patch = (trip, target, fields) => ({
+/** What a session still owes, most pressing first. Only the rest is good news. */
+const OWES = ['out', 'late', 'quiet', 'left'];
+const later = (a, b) => ((b.seen || b.since) > (a.seen || a.since) ? b : a);
+
+/**
+ * One seat, told by all of its sessions. It is back only when every one that
+ * was asked has answered; until then it shows the session that has not. When
+ * several are out, the one heard from last speaks for them.
+ */
+function seatOf({ key, profileId }, sessions) {
+  const newest = sessions.at(-1) || { sessionId: null, ...FRESH };
+  const owing = OWES.map(state => sessions.filter(item => item.state === state)).find(list => list.length);
+  const voice = owing ? owing.reduce(later) : newest;
+  const back = !owing && newest.state === 'back';
+  return { key, profileId, sessions, ...voice, parcel: back && sessions.some(item => item.parcel) };
+}
+/** Change some sessions and work their seats out again. */
+const change = (trip, touch) => ({
   ...trip,
-  lanes: trip.lanes.map(item => (item === target ? { ...item, ...fields } : item)),
+  lanes: trip.lanes.map((item) => {
+    const next = item.sessions.map(session => touch(session, item));
+    return next.some((session, i) => session !== item.sessions[i]) ? seatOf(item, next) : item;
+  }),
 });
+const patch = (trip, id, fields) => change(trip, session => (session.sessionId === id ? { ...session, ...fields } : session));
+export const laneOf = (trip, id) => (id ? trip.lanes.find(item => item.sessions.some(session => session.sessionId === id)) : undefined);
+export const sessionOf = (trip, id) => laneOf(trip, id)?.sessions.find(session => session.sessionId === id);
+/** How many of one seat's sessions were asked something, and how many answered. */
+export const answered = (item) => {
+  const asked = item.sessions.filter(session => session.state !== 'aboard');
+  return { back: asked.filter(session => session.state === 'back').length, total: asked.length };
+};
 
 /** Opened, and nothing asked of it yet. */
 const FRESH = Object.freeze({ state: 'aboard', reason: null, since: 0, seen: 0, wait: 0, parcel: false });
@@ -49,10 +79,8 @@ export function startTrip(blocks) {
   return {
     ...emptyTrip(),
     phase: 'riding',
-    lanes: blocks.filter(block => block.type === 'agentStart').map(block => ({
-      key: block.id, profileId: block.params.profileId,
-      ...FRESH, sessionId: null,
-    })),
+    lanes: blocks.filter(block => block.type === 'agentStart')
+      .map(block => seatOf({ key: block.id, profileId: block.params.profileId }, [])),
   };
 }
 
@@ -69,48 +97,48 @@ export function reduceTrip(trip, event) {
         ? { ...trip, reached: [...trip.reached, event.blockId] } : trip;
     case 'spawned': {
       // agentStart blocks run in order, so the running block names the lane.
-      const target = lane(trip, item => item.key === trip.blockId && item.key);
+      const target = trip.lanes.find(item => item.key && item.key === trip.blockId);
       if (!target) return trip;
-      // A repeat opens the same block again. That is a new session: it has
-      // answered nothing, whatever the last one in this seat brought home.
-      const next = patch(trip, target, { ...FRESH, sessionId: event.sessionId });
+      // A repeat opens the same block again. The new session has answered
+      // nothing. The earlier ones stay: a wait may still count on them, and a
+      // message to the whole team still reaches them. Only a closed one that
+      // owes nobody an answer is forgotten.
+      const kept = target.sessions.filter(session => !(session.closed && session.state === 'back') && !(session.state === 'left' && !session.asked));
+      const seat = seatOf(target, [...kept, { ...FRESH, sessionId: event.sessionId }]);
+      const next = { ...trip, lanes: trip.lanes.map(item => (item === target ? seat : item)) };
       return trip.writer === target.key ? { ...next, writer: null } : next;
     }
     case 'sent': {
       const ids = new Set(event.sessionIds);
-      const lanes = trip.lanes.map(item => (ids.has(item.sessionId)
-        ? { ...item, state: 'out', reason: null, since: event.at, seen: 0, wait: 0, parcel: false } : item));
-      const writer = event.handoff ? lanes.find(item => ids.has(item.sessionId))?.key || null : null;
-      return {
-        ...trip,
+      const writer = event.handoff ? trip.lanes.find(item => item.sessions.some(session => ids.has(session.sessionId)))?.key || null : null;
+      const next = change(trip, (session) => {
+        if (ids.has(session.sessionId)) return { ...session, state: 'out', reason: null, since: event.at, seen: 0, wait: 0, parcel: false };
         // The answers were handed over, so nobody carries them any more.
-        lanes: event.handoff ? lanes.map(item => ({ ...item, parcel: false })) : lanes,
-        writer,
-      };
+        return event.handoff && session.parcel ? { ...session, parcel: false } : session;
+      });
+      return { ...next, writer };
     }
     case 'output': {
-      const target = lane(trip, item => item.sessionId === event.sessionId);
-      return target ? patch(trip, target, { seen: event.at }) : trip;
+      return laneOf(trip, event.sessionId) ? patch(trip, event.sessionId, { seen: event.at }) : trip;
     }
     case 'join': {
       if (!event.sessionId || CALLED_OFF.has(event.reason)) return trip;
-      const target = lane(trip, item => item.sessionId === event.sessionId);
-      if (!target) return trip;
+      if (!laneOf(trip, event.sessionId)) return trip;
       const state = event.came === false ? 'late' : settledAs(event.reason), parcel = state === 'back' && trip.carries;
-      const next = patch(trip, target, { state, reason: event.reason, since: event.at, wait: trip.visit, parcel });
+      const next = patch(trip, event.sessionId, { state, reason: event.reason, since: event.at, wait: trip.visit, parcel });
       return parcel ? { ...next, answers: trip.blockId } : next;
     }
     case 'waited': {
-      const target = lane(trip, item => item.sessionId === event.sessionId);
-      if (!target || CALLED_OFF.has(event.reason)) return trip;
-      return patch(trip, target, { state: settledAs(event.reason), reason: event.reason, since: event.at });
+      if (!laneOf(trip, event.sessionId) || CALLED_OFF.has(event.reason)) return trip;
+      return patch(trip, event.sessionId, { state: settledAs(event.reason), reason: event.reason, since: event.at });
     }
     case 'exit': {
-      const target = lane(trip, item => item.sessionId === event.sessionId);
       // Closing after the answer is fine. Closing before is not yet "missing":
-      // only a wait that was counting on this lane can say that.
-      return target && ['aboard', 'out'].includes(target.state)
-        ? patch(trip, target, { state: 'left', reason: 'exit', since: event.at }) : trip;
+      // only a wait that was counting on this session can say that.
+      const session = sessionOf(trip, event.sessionId);
+      if (!session || session.closed) return trip;
+      return patch(trip, event.sessionId, ['aboard', 'out'].includes(session.state)
+        ? { closed: true, state: 'left', reason: 'exit', since: event.at, asked: session.state === 'out' } : { closed: true });
     }
     case 'complete': {
       // Only the wait itself fails for want of somebody; later stops fail
@@ -126,7 +154,10 @@ export function reduceTrip(trip, event) {
 
 /** Who the wait that is running, or that ended the run, did not get back. */
 export const missingLanes = trip => (trip.kind === 'agentJoin'
-  ? trip.lanes.filter(item => item.state === 'late' && item.wait === trip.visit) : []);
+  ? trip.lanes.flatMap((item) => {
+    const session = item.sessions.find(one => one.state === 'late' && one.wait === trip.visit);
+    return session ? [{ ...item, ...session }] : [];
+  }) : []);
 
 export const isLive = trip => trip.phase !== 'plan' && !trip.over;
 
@@ -142,8 +173,9 @@ export function tally(trip, now = Infinity) {
   };
 }
 
-/** Went quiet, was let go, and is printing again right now. */
-export const resumed = (item, now) => item.state === 'quiet' && item.seen > item.since && now - item.seen < WRITING_MS;
+/** Went quiet, was let go, and is printing again right now: all of them. */
+export const resumed = (item, now) => item.state === 'quiet' && item.sessions.filter(one => one.state === 'quiet')
+  .every(one => one.seen > one.since && now - one.seen < WRITING_MS);
 
 /** { mood: 'asked' | 'writing' | 'quiet' | …, seconds } for one lane, at a moment. */
 export function laneMood(item, now, live = true) {
