@@ -3,6 +3,9 @@
 // ============================================================
 
 import { WORKFLOW_AGENT_TARGET } from './agent-targets.mjs';
+import { words } from './words.mjs';
+import { msToUnit, unitFor } from './stops.mjs';
+import { sign } from './scene/art.js';
 
 // ── Block Type Registry ──────────────────────────────────────
 export const BLOCK_TYPES = {
@@ -277,18 +280,17 @@ export function createBlock(type) {
 
 // ── Palette Block Renderer ───────────────────────────────────
 export function renderPaletteBlock(typeDef) {
-  const el = document.createElement('div');
+  const el = document.createElement('button');
+  const [name, description] = words().blocks[typeDef.type];
+  el.type = 'button';
   el.className = 'palette-block';
   el.setAttribute('data-type', typeDef.type);
   el.setAttribute('draggable', 'true');
-
-  el.innerHTML = `
-    <span class="block-icon">${esc(typeDef.icon)}</span>
-    <div class="block-info">
-      <div class="block-label">${esc(typeDef.label)}</div>
-      <div class="block-desc">${esc(typeDef.description)}</div>
-    </div>
-  `;
+  el.innerHTML = `${sign(typeDef.type, 34)}
+    <span class="block-info">
+      <b class="block-label">${esc(name)}</b>
+      <span class="block-desc">${esc(description)}</span>
+    </span>`;
   return el;
 }
 
@@ -296,6 +298,7 @@ export function renderPaletteBlock(typeDef) {
 export function renderWorkflowBlock(block, index, blocks = []) {
   if (!Object.hasOwn(BLOCK_TYPES, block.type)) return null;
   const def = BLOCK_TYPES[block.type];
+  const { sheet, blocks: names } = words();
 
   const el = document.createElement('div');
   el.className = 'workflow-block';
@@ -304,67 +307,74 @@ export function renderWorkflowBlock(block, index, blocks = []) {
 
   // Build parameter fields
   const paramsHtml = def.params
-    .map(p => buildParamField(p, block.params, { blocks, index }))
+    .map(p => buildParamField(p, block, { blocks, index }))
     .join('');
 
+  // The plain name comes first; the name the log, docs and guide use stays
+  // beside it.
   el.innerHTML = `
-    <div class="drag-handle" title="Drag to reorder">⠿</div>
-    <div class="block-step-number">${String(index + 1).padStart(2, '0')}</div>
-    <div class="block-stripe ${block.type}"></div>
-    <div class="block-content">
-      <div class="block-header">
-        <span class="block-icon">${esc(def.icon)}</span>
-        <span class="block-type-label">${esc(def.label)}</span>
-      </div>
-      <div class="block-params">${paramsHtml}</div>
+    <div class="block-header">
+      <span class="drag-handle" aria-hidden="true"></span>
+      ${sign(block.type, 26)}
+      <span class="block-type-label">${esc(names[block.type][0])}</span>
+      <span class="block-step-number">${index + 1} · ${esc(def.label)}</span>
     </div>
+    <div class="block-params">${paramsHtml}</div>
     <div class="block-actions">
-      <button class="block-action-btn duplicate" title="Duplicate">📋</button>
-      <button class="block-action-btn delete" title="Delete">✕</button>
+      <button type="button" class="btn quiet btn-sm block-action-btn earlier">${esc(sheet.earlier)}</button>
+      <button type="button" class="btn quiet btn-sm block-action-btn later">${esc(sheet.later)}</button>
+      <button type="button" class="btn quiet btn-sm block-action-btn duplicate">${esc(sheet.duplicate)}</button>
+      <button type="button" class="btn quiet btn-sm block-action-btn delete">${esc(sheet.remove)}</button>
     </div>
   `;
-
   return el;
 }
 
 // ── Parameter Field Builder ──────────────────────────────────
-function buildParamField(paramDef, params, context = {}) {
-  const value = params[paramDef.key] ?? '';
-  const key = esc(String(paramDef.key));
-  let inputHtml;
+const isMs = key => /Ms$/.test(key);
+
+function buildParamField(paramDef, block, context = {}) {
+  const { params, type } = block;
+  const w = words();
+  const { key } = paramDef;
+  const value = params[key] ?? '';
+  const label = w.params[`${type}.${key}`] || w.params[key] || paramDef.label;
+  const hint = esc(w.hints[key] || '');
+  const field = (control, cls = '') => `
+    <label class="block-param ${cls}"><span>${esc(label)}</span>${control}</label>`;
+
+  if (isMs(key)) {
+    // People think in seconds and minutes; the file keeps exact milliseconds.
+    // The hidden field is the saved value and changes only when somebody
+    // changes the visible one.
+    const unit = unitFor(value);
+    const unused = key === 'idleMs' && type === 'agentJoin' && String(params.resultName || '').trim();
+    return `<div class="block-param" role="group" aria-label="${esc(label)}"><span>${esc(label)}</span>
+      <span class="pair">
+        <input type="number" class="human" data-human="${key}" min="0" step="any" value="${esc(String(msToUnit(value, unit)))}" aria-label="${esc(label)}">
+        <select class="human-unit" data-human-unit="${key}" aria-label="${esc(w.params.unit)}">
+          ${['seconds', 'minutes'].map(u => `<option value="${u}" ${u === unit ? 'selected' : ''}>${esc(w.options[`unit.${u}`])}</option>`).join('')}
+        </select>
+        <input type="number" hidden data-param="${key}" value="${esc(String(value))}" min="${paramDef.min ?? ''}" max="${paramDef.max ?? ''}">
+      </span>
+      ${unused ? `<small>${esc(w.hints.idleUnused)}</small>` : ''}</div>`;
+  }
 
   switch (paramDef.type) {
-    case 'text':
-      inputHtml = `<input type="text" data-param="${key}"
-        value="${esc(String(value))}"
-        placeholder="${esc(String(paramDef.placeholder || ''))}"
-        ${paramDef.maxLength ? `maxlength="${esc(String(paramDef.maxLength))}"` : ''}
-        spellcheck="false" />`;
-      break;
-
     case 'number':
-      inputHtml = `<input type="number" data-param="${key}"
-        value="${esc(String(value))}"
-        min="${esc(String(paramDef.min ?? ''))}" max="${esc(String(paramDef.max ?? ''))}" />`;
-      break;
+      return field(`<input type="number" data-param="${key}" value="${esc(String(value))}"
+        min="${paramDef.min ?? ''}" max="${paramDef.max ?? ''}">`, 'short');
 
     case 'datetime-local':
-      inputHtml = `
-        <div class="param-datetime-row">
-          <input type="datetime-local" data-param="${key}"
-            value="${esc(String(value))}" />
-          <button class="btn btn-icon btn-sm set-now-btn"
-            data-param="${key}" title="Set current time" type="button">⏱</button>
-        </div>`;
-      break;
+      return field(`<span class="pair wide">
+        <input type="datetime-local" data-param="${key}" value="${esc(String(value))}">
+        <button class="btn quiet btn-sm set-now-btn" data-param="${key}" type="button">${esc(w.hints.now)}</button></span>`);
 
-    case 'select': {
-      const opts = paramDef.options.map(o =>
-        `<option value="${esc(String(o.value))}" ${String(value) === String(o.value) ? 'selected' : ''}>${esc(o.label)}</option>`
-      ).join('');
-      inputHtml = `<select data-param="${key}">${opts}</select>`;
-      break;
-    }
+    case 'select':
+      return field(`<select data-param="${key}">${paramDef.options.map(o => (
+        `<option value="${esc(String(o.value))}" ${String(value) === String(o.value) ? 'selected' : ''}>`
+        + `${esc(w.options[`${key}.${o.value}`] || o.label)}</option>`
+      )).join('')}</select>`, key === 'unit' ? 'short' : '');
 
     // Agent accounts are discovered at runtime (routed aliases come from
     // ai-agent-entrypoint), so the options are filled in by the app rather
@@ -374,23 +384,20 @@ function buildParamField(paramDef, params, context = {}) {
       const isAllWorkflow = String(value) === WORKFLOW_AGENT_TARGET;
       const known = isAllWorkflow || profiles.some(p => p.id === String(value));
       const opts = [
-        paramDef.allowCurrent
-          ? `<option value="" ${!value ? 'selected' : ''}>▸ Current session</option>`
-          : `<option value="" ${!value ? 'selected' : ''}>— pick an account —</option>`,
+        `<option value="" ${!value ? 'selected' : ''}>${esc(paramDef.allowCurrent ? w.options.current : w.options.pick)}</option>`,
         ...(paramDef.allowAllWorkflow
-          ? [`<option value="${WORKFLOW_AGENT_TARGET}" ${isAllWorkflow ? 'selected' : ''}>⇉ All workflow agents</option>`]
+          ? [`<option value="${WORKFLOW_AGENT_TARGET}" ${isAllWorkflow ? 'selected' : ''}>${esc(w.options.everyone)}</option>`]
           : []),
         // A workflow may name a profile this machine does not have; keep the
         // saved value visible instead of silently rewriting it on load.
         ...(value && !known
-          ? [`<option value="${esc(String(value))}" selected>⚠ ${esc(String(value))} (not on this machine)</option>`]
+          ? [`<option value="${esc(String(value))}" selected>⚠ ${esc(w.options.missing(String(value)))}</option>`]
           : []),
-        ...profiles.map(p =>
-          `<option value="${esc(p.id)}" ${String(value) === p.id ? 'selected' : ''}>${esc(p.icon)} ${esc(p.displayName)}</option>`
-        ),
+        ...profiles.map(p => (
+          `<option value="${esc(p.id)}" ${String(value) === p.id ? 'selected' : ''}>${esc(p.displayName)} (${esc(p.agentLabel || p.agent)})</option>`
+        )),
       ].join('');
-      inputHtml = `<select data-param="${key}" class="param-profile">${opts}</select>`;
-      break;
+      return field(`<select data-param="${key}" class="param-profile">${opts}</select>`);
     }
 
     case 'result-ref': {
@@ -405,52 +412,36 @@ function buildParamField(paramDef, params, context = {}) {
         ));
       const known = producers.some(({ candidate }) => candidate.id === String(value));
       const opts = [
-        `<option value="" ${!value ? 'selected' : ''}>— no handoff —</option>`,
+        `<option value="" ${!value ? 'selected' : ''}>${esc(w.options.nothing)}</option>`,
         ...(value && !known
-          ? [`<option value="${esc(String(value))}" selected>⚠ unavailable result</option>`]
+          ? [`<option value="${esc(String(value))}" selected>⚠ ${esc(w.options.gone)}</option>`]
           : []),
         ...producers.map(({ candidate, producerIndex }) => (
           `<option value="${esc(candidate.id)}" ${String(value) === candidate.id ? 'selected' : ''}>`
-          + `${esc(String(candidate.params.resultName).trim())} · Step ${producerIndex + 1}</option>`
+          + `${esc(w.options.answers(String(candidate.params.resultName).trim(), producerIndex + 1))}</option>`
         )),
       ].join('');
-      inputHtml = `
-        <div class="param-result-ref-control">
-          <select data-param="${key}" class="param-result-ref">${opts}</select>
-          <span class="param-security-warning">
-            Untrusted input — may contain prompt injection or sensitive data. Restrict tools or review first.
-          </span>
-        </div>`;
-      break;
+      return field(`<select data-param="${key}" class="param-result-ref">${opts}</select>
+        <span class="param-security-warning" ${value ? '' : 'data-idle'}>
+          Untrusted input — may contain prompt injection or sensitive data. Restrict tools or review first.
+        </span>`);
     }
 
     case 'checkbox':
-      inputHtml = `<input type="checkbox" data-param="${key}" ${value ? 'checked' : ''} />`;
-      break;
+      return `<label class="block-param check"><input type="checkbox" data-param="${key}" ${value ? 'checked' : ''}><span>${esc(label)}</span></label>`;
 
     case 'directory':
-      inputHtml = `
-        <div class="param-dir-row">
-          <input type="text" data-param="${key}"
-            value="${esc(String(value))}"
-            placeholder="${esc(String(paramDef.placeholder || 'Select directory...'))}"
-            spellcheck="false" />
-          <button class="btn btn-icon btn-sm browse-dir-btn"
-            data-param="${key}" title="Browse" type="button">📂</button>
-        </div>`;
-      break;
+      return field(`<span class="pair wide">
+        <input type="text" data-param="${key}" value="${esc(String(value))}" placeholder="${hint}" spellcheck="false">
+        <button class="btn quiet btn-sm browse-dir-btn" data-param="${key}" type="button">${esc(w.hints.browse)}</button></span>`);
 
     default:
-      inputHtml = `<input type="text" data-param="${key}"
-        value="${esc(String(value))}" />`;
+      if (key === 'text') {
+        return field(`<textarea data-param="${key}" data-single-line rows="4" placeholder="${hint}" spellcheck="false">${esc(String(value))}</textarea>`);
+      }
+      return field(`<input type="text" data-param="${key}" value="${esc(String(value))}" placeholder="${hint}"
+        ${paramDef.maxLength ? `maxlength="${Number(paramDef.maxLength)}"` : ''} spellcheck="false">`);
   }
-
-  return `
-    <div class="block-param">
-      <label>${esc(paramDef.label)}</label>
-      ${inputHtml}
-    </div>
-  `;
 }
 
 // ── Helpers ──────────────────────────────────────────────────
@@ -469,5 +460,7 @@ function getProfileOptions() {
 function esc(str) {
   const el = document.createElement('span');
   el.textContent = str;
-  return el.innerHTML;
+  // Values go into attributes too. Without this, a saved command with a double
+  // quote opened cut short, and the next Save kept it that way.
+  return el.innerHTML.replaceAll('"', '&quot;');
 }

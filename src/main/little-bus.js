@@ -46,7 +46,7 @@ function asBusProgress(value) {
   const seats = value.seats.map((seat) => {
     if (!seat || !SEAT_STATES.has(seat.state)) throw new BusProgressError('seat state');
     const tint = Number.isInteger(seat.tint) && seat.tint >= 0 ? seat.tint % TINTS : 0;
-    return { kind: KINDS.has(seat.kind) ? seat.kind : 'shell', state: seat.state, tint };
+    return { kind: KINDS.has(seat.kind) ? seat.kind : 'shell', state: seat.state, tint, parcel: seat.parcel === true };
   });
   return {
     phase: value.phase,

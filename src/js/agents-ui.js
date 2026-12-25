@@ -13,6 +13,8 @@
 // env-only profile is never mistaken for a routed account.
 // ============================================================
 
+import { words } from './words.js';
+
 const ASSURANCE_CHIP = {
   'L1-routed': 'L1 · routed',
   'L2-env': 'L2 · env-only',
@@ -35,7 +37,10 @@ export class AgentsUI {
    * @param {function} opts.onLog          (message, type) => void
    * @param {object} [opts.api]
    */
-  constructor({ onStartSession, onLog, api } = {}) {
+  constructor({ onStartSession, onLog, onGetOn, onLoaded, faceOf, api } = {}) {
+    this._onGetOn = onGetOn || (() => {});
+    this._onLoaded = onLoaded || (() => {});
+    this._faceOf = faceOf || (() => '');
     this._onStartSession = onStartSession || (() => {});
     this._onLog = onLog || (() => {});
     this._api = api || window.api;
@@ -99,6 +104,8 @@ export class AgentsUI {
 
     // Row actions for both lists.
     document.getElementById('agents-body')?.addEventListener('click', async (e) => {
+      const on = e.target.closest('[data-get-on]');
+      if (on) { this._onGetOn(on.dataset.getOn); return; }
       const direct = e.target.closest('[data-start-direct]');
       if (direct) {
         e.stopPropagation();
@@ -126,7 +133,7 @@ export class AgentsUI {
         return;
       }
       const row = e.target.closest('[data-profile-id]');
-      if (row && !row.classList.contains('unavailable')) {
+      if (row && e.target.closest('.agent-name') && !row.classList.contains('unavailable')) {
         document.getElementById('agents-modal')?.classList.add('hidden');
         this._onStartSession(row.dataset.profileId, { sessionMode: 'account-shell' });
       }
@@ -143,6 +150,7 @@ export class AgentsUI {
       return;
     }
     this.render();
+    this._onLoaded();
   }
 
   async _loadEntrypointSetting() {
@@ -212,7 +220,7 @@ export class AgentsUI {
       // a native login just because discovery failed.
       list.innerHTML = `
         <div class="agents-empty error">
-          <div>⚠ Routed accounts unavailable.</div>
+          <div>Routed accounts unavailable.</div>
           <div class="agents-empty-detail">${esc(routedError || 'ai-agent-entrypoint was not found next to this app.')}</div>
           <div class="agents-empty-detail">Codex accounts stay hidden rather than falling back to the native login.</div>
         </div>`;
@@ -232,15 +240,16 @@ export class AgentsUI {
       return `
         <div class="agent-row ${bad ? 'unavailable' : ''}" data-profile-id="${esc(p.id)}"
              title="${bad ? 'Fix this account with ai-agent-entrypoint doctor' : 'Start a session'}">
-          <span class="agent-icon">${esc(p.icon)}</span>
+          ${this._faceOf(p, 52)}
           <div class="agent-main">
-            <div class="agent-name">${esc(p.displayName)} <span class="agent-alias">${esc(p.id)}</span></div>
+            <div class="agent-name"><b>${esc(p.displayName)}</b> <span class="agent-alias">${esc(p.id)}</span></div>
             <div class="agent-sub">${esc(health)}</div>
           </div>
           <span class="assurance-chip ${esc(p.assurance)}">${esc(ASSURANCE_CHIP[p.assurance] || p.assurance)}</span>
           <span class="agent-actions">
-            <button class="btn btn-secondary btn-sm" data-start-shell="${esc(p.id)}" title="Open a long-lived account shell">Account shell</button>
-            <button class="btn btn-primary btn-sm" data-start-direct="${esc(p.id)}" title="Launch Codex directly; scheduled continuation becomes available after a confirmed turn">Direct agent</button>
+            ${bad ? '' : `<button class="btn btn-sm" data-get-on="${esc(p.id)}">${esc(words().sheet.getOn)}</button>`}
+            <button class="btn quiet btn-sm" data-start-shell="${esc(p.id)}" title="Open a long-lived account shell">Account shell</button>
+            <button class="btn quiet btn-sm" data-start-direct="${esc(p.id)}" title="Launch Codex directly; scheduled continuation becomes available after a confirmed turn">Direct agent</button>
           </span>
         </div>`;
     }).join('');
@@ -262,16 +271,17 @@ export class AgentsUI {
         : 'no state directory set — uses the agent’s default login';
       return `
         <div class="agent-row" data-profile-id="${esc(p.id)}" title="Start a session">
-          <span class="agent-icon">${esc(p.icon)}</span>
+          ${this._faceOf(p, 52)}
           <div class="agent-main">
-            <div class="agent-name">${esc(p.displayName)} <span class="agent-alias">${esc(p.id)}</span></div>
+            <div class="agent-name"><b>${esc(p.displayName)}</b> <span class="agent-alias">${esc(p.id)}</span></div>
             <div class="agent-sub">${esc(p.agentLabel)} · ${esc(envSummary)}</div>
           </div>
           <span class="assurance-chip ${esc(p.assurance)}">${esc(ASSURANCE_CHIP[p.assurance] || p.assurance)}</span>
           <span class="agent-actions">
-            <button class="btn btn-secondary btn-sm" data-start-shell="${esc(p.id)}" title="Start this account shell">Start shell</button>
-            <button class="btn btn-icon btn-sm" data-edit-profile="${esc(p.id)}" title="Edit">✎</button>
-            <button class="btn btn-icon btn-sm" data-delete-profile="${esc(p.id)}" data-name="${esc(p.displayName)}" title="Delete">🗑️</button>
+            <button class="btn btn-sm" data-get-on="${esc(p.id)}">${esc(words().sheet.getOn)}</button>
+            <button class="btn quiet btn-sm" data-start-shell="${esc(p.id)}" title="Start this account shell">Start shell</button>
+            <button class="btn quiet btn-sm" data-edit-profile="${esc(p.id)}">Edit</button>
+            <button class="btn quiet btn-sm" data-delete-profile="${esc(p.id)}" data-name="${esc(p.displayName)}">Delete</button>
           </span>
         </div>`;
     }).join('');
@@ -284,12 +294,12 @@ export class AgentsUI {
     const kindSelect = document.getElementById('agent-field-kind');
     if (kindSelect) {
       kindSelect.innerHTML = this._state.agentKinds
-        .map(k => `<option value="${esc(k.key)}">${esc(k.icon)} ${esc(k.label)}</option>`)
+        .map(k => `<option value="${esc(k.key)}">${esc(k.label)}</option>`)
         .join('');
       kindSelect.value = profile?.agent || 'claude';
     }
 
-    document.getElementById('agent-edit-title').textContent = profile ? '✎ Edit profile' : '＋ New profile';
+    document.getElementById('agent-edit-title').textContent = profile ? 'Edit profile' : 'New profile';
     document.getElementById('agent-field-name').value = profile?.displayName || '';
     document.getElementById('agent-field-id').value = profile?.id || '';
     document.getElementById('agent-field-id').disabled = !!profile;
@@ -372,5 +382,5 @@ function slugify(text) {
 function esc(str) {
   const el = document.createElement('span');
   el.textContent = String(str ?? '');
-  return el.innerHTML;
+  return el.innerHTML.replaceAll('"', '&quot;');
 }

@@ -205,9 +205,9 @@ export class SessionPromptSchedulesUI {
           <span class="sched-countdown ${changed ? 'passed' : ''}">${escapeHtml(scheduleState(schedule))}</span>
           <span class="session-prompt-actions">
             ${schedule.enabled
-              ? `<button class="btn btn-secondary btn-sm" data-session-prompt-action="pause" data-schedule-id="${escapeAttribute(schedule.id)}" ${schedule.deliveryInFlight ? 'disabled' : ''}>Pause</button>`
-              : `<button class="btn btn-secondary btn-sm" data-session-prompt-action="resume" data-schedule-id="${escapeAttribute(schedule.id)}" ${resumable ? '' : 'disabled'}>Resume</button>`}
-            <button class="btn btn-danger btn-sm" data-session-prompt-action="delete" data-schedule-id="${escapeAttribute(schedule.id)}" ${schedule.deliveryInFlight ? 'disabled' : ''}>Delete</button>
+              ? `<button class="btn quiet btn-sm" data-session-prompt-action="pause" data-schedule-id="${escapeAttribute(schedule.id)}" ${schedule.deliveryInFlight ? 'disabled' : ''}>Pause</button>`
+              : `<button class="btn quiet btn-sm" data-session-prompt-action="resume" data-schedule-id="${escapeAttribute(schedule.id)}" ${resumable ? '' : 'disabled'}>Resume</button>`}
+            <button class="btn danger btn-sm" data-session-prompt-action="delete" data-schedule-id="${escapeAttribute(schedule.id)}" ${schedule.deliveryInFlight ? 'disabled' : ''}>Delete</button>
           </span>
         </div>
       </article>`;

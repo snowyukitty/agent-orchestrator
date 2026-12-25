@@ -10,6 +10,7 @@ const {
   ipcMain,
   dialog,
   nativeImage,
+  nativeTheme,
   powerMonitor,
   powerSaveBlocker,
   safeStorage,
@@ -158,6 +159,7 @@ let sessionPromptStore = null;
 let sessionPromptScheduler = null;
 let sessionPromptHandlers = null;
 let sessionContinuation = null;
+let littleBus = null;   // the desktop bus, created with the main window
 let taskHost = null;    // TaskHost, only when enabled or in fixture mode
 let taskIngress = null;
 let taskHostSystem = null;  // system-state observer for task-host admission
@@ -468,7 +470,8 @@ function createWindow() {
       : { center: true }),
     minWidth: 1000,
     minHeight: 600,
-    backgroundColor: '#0a0a0f',
+    // The sky at rest, so opening the window never flashes another colour.
+    backgroundColor: stored.look === 'night' || (stored.look === 'auto' && nativeTheme.shouldUseDarkColors) ? '#3f2a63' : '#bfeadd',
     show: false,
     autoHideMenuBar: true,
     ...(icon ? { icon } : {}),
@@ -608,6 +611,15 @@ function createWindow() {
     boundsTimer = setTimeout(persistWindowBounds, 800);
     if (typeof boundsTimer.unref === 'function') boundsTimer.unref();
   };
+  // Hidden, minimised or in the tray: the picture stops, the little bus starts.
+  const seen = () => {
+    if (app.isQuitting || !mainWindow || mainWindow.isDestroyed()) return;
+    sendToRenderer('window-seen', mainWindow.isVisible() && !mainWindow.isMinimized());
+    littleBus?.sync();
+  };
+  for (const name of ['show', 'hide', 'minimize', 'restore']) mainWindow.on(name, seen);
+  mainWindow.webContents.on('did-finish-load', seen);
+
   mainWindow.on('resize', scheduleBoundsSave);
   mainWindow.on('move', scheduleBoundsSave);
 
@@ -873,6 +885,17 @@ if (!gotSingleInstanceLock) {
       }
     }
     createWindow();
+    if (!isSmokeTest && !isSelfTest && !promoCapture) {
+      littleBus = require('./src/main/little-bus').createLittleBus({
+        BrowserWindow, ipcMain, screen,
+        entryFile: LITTLE_BUS_ENTRY_FILE,
+        preload: LITTLE_BUS_PRELOAD,
+        getMainWindow: () => mainWindow,
+        openMainWindow: showMainWindow,
+        log: message => console.warn(message),
+      });
+      littleBus.setEnabled(loadSettings(settingsFile()).littleBus);
+    }
     if (!promoCapture) {
       createTray();
       startSchedulerHeartbeat();
@@ -1236,6 +1259,8 @@ function cleanupNonProcessState() {
   if (cleanupComplete) return false;
   cleanupComplete = true;
   app.isQuitting = true;
+  littleBus?.stop();
+  littleBus = null;
   stopSchedulerHeartbeat();
   sessionPromptScheduler?.stop();
   // Refuse new task requests first; the drain below interrupts active tasks.
@@ -1810,8 +1835,14 @@ handleTrusted('update-settings', async (_event, payload) => {
   const before = loadSettings(settingsFile());
   const saved = saveSettings(settingsFile(), patch);
   if (saved.entrypointPath !== before.entrypointPath) routedCache.invalidate();
+  if (saved.littleBus !== before.littleBus) littleBus?.setEnabled(saved.littleBus);
   return saved;
 });
+
+// ── IPC: Little Bus ──────────────────────────────────────────
+// asBusProgress() copies counts, kinds and states and refuses the rest, so no
+// name, prompt or path can travel to the desktop window through here.
+handleTrusted('little-bus:report', async (_event, report) => { littleBus?.update(report ?? null); });
 
 // ── IPC: Self-Test Result ────────────────────────────────────
 // The renderer reports the headless engine self-test outcome here; we log it

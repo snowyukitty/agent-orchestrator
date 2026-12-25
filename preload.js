@@ -134,6 +134,13 @@ const api = {
     ipcRenderer.on('session-status', (_event, data) => callback(data));
   },
 
+  // The little bus gets counts, kinds and states; main refuses anything else.
+  reportRunProgress: (report) => invokeTrusted('little-bus:report', report),
+  // Whether anyone can see this window. Hidden means: draw nothing.
+  onWindowSeen: (callback) => {
+    ipcRenderer.on('window-seen', (_event, seen) => callback(seen === true));
+  },
+
   // Main-process scheduler heartbeat (fires even when hidden/locked)
   onSchedulerTick: (callback) => {
     ipcRenderer.on('scheduler-tick', () => callback());
@@ -150,6 +157,7 @@ const api = {
       'process-error',
       'session-status',
       'scheduler-tick',
+      'window-seen',
       'session-prompt-schedules-changed',
       'sleep-state',
     ]);

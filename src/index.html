@@ -3,173 +3,157 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; font-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self';">
   <title>Agent Orchestrator</title>
   <link rel="stylesheet" href="../node_modules/@xterm/xterm/css/xterm.css">
+  <link rel="stylesheet" href="styles/tokens.css">
   <link rel="stylesheet" href="styles/main.css">
 </head>
 <body>
 
-  <!-- ═══ Title Bar ═══ -->
-  <header class="titlebar" id="titlebar">
-    <div class="titlebar-drag">
-      <span class="titlebar-icon">🎛️</span>
-      <span class="titlebar-text">Agent Orchestrator</span>
+  <!-- ═══ The picture: bus, passengers, desks on the hill ═══ -->
+  <svg id="stage" aria-label="Agent Orchestrator"></svg>
+
+  <!-- ═══ Header: the workflow's name, and everything one step away ═══ -->
+  <header class="top" id="titlebar">
+    <div class="workflow-info">
+      <input type="text" class="workflow-name" id="workflow-name" value="New Workflow" maxlength="128"
+             spellcheck="false" data-w-label="nameLabel">
+      <button class="chevron" id="btn-load" type="button" data-w-label="openLibrary" aria-haspopup="dialog"></button>
+      <button class="save" id="btn-save" type="button"><span class="dirty-dot hidden" id="dirty-dot"></span><span data-w="save">Save</span></button>
+      <span class="workflow-status sr" id="workflow-status">Idle</span>
     </div>
-    <div class="titlebar-version" id="app-version">—</div>
+    <nav id="nav">
+      <button type="button" id="btn-agents" data-sheet="agents-modal"><span data-w="nav.agents">Agents</span><span class="sr" id="agents-badge">0</span></button>
+      <button type="button" id="btn-terminals" data-sheet="terminal-panel" data-w="nav.terminals">Terminals</button>
+      <button type="button" id="btn-schedules" data-sheet="schedule-modal"><span data-w="nav.schedules">Schedules</span><span class="sr" id="sched-badge">0</span><small class="schedule-next" id="schedule-next"></small></button>
+      <button type="button" id="btn-runs" data-sheet="runs-modal" data-w="nav.runs">Runs</button>
+      <button type="button" id="btn-more" data-sheet="more-modal" data-w="nav.more">More</button>
+    </nav>
   </header>
 
-  <!-- ═══ Sleep Countdown Banner ═══ -->
-  <div class="sleep-banner hidden" id="sleep-banner">
-    <span class="sleep-banner-icon">💤</span>
-    <span class="sleep-banner-text">System will <b>hibernate</b> in</span>
+  <div class="sleep-banner hidden" id="sleep-banner" role="status">
+    <span class="sleep-banner-text" data-w="hibernate.text">This computer will hibernate in</span>
     <span class="sleep-banner-countdown" id="sleep-countdown">--:--:--</span>
-    <button class="btn btn-danger btn-sm" id="btn-cancel-sleep">✕ Cancel hibernate</button>
+    <button class="btn" id="btn-cancel-sleep" type="button" data-w="hibernate.cancel">Cancel hibernate</button>
   </div>
+  <div class="toast hidden" id="toast" role="status"></div>
+  <span class="status-indicator sr" id="status-indicator"></span>
+  <span class="status-text sr" id="status-text" role="status">Ready</span>
 
-  <!-- ═══ Main Content ═══ -->
-  <div class="main-container">
+  <!-- ═══ The road: a view over the block list ═══ -->
+  <section class="band" id="band" aria-label="Road">
+    <div class="starts-view" id="starts">
+      <h2><span data-w="pickStart"></span>
+        <span class="links">
+          <button class="link" type="button" id="btn-blank" data-w="blank"></button>
+          <button class="link" type="button" id="btn-single" data-w="single"></button>
+          <button class="link" type="button" id="btn-templates" data-w="allStarts"></button>
+        </span></h2>
+      <div class="starts" id="start-cards"></div>
+    </div>
+    <div class="road-view hidden" id="road">
+      <div class="route" id="route"></div>
+      <button class="go btn-run" id="btn-run" type="button">Go</button>
+      <button class="go btn-stop hidden" id="btn-stop" type="button" data-w="halt">Stop</button>
+      <button class="link back-to-plan hidden" id="btn-plan" type="button" data-w="backToPlan"></button>
+      <div class="say" id="say-host"></div>
+    </div>
+  </section>
 
-    <!-- ── Left Panel: Block Palette ── -->
-    <aside class="panel panel-palette" id="palette-panel">
-      <div class="panel-header">
-        <h2>⬡ Blocks</h2>
-      </div>
-      <div class="palette-blocks" id="palette-blocks">
-        <!-- Palette blocks rendered by JS -->
-      </div>
-      <div class="palette-footer">
-        <span class="palette-hint">Double-click or drag to add</span>
-      </div>
-    </aside>
-
-    <!-- ── Center Panel: Workflow Editor ── -->
-    <main class="panel panel-editor" id="editor-panel">
-      <div class="panel-header">
-        <div class="workflow-info">
-          <input type="text" class="workflow-name" id="workflow-name"
-                 value="New Workflow" placeholder="Workflow Name" maxlength="128"
-                 spellcheck="false">
-          <span class="dirty-dot hidden" id="dirty-dot" title="Unsaved changes">●</span>
-          <span class="workflow-status" id="workflow-status">Idle</span>
-        </div>
-        <div class="editor-actions">
-          <button class="btn btn-icon" id="btn-clear" title="Clear All Blocks">
-            <span>🗑️</span>
-          </button>
-        </div>
-      </div>
-      <div class="editor-canvas" id="editor-canvas">
-        <div class="editor-empty" id="editor-empty">
-          <div class="empty-icon">🧱</div>
-          <p class="empty-title">Build Your Automation</p>
-          <p class="empty-hint">Drag blocks from the palette or double-click to add</p>
-        </div>
-        <div class="loop-validation hidden" id="loop-validation"></div>
-        <div class="block-list" id="block-list">
-          <!-- Workflow blocks rendered by JS -->
-        </div>
-      </div>
-    </main>
-
-    <!-- ── Resizer ── -->
+  <!-- ═══ Terminals: one tab per live session, and what happened ═══ -->
+  <aside class="sheet term away" id="terminal-panel" role="dialog" aria-labelledby="terminal-heading">
     <div class="resizer" id="resizer"></div>
-
-    <!-- ── Right Panel: Log + Terminal ── -->
-    <aside class="panel panel-terminal" id="terminal-panel">
-      <!-- Tab bar -->
-      <div class="panel-header output-tabs">
-        <div class="tab-group">
-          <button class="tab-btn active" id="tab-log" data-tab="log">📋 Log</button>
-          <button class="tab-btn" id="tab-term" data-tab="term">⬡ Terminal</button>
-        </div>
-        <div class="tab-actions">
-          <button class="btn btn-icon btn-sm" id="btn-clear-log" title="Clear Log">
-            <span>🧹</span>
-          </button>
-          <button class="btn btn-icon btn-sm" id="btn-clear-terminal" title="Clear Terminal">
-            <span>🗑️</span>
-          </button>
-        </div>
+    <div class="sheet-head">
+      <h2 id="terminal-heading" tabindex="-1" data-w="sheet.terminals">Terminals</h2>
+      <button class="x" type="button" id="btn-close-terminals" data-w-label="close"></button>
+    </div>
+    <div class="panel-header output-tabs">
+      <div class="tab-group">
+        <button class="tab-btn" type="button" id="tab-log" data-tab="log" data-w="sheet.log">What happened</button>
+        <button class="tab-btn active" type="button" id="tab-term" data-tab="term" data-w="sheet.terminal">Terminal</button>
       </div>
-      <!-- Log pane -->
-      <div class="output-log" id="output-log">
-        <div class="log-line system">❯ Ready. Build a workflow and hit <strong>▶ Run</strong>.</div>
-      </div>
-      <!-- Horizontal resizer -->
-      <div class="resizer-h" id="resizer-h"></div>
-
-      <!-- Session tab strip: one tab per live agent session -->
-      <div class="session-bar">
-        <div class="session-tabs" id="session-tabs"></div>
-        <button class="btn btn-icon btn-sm session-add" id="btn-add-session"
-                title="Start an agent session">＋</button>
-      </div>
-
-      <!-- Terminal stack: one xterm per session, only the active one visible -->
-      <div class="output-term" id="terminal-output"></div>
-
-      <!-- Quick-send: fire a prompt at one agent, one account, or all of them -->
+      <button class="btn quiet btn-sm" type="button" id="btn-clear-log" data-w="sheet.clearLog">Clear log</button>
+      <button class="btn quiet btn-sm" type="button" id="btn-clear-terminal" data-w="sheet.clearTerminal">Clear terminal</button>
+    </div>
+    <div class="output-log" id="output-log" tabindex="0" style="display:none"></div>
+    <div class="resizer-h" id="resizer-h" style="display:none"></div>
+    <div class="session-bar">
+      <div class="session-tabs" id="session-tabs"></div>
+      <button class="session-add" id="btn-add-session" type="button" data-w-label="sheet.addSession">+</button>
+    </div>
+    <p class="session-meta" id="session-meta"></p>
+    <div class="output-term" id="terminal-output"></div>
+    <div id="term-say-host">
       <div class="quick-send" id="quick-send">
-        <select class="quick-target" id="quick-target" title="Where to send"></select>
-        <input type="text" class="quick-input" id="quick-input" spellcheck="false"
-               placeholder="Type a command or prompt, then Enter…">
-        <button class="btn btn-primary btn-sm" id="btn-quick-send" title="Send (Enter)">⏎ Send</button>
+        <select class="quick-target" id="quick-target" data-w-label="sendTo"></select>
+        <input type="text" class="quick-input" id="quick-input" spellcheck="false" data-w-ph="say" data-w-label="say">
+        <button class="btn" id="btn-quick-send" type="button" data-w="send">Send</button>
       </div>
-    </aside>
-  </div>
+    </div>
+  </aside>
 
-  <!-- ═══ Bottom Toolbar ═══ -->
-  <footer class="toolbar" id="toolbar">
-    <div class="toolbar-left">
-      <button class="btn btn-primary btn-run" id="btn-run">
-        <span class="btn-icon-text">▶</span> Run Now
-      </button>
-      <button class="btn btn-danger btn-stop hidden" id="btn-stop">
-        <span class="btn-icon-text">■</span> Stop
-      </button>
+  <!-- ═══ One stop, or every step ═══ -->
+  <aside class="modal-overlay sheet hidden" id="editor-panel" role="dialog" aria-labelledby="stop-heading">
+    <div class="modal-card">
+      <div class="modal-header"><h2 id="stop-heading" tabindex="-1"></h2><button class="x" type="button" data-close-sheet data-w-label="close"></button></div>
+      <div class="modal-body editor-canvas" id="editor-canvas">
+        <p class="sheet-note" id="steps-note" data-w="sheet.stepsHow"></p>
+        <div class="loop-validation hidden" id="loop-validation" role="alert"></div>
+        <div class="editor-empty" id="editor-empty"></div>
+        <div class="block-list" id="block-list"></div>
+      </div>
+      <div class="modal-footer">
+        <div class="acts hidden" id="stop-acts">
+          <button class="btn quiet btn-sm" type="button" data-act="earlier" data-w="sheet.earlier"></button>
+          <button class="btn quiet btn-sm" type="button" data-act="later" data-w="sheet.later"></button>
+          <button class="btn quiet btn-sm" type="button" data-act="duplicate" data-w="sheet.duplicate"></button>
+          <button class="btn quiet btn-sm" type="button" data-act="remove" data-w="sheet.remove"></button>
+        </div>
+        <button class="btn quiet" type="button" id="btn-steps" data-w="sheet.all">See every step</button>
+        <button class="btn quiet" type="button" id="btn-add-stop" data-w="sheet.add">Add a stop</button>
+      </div>
     </div>
-    <div class="toolbar-center">
-      <button class="btn btn-secondary" id="btn-save">
-        <span>💾</span> Save
-      </button>
-      <button class="btn btn-secondary" id="btn-load">
-        <span>📂</span> Load
-      </button>
-      <button class="btn btn-secondary" id="btn-templates" title="Start from a pre-built template">
-        <span>🧩</span> Templates
-      </button>
-      <button class="btn btn-secondary" id="btn-export">
-        <span>📤</span> Export
-      </button>
-      <button class="btn btn-secondary" id="btn-runs" title="Inspect durable run history">
-        <span>📖</span> Runs
-      </button>
-      <button class="btn btn-secondary" id="btn-agents" title="Agent accounts and sessions">
-        <span>🤖</span> Agents <span class="sched-badge" id="agents-badge">0</span>
-      </button>
-      <button class="btn btn-secondary" id="btn-schedules" title="Scheduled workflow runs">
-        <span>⏱</span> Schedules <span class="sched-badge" id="sched-badge">0</span>
-      </button>
-      <span class="schedule-next" id="schedule-next"></span>
-      <select id="theme-selector" class="theme-select" title="Terminal Theme">
-        <option value="ps">PowerShell Blue</option>
-        <option value="dark">Hacker Dark</option>
-        <option value="light">Light Mode</option>
-      </select>
+  </aside>
+
+  <!-- ═══ Add a stop ═══ -->
+  <aside class="modal-overlay sheet hidden" id="palette-panel" role="dialog" aria-labelledby="palette-heading">
+    <div class="modal-card">
+      <div class="modal-header"><h2 id="palette-heading" tabindex="-1" data-w="sheet.add">Add a stop</h2><button class="x" type="button" data-close-sheet data-w-label="close"></button></div>
+      <div class="modal-body"><p class="sheet-note" data-w="sheet.addHow"></p><div class="palette-blocks" id="palette-blocks"></div></div>
     </div>
-    <div class="toolbar-right">
-      <div class="status-indicator" id="status-indicator"></div>
-      <span class="status-text" id="status-text">Ready</span>
+  </aside>
+
+  <!-- ═══ More ═══ -->
+  <aside class="modal-overlay sheet hidden" id="more-modal" role="dialog" aria-labelledby="more-heading">
+    <div class="modal-card">
+      <div class="modal-header"><h2 id="more-heading" tabindex="-1" data-w="sheet.more">More</h2><button class="x" type="button" data-close-sheet data-w-label="close"></button></div>
+      <div class="modal-body">
+        <label class="block-param"><span data-w="more_.look"></span><select id="look-select"></select></label>
+        <label class="block-param"><span data-w="more_.language"></span><select id="language-select"></select></label>
+        <label class="block-param"><span data-w="more_.terminal"></span><select id="theme-selector"></select></label>
+        <label class="block-param check"><input type="checkbox" id="little-bus-on"><span data-w="more_.littleBus"></span></label>
+        <label class="block-param check"><input type="checkbox" id="still-picture"><span data-w="more_.still"></span></label>
+        <h3 data-w="more_.workflow"></h3>
+        <div class="acts">
+          <button class="btn quiet" type="button" id="btn-every-step" data-w="sheet.all"></button>
+          <button class="btn quiet" type="button" id="btn-trips" data-w="more_.trips"></button>
+          <button class="btn quiet" type="button" id="btn-export" data-w="library.export"></button>
+          <button class="btn quiet" type="button" id="btn-clear" data-w="more_.clear"></button>
+        </div>
+        <h3 data-w="more_.about"></h3>
+        <p><b>Agent Orchestrator</b> <span id="app-version"></span></p>
+        <p id="unaffiliated" data-w="unaffiliated"></p>
+      </div>
     </div>
-  </footer>
+  </aside>
 
   <!-- ═══ Schedules Modal ═══ -->
-  <div class="modal-overlay hidden" id="schedule-modal">
+  <aside class="modal-overlay sheet hidden" id="schedule-modal" role="dialog">
     <div class="modal-card modal-wide">
       <div class="modal-header">
-        <h2>⏱ Schedules</h2>
-        <button class="btn btn-icon btn-sm" id="btn-close-schedules" title="Close">✕</button>
+        <h2 tabindex="-1" data-w="sheet.schedules">Schedules</h2>
+        <button class="x" type="button" id="btn-close-schedules" data-w-label="close"></button>
       </div>
       <div class="modal-body schedule-sections">
         <section class="schedule-section" id="session-prompt-section" aria-labelledby="session-prompt-heading">
@@ -181,12 +165,12 @@
             <span class="schedule-operation-chip">Exact session</span>
           </div>
           <div class="plaintext-warning" id="session-prompt-plaintext-warning" role="note">
-            ⚠ Prompt text is stored locally in plaintext. Never include passwords, tokens, credentials, or other secrets.
+            Prompt text is stored locally in plaintext. Never include passwords, tokens, credentials, or other secrets.
           </div>
           <div class="session-prompt-form">
             <div class="session-prompt-target-row">
               <div class="session-prompt-target" id="session-prompt-target">No target locked.</div>
-              <button class="btn btn-secondary btn-sm" id="btn-use-active-session">Use active session</button>
+              <button class="btn quiet btn-sm" id="btn-use-active-session">Use active session</button>
             </div>
             <label class="agent-field session-prompt-text-field">
               <span>Prompt</span>
@@ -198,16 +182,16 @@
               <input id="session-prompt-datetime" type="datetime-local">
             </label>
             <div class="session-prompt-shortcuts" aria-label="Schedule shortcuts">
-              <button class="btn btn-secondary btn-sm" data-session-prompt-shortcut="1">+1h</button>
-              <button class="btn btn-secondary btn-sm" data-session-prompt-shortcut="5">+5h</button>
-              <button class="btn btn-secondary btn-sm" data-session-prompt-shortcut="24">+24h</button>
+              <button class="btn quiet btn-sm" data-session-prompt-shortcut="1">+1h</button>
+              <button class="btn quiet btn-sm" data-session-prompt-shortcut="5">+5h</button>
+              <button class="btn quiet btn-sm" data-session-prompt-shortcut="24">+24h</button>
             </div>
             <label class="agent-field">
               <span>Repeat every (minutes, optional)</span>
               <input id="session-prompt-repeat" type="number" min="1" max="525600" step="1" placeholder="One shot">
             </label>
             <div class="agent-form-error hidden" id="session-prompt-error" role="alert"></div>
-            <button class="btn btn-primary" id="btn-create-session-prompt" disabled>Schedule exact-session prompt</button>
+            <button class="btn" id="btn-create-session-prompt" disabled>Schedule exact-session prompt</button>
           </div>
           <div id="session-prompt-list" aria-live="polite">
             <!-- Durable per-session schedules rendered by JS -->
@@ -229,37 +213,37 @@
       </div>
       <div class="modal-footer">
         <span class="modal-hint">The app must remain running. Exact-session rows survive restart only as manageable, disabled evidence because PTYs do not.</span>
-        <button class="btn btn-secondary btn-sm" id="btn-refresh-schedules" title="Reload from disk">🔄 Refresh</button>
+        <button class="btn quiet btn-sm" id="btn-refresh-schedules" title="Reload from disk">Refresh</button>
       </div>
     </div>
-  </div>
+  </aside>
 
   <!-- ═══ My Workflows Modal ═══ -->
-  <div class="modal-overlay hidden" id="workflows-modal">
+  <aside class="modal-overlay sheet hidden" id="workflows-modal" role="dialog">
     <div class="modal-card">
       <div class="modal-header">
-        <h2>📁 My Workflows</h2>
-        <button class="btn btn-icon btn-sm" id="btn-close-workflows" title="Close">✕</button>
+        <h2 tabindex="-1" data-w="sheet.library">My Workflows</h2>
+        <button class="x" type="button" id="btn-close-workflows" data-w-label="close"></button>
       </div>
       <div class="modal-body" id="workflows-list">
         <!-- Saved workflow rows rendered by JS -->
       </div>
       <div class="modal-footer">
-        <span class="modal-hint">Saved workflows live in your app data folder. Click one to open it.</span>
+        
         <div class="modal-footer-actions">
-          <button class="btn btn-secondary btn-sm" id="btn-import-workflow" title="Open a .json from disk">📥 Import file…</button>
-          <button class="btn btn-primary btn-sm" id="btn-new-workflow" title="Start a blank workflow">＋ New</button>
+          <button class="btn quiet" type="button" id="btn-import-workflow" data-w="library.import">Import a file</button>
+          <button class="btn" type="button" id="btn-new-workflow" data-w="library.new">New workflow</button>
         </div>
       </div>
     </div>
-  </div>
+  </aside>
 
   <!-- ═══ Run Journal Modal ═══ -->
-  <div class="modal-overlay hidden" id="runs-modal">
+  <aside class="modal-overlay sheet hidden" id="runs-modal" role="dialog">
     <div class="modal-card modal-wide run-journal-modal">
       <div class="modal-header">
-        <h2>📖 Run Journal</h2>
-        <button class="btn btn-icon btn-sm" id="btn-close-runs" title="Close">✕</button>
+        <h2 tabindex="-1" data-w="sheet.runs">Run Journal</h2>
+        <button class="x" type="button" id="btn-close-runs" data-w-label="close"></button>
       </div>
       <div class="modal-body run-journal-layout">
         <div class="run-journal-list" id="runs-list">
@@ -290,7 +274,7 @@
               <option value="365">1 year</option>
             </select>
           </label>
-          <button class="btn btn-danger btn-sm" id="btn-prune-runs">Preview prune…</button>
+          <button class="btn danger btn-sm" id="btn-prune-runs">Preview prune…</button>
         </div>
         <div class="run-journal-footer-meta">
           <div class="run-journal-footer-copy">
@@ -299,18 +283,18 @@
               Nothing is pruned automatically. Active runs are always kept.
             </span>
           </div>
-          <button class="btn btn-secondary btn-sm" id="btn-refresh-runs">🔄 Refresh</button>
+          <button class="btn quiet btn-sm" id="btn-refresh-runs">Refresh</button>
         </div>
       </div>
     </div>
-  </div>
+  </aside>
 
   <!-- ═══ Agents Modal ═══ -->
-  <div class="modal-overlay hidden" id="agents-modal">
+  <aside class="modal-overlay sheet hidden" id="agents-modal" role="dialog">
     <div class="modal-card modal-wide">
       <div class="modal-header">
-        <h2>🤖 Agent Accounts</h2>
-        <button class="btn btn-icon btn-sm" id="btn-close-agents" title="Close">✕</button>
+        <h2 tabindex="-1" data-w="sheet.agents">Agent Accounts</h2>
+        <button class="x" type="button" id="btn-close-agents" data-w-label="close"></button>
       </div>
 
       <div class="modal-body" id="agents-body">
@@ -330,9 +314,9 @@
               <input type="text" id="agents-entrypoint-path"
                      placeholder="Auto-detect a sibling ai-agent-entrypoint checkout"
                      spellcheck="false">
-              <button class="btn btn-icon btn-sm" id="btn-browse-entrypoint"
-                      type="button" title="Choose ai-agent-entrypoint folder">📂</button>
-              <button class="btn btn-secondary btn-sm" id="btn-save-entrypoint"
+              <button class="btn quiet btn-sm" id="btn-browse-entrypoint"
+                      type="button" title="Choose ai-agent-entrypoint folder">Browse</button>
+              <button class="btn quiet btn-sm" id="btn-save-entrypoint"
                       type="button">Save</button>
             </div>
             <small id="agents-entrypoint-status">
@@ -361,19 +345,19 @@
       <div class="modal-footer">
         <span class="modal-hint" id="agents-hint">Click an account to start a session.</span>
         <div class="modal-footer-actions">
-          <button class="btn btn-secondary btn-sm" id="btn-refresh-agents" title="Re-run account discovery">🔄 Refresh</button>
-          <button class="btn btn-primary btn-sm" id="btn-new-agent" title="Add a local profile">＋ New profile</button>
+          <button class="btn quiet btn-sm" id="btn-refresh-agents" title="Re-run account discovery">Refresh</button>
+          <button class="btn btn-sm" id="btn-new-agent" title="Add a local profile">New profile</button>
         </div>
       </div>
     </div>
-  </div>
+  </aside>
 
   <!-- ═══ Agent Profile Editor Modal ═══ -->
-  <div class="modal-overlay hidden" id="agent-edit-modal">
+  <aside class="modal-overlay sheet hidden" id="agent-edit-modal" role="dialog">
     <div class="modal-card">
       <div class="modal-header">
-        <h2 id="agent-edit-title">＋ New profile</h2>
-        <button class="btn btn-icon btn-sm" id="btn-close-agent-edit" title="Close">✕</button>
+        <h2 id="agent-edit-title" tabindex="-1">New profile</h2>
+        <button class="x" type="button" id="btn-close-agent-edit" data-w-label="close"></button>
       </div>
       <div class="modal-body">
         <form class="agent-form" id="agent-form" autocomplete="off">
@@ -394,7 +378,7 @@
             <span>State directory</span>
             <span class="agent-dir-row">
               <input type="text" id="agent-field-home" placeholder="Pick a folder for this account…" spellcheck="false">
-              <button class="btn btn-icon btn-sm" id="btn-browse-home" type="button" title="Browse">📂</button>
+              <button class="btn quiet btn-sm" id="btn-browse-home" type="button" title="Browse">Browse</button>
             </span>
             <small id="agent-field-home-hint">Sets the agent's config/state directory for this session only.</small>
           </label>
@@ -406,7 +390,7 @@
             <span>Working directory</span>
             <span class="agent-dir-row">
               <input type="text" id="agent-field-cwd" placeholder="(workflow default)" spellcheck="false">
-              <button class="btn btn-icon btn-sm" id="btn-browse-cwd" type="button" title="Browse">📂</button>
+              <button class="btn quiet btn-sm" id="btn-browse-cwd" type="button" title="Browse">Browse</button>
             </span>
           </label>
           <div class="agent-form-error hidden" id="agent-form-error"></div>
@@ -415,19 +399,19 @@
       <div class="modal-footer">
         <span class="modal-hint">Paths and flags only. Credentials stay in the agent's own state directory.</span>
         <div class="modal-footer-actions">
-          <button class="btn btn-secondary btn-sm" id="btn-cancel-agent">Cancel</button>
-          <button class="btn btn-primary btn-sm" id="btn-save-agent">💾 Save profile</button>
+          <button class="btn quiet btn-sm" id="btn-cancel-agent">Cancel</button>
+          <button class="btn btn-sm" id="btn-save-agent">Save profile</button>
         </div>
       </div>
     </div>
-  </div>
+  </aside>
 
   <!-- ═══ Templates Modal ═══ -->
-  <div class="modal-overlay hidden" id="template-modal">
+  <aside class="modal-overlay sheet hidden" id="template-modal" role="dialog">
     <div class="modal-card">
       <div class="modal-header">
-        <h2>🧩 Templates</h2>
-        <button class="btn btn-icon btn-sm" id="btn-close-templates" title="Close">✕</button>
+        <h2 tabindex="-1" data-w="sheet.trips">Templates</h2>
+        <button class="x" type="button" id="btn-close-templates" data-w-label="close"></button>
       </div>
       <div class="modal-body" id="template-list">
         <!-- Template rows rendered by JS -->
@@ -436,7 +420,7 @@
         <span class="modal-hint">Pick a template to replace the current workflow with a pre-built starting point.</span>
       </div>
     </div>
-  </div>
+  </aside>
 
   <!-- ═══ Scripts ═══ -->
   <script src="../node_modules/sortablejs/Sortable.min.js"></script>

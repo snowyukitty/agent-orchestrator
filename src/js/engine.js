@@ -64,6 +64,8 @@ export class ExecutionEngine {
     this.onStatusChange = null;   // (status) => void
     this.onLoopIteration = null;  // (loopIndex, iter, total, done, blockId) => void
     this.onSessionSpawned = null; // (sessionMeta) => void — lets the UI adopt it
+    this.onAgentPrompted = null;  // ({ sessionId, handoff, fanout }) => void — a prompt really reached a lane
+    this.onAgentWaitEnd = null;   // ({ sessionId, reason }) => void — how a single-agent wait really ended
     this.onAgentJoinProgress = null; // ({ blockId, index, ready, settled, total, session, reason }) => void
   }
 
@@ -635,6 +637,9 @@ export class ExecutionEngine {
             resultContract,
           });
         }
+        if (!result?.aborted && this.onAgentPrompted) {
+          this.onAgentPrompted({ sessionId, handoff: Boolean(handoffFrom), fanout: target === WORKFLOW_AGENT_TARGET });
+        }
         return result;
       }));
 
@@ -691,6 +696,7 @@ export class ExecutionEngine {
       }
       this._pendingAgentIds.delete(sessionId);
       this._pendingAgentLanes.delete(sessionId);
+      if (this.onAgentWaitEnd) this.onAgentWaitEnd({ sessionId, reason: result?.reason || 'unknown' });
       switch (result?.reason) {
         case 'match':
           this._log('👂 Wait complete — output text matched', 'system');

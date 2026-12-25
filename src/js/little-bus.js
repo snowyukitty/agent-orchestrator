@@ -37,8 +37,9 @@ function show(next) {
     ? `<g transform="translate(42 ${innerHeight - 2}) scale(1.7)">${A.parcel(A.P.bus)}</g>` : '';
 
   const ready = next.seats.filter(seat => seat.state === 'back').length;
+  const late = next.seats.filter(seat => seat.state === 'late').length;
   const total = next.seats.length;
-  const words = signText(next.lang, { phase: next.phase, ready, total });
+  const words = signText(next.lang, { phase: next.phase, ready, late, total });
   stage.setAttribute('aria-label', words);
   if (parcelOnly) return;
 
@@ -51,7 +52,7 @@ function show(next) {
   bus.seats.forEach((seat, index) => {
     const { state } = drawn[index];
     seat.inK.to = state === 'back' || state === 'aboard' ? 1 : 0;
-    seat.box.to = state === 'back' ? 1 : 0;
+    seat.box.to = state === 'back' && drawn[index].parcel ? 1 : 0;
   });
   bus.door.to = next.phase === 'waiting' || next.phase === 'missing' ? 1 : 0;
   bus.sign(words, next.phase === 'done' || (next.phase === 'waiting' && ready >= total));

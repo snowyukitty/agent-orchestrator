@@ -21,6 +21,9 @@ import { runSelfTest } from './selftest.js';
 import { SessionManager, TARGET_ACTIVE } from './sessions.js';
 import { SessionPromptSchedulesUI } from './session-prompt-schedules.js';
 import { AgentsUI } from './agents-ui.js';
+import { singleLine, WindowView } from './window-view.js';
+import { unitToMs } from './stops.js';
+import { words } from './words.js';
 import {
   assertValidResultReferences,
   createRunSnapshot,
@@ -31,6 +34,14 @@ import {
   describeResumeEvidence,
   describeResumePreflight,
 } from './resume-evidence-view.js';
+
+// Same words as ASSURANCE_LABEL in src/main/agents.js, for sessions without a
+// profile. tests/trip.test.js fails if they drift apart.
+const ASSURANCE_WORDS = {
+  'L1-routed': 'routed by ai-agent-entrypoint',
+  'L2-env': 'env-only — a weaker guarantee than routed',
+  'L0-native': 'native login, no account selected',
+};
 
 class App {
   constructor() {
@@ -65,7 +76,6 @@ class App {
     }
 
     this._init();
-    this._loadDemoWorkflow();
     if (!this._isPromoCapture) this._loadDefaultDirectory();
   }
 
@@ -86,12 +96,10 @@ class App {
   }
 
   // ── Templates ──────────────────────────────────────────────
-  // Pre-built starting points. The first one is loaded on launch; the rest are
-  // available from the Templates picker. Definitions live in templates.js.
+  // Pre-built starting points, offered on the empty road and in the picker.
+  // Definitions live in templates.js.
 
-  _loadDemoWorkflow() {
-    if (TEMPLATES.length > 0) this._applyTemplate(TEMPLATES[0], { silent: true });
-  }
+  applyTemplateById(id) { this._applyTemplate(TEMPLATES.find(tpl => tpl.id === id)); }
 
   /** Instantiate a template into the editor, filling in dir/time placeholders. */
   _applyTemplate(tpl, { silent = false } = {}) {
@@ -127,6 +135,7 @@ class App {
     // time as already handled for the current occurrence.
     this._markScheduleBlockTargetHandled(this._scheduleOf(this.workflow));
     this._setDirty(false);
+    this.view?.backToPlan();
 
     if (!silent) {
       this._termLog(`🧩 Loaded template: ${tpl.name}`, 'system');
@@ -160,13 +169,13 @@ class App {
     list.innerHTML = TEMPLATES.map(t => {
       const count = t.blocks.length;
       return `
-        <div class="tpl-row" data-template-id="${this._esc(t.id)}">
-          <div class="tpl-main">
-            <div class="tpl-name">${this._esc(t.name)}</div>
-            <div class="tpl-desc">${this._esc(t.description)}</div>
-          </div>
-          <div class="tpl-meta">${count} block${count === 1 ? '' : 's'} ›</div>
-        </div>`;
+        <button type="button" class="tpl-row" data-template-id="${this._esc(t.id)}">
+          <span class="tpl-main">
+            <b class="tpl-name">${this._esc(t.name)}</b>
+            <span class="tpl-desc">${this._esc(t.description)}</span>
+          </span>
+          <span class="tpl-meta">${this._esc(words().library.steps(count))}</span>
+        </button>`;
     }).join('');
   }
 
@@ -363,7 +372,7 @@ class App {
       <div class="run-list-page">
         <span>${this._esc(String(loaded))} of ${this._esc(String(total))}</span>
         ${this._runJournalNextCursor ? `
-          <button class="btn btn-secondary btn-sm" type="button" data-load-more-runs>
+          <button class="btn quiet btn-sm" type="button" data-load-more-runs>
             Load more
           </button>` : ''}
       </div>`;
@@ -460,7 +469,7 @@ class App {
         </div>
         ${run.truncated ? `
         <div class="run-truncated-note">
-          ⚠ Journal truncated (${this._esc(run.truncated.reason || 'capacity')}).
+          Journal truncated (${this._esc(run.truncated.reason || 'capacity')}).
           The run kept executing, but later block visits and results were not
           recorded; open visits at truncation closed as interrupted.
         </div>` : ''}
@@ -484,7 +493,7 @@ class App {
           ${resumeEvidence.tone !== 'blocked' ? `
           <div class="run-resume-preflight-slot"
             data-preflight-slot="${this._esc(run.id)}">
-            <button class="btn btn-secondary btn-sm" type="button"
+            <button class="btn quiet btn-sm" type="button"
               data-resume-preflight="${this._esc(run.id)}"
               data-source-revision="${this._esc(String(run.revision))}">
               Inspect protected evidence
@@ -516,14 +525,14 @@ class App {
                     · ${this._esc(this._formatBytes(result.byteLength))}
                     · ${this._esc(result.storage === 'memory' ? 'memory only' : 'protected')}</small>
                 </span>
-                <button class="btn btn-secondary btn-sm" type="button"
+                <button class="btn quiet btn-sm" type="button"
                   data-run-id="${this._esc(run.id)}" data-result-id="${this._esc(result.id)}">View</button>
               </div>
               <pre class="run-result-body hidden" id="result-body-${this._esc(result.id)}"></pre>
             </div>`).join('') : '<div class="run-detail-empty">No explicit result was published.</div>'}
         </section>
         <div class="run-detail-actions">
-          <button class="btn btn-danger btn-sm" type="button" data-delete-run="${this._esc(run.id)}">Delete run</button>
+          <button class="btn danger btn-sm" type="button" data-delete-run="${this._esc(run.id)}">Delete run</button>
         </div>`;
     } catch (error) {
       if (
@@ -649,6 +658,7 @@ class App {
         id: w.id || '',
         name: (typeof w.name === 'string' && w.name.trim()) ? w.name : 'Untitled',
         count: blocks.length,
+        blocks,
         scheduled: !!sb,
         datetime: sb?.params?.datetime || '',
         mode: sb?.params?.mode || 'once',
@@ -658,26 +668,28 @@ class App {
     items.sort((a, b) => a.name.localeCompare(b.name));
 
     if (items.length === 0) {
-      list.innerHTML = `<div class="sched-empty">No saved workflows yet.<br>Build one and hit <strong>💾 Save</strong>, or start from <strong>🧩 Templates</strong>.</div>`;
+      list.innerHTML = `<div class="sched-empty"><b>${this._esc(words().library.none)}</b><br>${this._esc(words().library.noneHow)}</div>`;
       return;
     }
 
     list.innerHTML = items.map(it => {
       const isCurrent = it.id && this.workflow && it.id === this.workflow.id;
-      let when = `${it.count} block${it.count === 1 ? '' : 's'}`;
+      const w = words();
+      const crew = it.blocks.filter(b => b?.type === 'agentStart').length;
+      let when = [crew ? w.library.agents(crew) : '', w.library.steps(it.count), isCurrent ? w.library.openNow : ''].filter(Boolean).join(' · ');
       if (it.scheduled) {
         const t = new Date(it.datetime);
         const valid = !isNaN(t.getTime());
-        when += ` · ⏱ ${valid ? t.toLocaleString() : 'invalid time'} (${it.mode === 'cron' ? 'Daily' : 'Once'})`;
+        when += ` · ${valid ? t.toLocaleString() : 'invalid time'} (${it.mode === 'cron' ? 'Daily' : 'Once'})`;
       }
       return `
-        <div class="wf-row" data-file="${this._esc(it.file)}">
-          <div class="wf-main">
-            <div class="wf-name">${isCurrent ? '✏️ ' : ''}${this._esc(it.name)}</div>
-            <div class="wf-when">${this._esc(when)}</div>
-          </div>
-          <button class="btn btn-icon btn-sm wf-delete" data-delete="${this._esc(it.file)}"
-            data-name="${this._esc(it.name)}" title="Delete from disk">🗑️</button>
+        <div class="wf-row">
+          <button type="button" class="wf-main" data-file="${this._esc(it.file)}" ${isCurrent ? 'aria-current="true"' : ''}>
+            ${this.view?.mini(it.blocks.map(b => ({ type: b?.type, params: b?.params || {} }))) || ''}
+            <span><b class="wf-name">${this._esc(it.name)}</b><span class="wf-when">${this._esc(when)}</span></span>
+          </button>
+          <button type="button" class="btn quiet btn-sm wf-delete" data-delete="${this._esc(it.file)}"
+            data-name="${this._esc(it.name)}">${this._esc(w.library.remove)}</button>
         </div>`;
     }).join('');
   }
@@ -693,7 +705,7 @@ class App {
       next = this._normalizeWorkflow(raw);
     } catch (error) {
       this._termLog(`❌ Could not open "${raw.name || file}": ${error.message}`, 'stderr');
-      this._flashStatus('Workflow needs a newer or compatible app version');
+      this._flashStatus('Workflow needs a newer or compatible app version', 6000);
       return false;
     }
     this.workflow = next;
@@ -705,6 +717,7 @@ class App {
     // workflow must keep its (possibly future) schedule armed. Suppression is
     // only for freshly-created/template schedules that default to "now".
     this._setDirty(false);
+    this.view?.backToPlan();
     this._termLog(`📂 Opened: ${this.workflow.name} (${this.workflow.blocks.length} blocks)`, 'system');
     return true;
   }
@@ -738,7 +751,7 @@ class App {
     this.renderBlocks();
     this._onWorkflowChanged();
     this._setDirty(false);
-    this._flashStatus('New workflow');
+    this.view?.backToPlan();
     return true;
   }
 
@@ -748,6 +761,7 @@ class App {
     this._dirty = !!val;
     const dot = document.getElementById('dirty-dot');
     if (dot) dot.classList.toggle('hidden', !this._dirty);
+    this.view?.saved();
   }
 
   _markDirty() {
@@ -756,18 +770,19 @@ class App {
 
   _confirmDiscardIfDirty() {
     if (!this._dirty) return true;
-    return confirm('You have unsaved changes. Discard them?');
+    return confirm(words().confirm.discard);
   }
 
   // ── Initialization ─────────────────────────────────────────
 
   _init() {
-    this._initPalette();
+    this.view = new WindowView(this);
     this._initEditorDrop();
     this._initToolbar();
     this._initTerminal();
     this._initResizer();
     this._initEngine();
+    this.renderPalette();
     this._initScheduler();
     this._initSleep();
     this._initTemplates();
@@ -787,6 +802,7 @@ class App {
       stored = await window.api.getSettings?.();
     } catch (_e) { return; }
     if (!stored) return;
+    this.view.useSettings(stored);
 
     if (stored.theme) {
       const select = document.getElementById('theme-selector');
@@ -795,7 +811,7 @@ class App {
     }
     if (stored.terminalPanelWidth) {
       const panel = document.getElementById('terminal-panel');
-      if (panel) panel.style.width = `${stored.terminalPanelWidth}px`;
+      if (panel) this.view.terminalWidth = stored.terminalPanelWidth;
     }
     if (stored.logPaneHeight) {
       const log = document.getElementById('output-log');
@@ -821,17 +837,15 @@ class App {
           cwd: this.workflow?.defaultDirectory || this._defaultDirectory,
           sessionMode,
         });
-        if (id) this._switchToTerminalTab();
+        if (id) this.view.openTerminal(id);
       },
+      onGetOn: profileId => { this.view.close(); this.view.board(profileId); },
+      onLoaded: () => { this.view.accountsLoaded(); this.sessions.renderTabs(); },
+      faceOf: (profile, size) => this.view.faceOf({ profileId: profile.id, agent: profile.agent }, size),
     });
     this.agents.init();
     // Populate the badge and the block-parameter dropdown without opening the modal.
     this.agents.refresh().catch(() => {});
-  }
-
-  /** Bring the Terminal pane forward (used after starting a session). */
-  _switchToTerminalTab() {
-    document.getElementById('tab-term')?.click();
   }
 
   /** Fill the title-bar version from package.json instead of hardcoding it. */
@@ -902,26 +916,19 @@ class App {
 
   // ── Palette (Left Panel) ───────────────────────────────────
 
-  _initPalette() {
+  /** Drawn again when the language changes. */
+  renderPalette() {
     const container = document.getElementById('palette-blocks');
-
+    container.replaceChildren();
     for (const [type, def] of Object.entries(BLOCK_TYPES)) {
       const el = renderPaletteBlock(def);
-
-      // Double-click → add to end
-      el.addEventListener('dblclick', () => this.addBlock(type));
-
-      // Drag from palette
+      el.addEventListener('click', () => this.view.addStop(type));
       el.addEventListener('dragstart', (e) => {
         e.dataTransfer.setData('application/x-block-type', type);
         e.dataTransfer.effectAllowed = 'copy';
-        el.style.opacity = '0.4';
+        el.classList.add('dragging');
       });
-
-      el.addEventListener('dragend', () => {
-        el.style.opacity = '1';
-      });
-
+      el.addEventListener('dragend', () => el.classList.remove('dragging'));
       container.appendChild(el);
     }
   }
@@ -972,7 +979,8 @@ class App {
     // Clear all
     document.getElementById('btn-clear').addEventListener('click', () => {
       if (this.workflow.blocks.length === 0) return;
-      if (confirm('Remove all blocks from this workflow?')) {
+      if (confirm(words().confirm.clear)) {
+        this.view.backToPlan();
         this.workflow.blocks = [];
         this.renderBlocks();
         this._onWorkflowChanged();
@@ -1041,8 +1049,9 @@ class App {
     document.querySelectorAll('.tab-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         const tab = btn.dataset.tab;
-        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(b => { b.classList.remove('active'); b.setAttribute('aria-pressed', 'false'); });
         btn.classList.add('active');
+        btn.setAttribute('aria-pressed', 'true');
         const logPane = document.getElementById('output-log');
         const termPane = document.getElementById('terminal-output');
         const resizerH = document.getElementById('resizer-h');
@@ -1068,15 +1077,23 @@ class App {
     this._visualizedRunId = null;
 
     engine.onLog = (msg, type) => this._termLog(msg, type);
+    const view = this.view;
 
     // Every PTY a run opens gets a tab, and is remembered so the *next* run
     // can close it without touching sessions started by hand.
     engine.onSessionSpawned = (meta) => {
       this._runSessionIds.add(meta.id);
       this.sessions.adopt(meta);
+      view.event({ type: 'spawned', sessionId: meta.id });
     };
+    engine.onAgentPrompted = ({ sessionId, handoff, fanout }) => view.event({
+      type: 'sent', sessionIds: [sessionId], handoff: handoff && !fanout,
+    });
+    engine.onAgentWaitEnd = ({ sessionId, reason }) => view.event({ type: 'waited', sessionId, reason });
 
     engine.onBlockStart = (index, blockId) => {
+      const running = view.blocks.find(block => block.id === blockId);
+      view.event({ type: 'block-start', blockId, kind: running?.type, resultName: String(running?.params.resultName || '').trim() });
       if (!this._visualizedRunId || this.workflow?.id !== this._visualizedRunId) return;
       this._forEachBlock(el => el.classList.remove('executing'));
       const el = blockId ? this._blockElById(blockId) : this._blockElAt(index);
@@ -1087,6 +1104,7 @@ class App {
     };
 
     engine.onBlockEnd = (index, ok, blockId) => {
+      view.event({ type: 'block-end', blockId, ok });
       if (!this._visualizedRunId || this.workflow?.id !== this._visualizedRunId) return;
       const el = blockId ? this._blockElById(blockId) : this._blockElAt(index);
       if (el) {
@@ -1114,6 +1132,8 @@ class App {
       document.getElementById('status-text').textContent = success
         ? 'Completed'
         : (stopped ? 'Stopped' : 'Failed');
+
+      view.event({ type: 'complete', status: outcome.status || (success ? 'completed' : 'failed') });
 
       if (!document.getElementById('runs-modal')?.classList.contains('hidden')) {
         this._refreshRunJournal();
@@ -1161,7 +1181,8 @@ class App {
       }
     };
 
-    engine.onAgentJoinProgress = ({ blockId, index, ready, total }) => {
+    engine.onAgentJoinProgress = ({ blockId, index, ready, total, session, reason }) => {
+      view.event({ type: 'join', sessionId: session?.id, reason });
       if (!this._visualizedRunId || this.workflow?.id !== this._visualizedRunId) return;
       const el = blockId ? this._blockElById(blockId) : this._blockElAt(index);
       const header = el?.querySelector('.block-header');
@@ -1253,8 +1274,6 @@ class App {
       if (i > 0) {
         const conn = document.createElement('div');
         conn.className = 'block-connector';
-        const connDepth = Math.min(depths[i - 1] || 0, depths[i] || 0);
-        if (connDepth > 0) conn.style.marginLeft = `${Math.min(connDepth, 6) * 22}px`;
         list.appendChild(conn);
       }
 
@@ -1263,7 +1282,7 @@ class App {
       const depth = depths[i] || 0;
       if (depth > 0) {
         el.classList.add('nested');
-        el.style.marginLeft = `${Math.min(depth, 6) * 22}px`;
+        el.style.setProperty('--depth', Math.min(depth, 6));
       }
       if (unmatchedSet.has(i)) {
         el.classList.add('unmatched');
@@ -1279,8 +1298,28 @@ class App {
       .map(warning => warning.message);
     this._renderLoopValidation([...errors, ...handoffWarnings]);
 
+    this.unmatchedLoops = unmatched;
     this._updateEmptyState();
     this._initSortable();
+    this.view?.refresh();
+  }
+
+  /** Put a new list of blocks in place: boarding, moving a stop, undo. */
+  replaceBlocks(blocks, { quiet = false } = {}) {
+    this.workflow.blocks = blocks;
+    this.renderBlocks();
+    this._onWorkflowChanged();
+    if (!quiet) this._markDirty();
+  }
+
+  /** Change one value from outside its form, and keep the form in step. */
+  setParam(blockId, key, value) {
+    const block = this.workflow.blocks.find(b => b.id === blockId);
+    if (!block || block.params[key] === value) return;
+    block.params[key] = value;
+    const input = this._blockElById(blockId)?.querySelector(`[data-param="${key}"]`);
+    if (input) input.value = value;
+    this._markDirty();
   }
 
   /** Show/hide the loop structure validation banner above the block list. */
@@ -1308,10 +1347,40 @@ class App {
     el.querySelector('.block-action-btn.duplicate')
       ?.addEventListener('click', () => this.duplicateBlock(block.id));
 
+    // Reorder without a mouse
+    for (const [name, by] of [['earlier', -1], ['later', 1]]) {
+      el.querySelector(`.block-action-btn.${name}`)?.addEventListener('click', () => {
+        const blocks = [...this.workflow.blocks];
+        const from = blocks.findIndex(b => b.id === block.id);
+        const to = from + by;
+        if (from < 0 || to < 0 || to >= blocks.length) return;
+        blocks.splice(to, 0, ...blocks.splice(from, 1));
+        this.replaceBlocks(blocks);
+        this._blockElById(block.id)?.querySelector(`.block-action-btn.${name}`)?.focus();
+      });
+    }
+
+    // Seconds and minutes on screen, exact milliseconds in the file
+    el.querySelectorAll('[data-human]').forEach(field => {
+      const key = field.dataset.human;
+      const exact = el.querySelector(`[data-param="${key}"]`);
+      const unit = el.querySelector(`[data-human-unit="${key}"]`);
+      const write = () => {
+        if (field.value.trim() === '' || !Number.isFinite(Number(field.value))) return;
+        exact.value = String(unitToMs(field.value, unit.value));
+        exact.dataset.touched = '1';
+        exact.dispatchEvent(new Event('change'));
+      };
+      field.addEventListener('change', write);
+      unit.addEventListener('change', write);
+    });
+
     // Parameter inputs
     el.querySelectorAll('[data-param]').forEach(input => {
       const key = input.dataset.param;
       const handler = () => {
+        input.dataset.touched = '1';
+        if (input.dataset.singleLine !== undefined) singleLine(input);
         if (input.type === 'checkbox') {
           block.params[key] = input.checked;
         } else if (input.type === 'number') {
@@ -1321,9 +1390,11 @@ class App {
         }
         this._markDirty();
         if (block.type === 'schedule') this._onWorkflowChanged();
+        this.view?.road();
+        if (key === 'profileId') this.view?.scene();
       };
       input.addEventListener('change', handler);
-      if (block.type === 'agentJoin' && key === 'resultName') {
+      if ((block.type === 'agentJoin' && key === 'resultName') || key === 'handoffFrom' || (block.type === 'agentStart' && key === 'profileId')) {
         input.addEventListener('change', () => this.renderBlocks());
       }
       if (input.type === 'text' || input.tagName === 'TEXTAREA') {
@@ -1342,6 +1413,7 @@ class App {
           if (input) input.value = dir;
           this._markDirty();
           if (block.type === 'schedule') this._onWorkflowChanged();
+          this.view?.road();
         }
       });
     });
@@ -1359,6 +1431,7 @@ class App {
           this._markScheduleBlockTargetHandled(block);
           this._flashStatus('Schedule set to now');
         }
+        this.view?.road();
       });
     });
   }
@@ -1450,11 +1523,12 @@ class App {
       // agent because a workflow happened to start would be hostile.
       this._closePreviousRunSessions();
 
-      document.getElementById('output-log').innerHTML = '';
+      document.getElementById('output-log').replaceChildren();
       this._clearRunBadges();
       if (note) this._appendLog(note, 'system');
 
       this._visualizedRunId = visualize ? runPlan.id : null;
+      this.view.startRun(runPlan, { foreign: !visualize });
 
       // Toggle buttons
       document.getElementById('btn-run').classList.add('hidden');
@@ -1506,7 +1580,7 @@ class App {
       const dot = document.getElementById('status-indicator');
       dot.className = 'status-indicator error';
       document.getElementById('status-text').textContent = 'Failed';
-      this._flashStatus(engineStarted ? 'Run failed' : 'Run did not start');
+      this._flashStatus(`${engineStarted ? 'Run failed' : 'Run did not start'}: ${err.message}`, 8000);
     } finally {
       this._runStartPending = false;
     }
@@ -1523,6 +1597,11 @@ class App {
     this._runSessionIds = new Set();
   }
 
+  /**
+   * Catch a field that was typed into but never left. Only fields somebody
+   * touched are read back: opening and saving a workflow must not rewrite a
+   * value this form cannot show exactly.
+   */
   _syncParams() {
     document.querySelectorAll('.workflow-block').forEach(el => {
       const id = el.dataset.blockId;
@@ -1530,6 +1609,7 @@ class App {
       if (!block) return;
 
       el.querySelectorAll('input[data-param], select[data-param], textarea[data-param]').forEach(input => {
+        if (!input.dataset.touched && input !== document.activeElement) return;
         const key = input.dataset.param;
         if (input.type === 'checkbox') {
           block.params[key] = input.checked;
@@ -1593,6 +1673,7 @@ class App {
       this._onWorkflowChanged();
       // Keep an imported workflow's schedule armed (don't suppress its target).
       this._setDirty(false);
+      this.view?.backToPlan();
       this._termLog(`📂 Loaded: ${this.workflow.name} (${this.workflow.blocks.length} blocks)`, 'system');
     } catch (err) {
       this._termLog(`❌ Load failed: ${err.message}`, 'stderr');
@@ -1626,8 +1707,10 @@ class App {
     // saved workflows keep working unchanged.
     this.sessions = new SessionManager({
       onLog: (msg, type) => this._termLog(msg, type),
+      faceOf: (meta, size) => this.view.faceOf(meta, size),
       onActiveChange: (id) => {
         this.activeProcessId = id;
+        this._renderSessionMeta();
         this.sessionPromptSchedules?.render();
       },
     });
@@ -1644,12 +1727,14 @@ class App {
     window.api.onProcessOutput((data) => {
       if (data.stream === 'stdout' || data.stream === 'stderr') {
         this.sessions.handleOutput(data);
+        this.view.output(data.id, data.data);
       }
     });
 
     window.api.onProcessExit((data) => {
       this.sessions.handleExit(data);
       if (this.engine) this.engine.handleProcessExit(data);
+      this.view.event({ type: 'exit', sessionId: data.id });
     });
 
     window.api.onProcessError((data) => {
@@ -1667,6 +1752,19 @@ class App {
     // promo capture is deliberately inert: it renders the real components
     // without launching a PTY or reading any account source.
     if (!this._isPromoCapture) this._spawnDefaultShell();
+  }
+
+  /** Whose terminal this is, and how sure the app is of the account. */
+  _renderSessionMeta() {
+    const el = document.getElementById('session-meta');
+    const meta = this.sessions?.activeMeta;
+    if (!el) return;
+    const profile = this.agents?.allProfiles().find(p => p.id === meta?.profileId);
+    const { make } = meta ? this.view.who(meta.profileId) : {};
+    el.textContent = !meta ? '' : [
+      profile ? make : meta.label,
+      meta.assurance ? `${meta.assurance.slice(0, 2)}: ${profile?.assuranceLabel || ASSURANCE_WORDS[meta.assurance] || meta.assurance}` : '',
+    ].filter(Boolean).join(' · ');
   }
 
   /** The active session's xterm. Engine and toolbar read cols/rows from this. */
@@ -1758,6 +1856,7 @@ class App {
       // ps default
       theme = { ...baseColors, background: '#012456', foreground: '#f2f2f2', cursor: '#ffffff', selectionBackground: '#264f78' };
     }
+    document.documentElement.style.setProperty('--tty', theme.background);
     // Applies to every session's terminal, present and future.
     this.sessions.setTheme(theme);
   }
@@ -1792,13 +1891,15 @@ class App {
       if (isResizingV) {
         const newWidth = document.body.clientWidth - e.clientX;
         if (newWidth >= 220 && newWidth <= document.body.clientWidth - 300) {
-          terminalPanel.style.width = `${newWidth}px`;
+          this.view.terminalWidth = newWidth;
+          this.view.measure();
+          this.view.stage.kick();
           if (this.fitAddon) this.fitAddon.fit();
         }
       }
       if (isResizingH) {
         const panelRect = terminalPanel.getBoundingClientRect();
-        const headerH = terminalPanel.querySelector('.panel-header').offsetHeight;
+        const headerH = (logPane.offsetTop);
         const offset = e.clientY - panelRect.top - headerH;
         const maxH = panelRect.height - headerH - 84; // leave room for terminal
         if (offset >= 40 && offset <= maxH) {
@@ -1811,6 +1912,7 @@ class App {
     document.addEventListener('mouseup', () => {
       if (isResizingV) {
         isResizingV = false;
+        this.view.terminalWidth ??= terminalPanel.offsetWidth;
         resizer.classList.remove('dragging');
         document.body.style.cursor = 'default';
         if (this.fitAddon) {
@@ -1823,7 +1925,7 @@ class App {
             }).catch(() => {});
           }
         }
-        window.api.updateSettings?.({ terminalPanelWidth: terminalPanel.offsetWidth }).catch(() => {});
+        window.api.updateSettings?.({ terminalPanelWidth: this.view.terminalWidth }).catch(() => {});
       }
       if (isResizingH) {
         isResizingH = false;
@@ -2049,7 +2151,7 @@ class App {
     if (!list) return;
 
     if (this._scheduledJobs.length === 0) {
-      list.innerHTML = `<div class="sched-empty">No scheduled workflows yet.<br>Add a <strong>Schedule</strong> block, set a time, and Save.</div>`;
+      list.innerHTML = `<div class="sched-empty">No scheduled workflows yet.<br>Add a <strong>Schedule</strong> stop, set a time, and Save.</div>`;
       this._renderCountdowns(Date.now());
       return;
     }
@@ -2064,7 +2166,7 @@ class App {
       return `
         <div class="sched-row" data-job-id="${id}">
           <div class="sched-main">
-            <div class="sched-name">${job.isCurrent ? '✏️ ' : ''}${this._esc(job.name)}</div>
+            <div class="sched-name">${this._esc(job.name)}</div>
             <div class="sched-when">${this._esc(when)} · ${job.mode === 'cron' ? 'Daily' : 'Once'}</div>
           </div>
           <div class="sched-right">
@@ -2102,7 +2204,7 @@ class App {
     }
 
     const nextEl = document.getElementById('schedule-next');
-    if (nextEl) nextEl.textContent = (next !== null) ? `next in ${this._formatCountdown(next)}` : '';
+    if (nextEl) nextEl.textContent = (next !== null) ? words().next(this._formatCountdown(next)) : '';
 
     // Hold off system sleep only while a future run is actually pending.
     const wantAwake = next !== null;
@@ -2163,7 +2265,7 @@ class App {
   _esc(str) {
     const el = document.createElement('span');
     el.textContent = String(str);
-    return el.innerHTML;
+    return el.innerHTML.replaceAll('"', '&quot;');
   }
 
   _termLog(text, type = 'stdout') {
@@ -2238,6 +2340,7 @@ class App {
   }
 
   _flashStatus(text, duration = 2000) {
+    this.view?.toast(text, null, null, duration + 1500);
     const el = document.getElementById('status-text');
     el.textContent = text;
     setTimeout(() => { el.textContent = 'Ready'; }, duration);

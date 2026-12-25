@@ -4,7 +4,9 @@
 // This is the only place that names other companies' products or gives them a
 // character. To rename or redraw one, change it here and nowhere else. The
 // names say which command-line agent a seat belongs to; the animals are this
-// app's own drawings, not anybody's logo or mascot.
+// app's own drawings, not anybody's logo or mascot. The line that says the app
+// is unofficial and unaffiliated is `unaffiliated` in words.mjs; the More sheet
+// always shows it.
 // ============================================================
 
 export const CAST = Object.freeze({
@@ -14,10 +16,6 @@ export const CAST = Object.freeze({
   gemini: Object.freeze({ name: 'Gemini', animal: 'twins' }),
   shell: Object.freeze({ name: 'Shell', animal: 'tortoise' }),
 });
-
-/** Shown wherever the app introduces the cast. Translations live in words.mjs. */
-export const UNAFFILIATED_NOTE = 'Agent Orchestrator is unofficial and is not affiliated with, or endorsed by, '
-  + 'the companies whose agents it can start. Their product names belong to them.';
 
 /** A kind this build does not know still gets a seat: the plain shell's. */
 export function castFor(kind) {

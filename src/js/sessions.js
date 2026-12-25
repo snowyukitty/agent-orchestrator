@@ -11,6 +11,7 @@
 // ============================================================
 
 import { typeInto } from './typing.js';
+import { words } from './words.js';
 
 /** Quick-send target selectors that are not a single session id. */
 export const TARGET_ACTIVE = '@active';
@@ -49,8 +50,8 @@ export class SessionManager {
     api,
     typeIntoFn = typeInto,
     terminalCtor,
-    fitAddonCtor,
-  } = {}) {
+    fitAddonCtor, faceOf } = {}) {
+    this._faceOf = faceOf || (() => '');
     this._onLog = onLog || (() => {});
     this._onActiveChange = onActiveChange || (() => {});
     this._api = api || window.api;
@@ -89,6 +90,10 @@ export class SessionManager {
       }
       const tab = e.target.closest('[data-session-id]');
       if (tab) this.activate(tab.dataset.sessionId);
+    });
+    els.tabs?.addEventListener('keydown', (e) => {
+      const tab = e.target.closest('[data-session-id]');
+      if (tab && e.target === tab && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); this.activate(tab.dataset.sessionId); }
     });
 
     window.addEventListener('resize', () => this.fitActive());
@@ -529,7 +534,7 @@ export class SessionManager {
     if (!strip) return;
 
     if (this._sessions.size === 0) {
-      strip.innerHTML = `<span class="session-tabs-empty">No agent sessions — open <strong>🤖 Agents</strong> to start one.</span>`;
+      strip.innerHTML = `<span class="session-tabs-empty">No agent sessions. Open <strong>Agents</strong> to start one.</span>`;
       this._renderTargets();
       return;
     }
@@ -547,11 +552,11 @@ export class SessionManager {
       const assurance = ASSURANCE_SHORT[m.assurance] || m.assurance || '';
       const title = `${m.label} · ${m.assurance || 'unknown assurance'}${exited ? ` · exited (${m.exitCode})` : ''}`;
       return `
-        <div class="${cls}" data-session-id="${esc(m.id)}" title="${esc(title)}">
-          <span class="session-dot"></span>
+        <div class="${cls}" role="tab" tabindex="0" aria-selected="${active}" data-session-id="${esc(m.id)}" title="${esc(title)}">
+          ${this._faceOf(m, 32)}<span class="session-dot"></span>
           <span class="session-tab-label">${esc(m.label)}</span>
           <span class="session-assurance ${esc(m.assurance || '')}">${esc(assurance)}</span>
-          <button class="session-close" data-close-session="${esc(m.id)}" title="Close session">✕</button>
+          <button class="session-close" data-close-session="${esc(m.id)}" title="Close session" aria-label="Close session">×</button>
         </div>`;
     }).join('');
 
@@ -569,10 +574,10 @@ export class SessionManager {
       .map(s => s.meta.agent))];
 
     const options = [
-      `<option value="${TARGET_ACTIVE}">▸ Current session</option>`,
-      ...(this._sessions.size > 1 ? [`<option value="${TARGET_ALL}">⇉ All sessions</option>`] : []),
+      `<option value="${TARGET_ACTIVE}">${esc(words().sayWhere.active)}</option>`,
+      ...(this._sessions.size > 1 ? [`<option value="${TARGET_ALL}">${esc(words().sayWhere.all)}</option>`] : []),
       ...(agents.length > 1
-        ? agents.map(a => `<option value="${AGENT_TARGET_PREFIX}${esc(a)}">⇉ All ${esc(a)} sessions</option>`)
+        ? agents.map(a => `<option value="${AGENT_TARGET_PREFIX}${esc(a)}">${esc(words().sayWhere.agent(a))}</option>`)
         : []),
       ...[...this._sessions.values()]
         .filter(s => s.meta.status !== 'exited')
@@ -586,7 +591,7 @@ export class SessionManager {
 function esc(str) {
   const el = document.createElement('span');
   el.textContent = String(str ?? '');
-  return el.innerHTML;
+  return el.innerHTML.replaceAll('"', '&quot;');
 }
 
 function cssEsc(str) {

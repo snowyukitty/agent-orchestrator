@@ -69,11 +69,11 @@ function rig({ display = 0, resizeOnMove = false } = {}) {
 test('progress keeps counts, kinds and states, and drops everything else', () => {
   const clean = asBusProgress({
     ...trip(['back', 'out']), runId: 'r1', prompt: 'private', path: 'C:/private',
-    seats: [{ kind: 'codex', state: 'back', tint: 9, label: 'Codex · private', id: 'sess-1' }, { kind: 'unheard-of', state: 'out', tint: -1 }],
+    seats: [{ kind: 'codex', state: 'back', tint: 9, parcel: 'yes', label: 'Codex · private', id: 'sess-1' }, { kind: 'unheard-of', state: 'out', tint: -1 }],
   });
   assert.deepEqual(clean, {
     phase: 'waiting', lang: 'en', night: false,
-    seats: [{ kind: 'codex', state: 'back', tint: 1 }, { kind: 'shell', state: 'out', tint: 0 }],
+    seats: [{ kind: 'codex', state: 'back', tint: 1, parcel: false }, { kind: 'shell', state: 'out', tint: 0, parcel: false }],
   });
   assert.equal(asBusProgress(null), null);
   for (const bad of [[], 'x', {}, { ...trip(['out']), phase: 'finished' }, trip(['asleep']), trip(Array(65).fill('out'))]) {

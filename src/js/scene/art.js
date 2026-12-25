@@ -142,6 +142,12 @@ const animal = (kind, color) => {
   const name = animalFor(kind);
   return `<g class="an an-${name}">${ANIMALS[name](color)}</g>`;
 };
+// Eyes and mouth of someone who did not come back: awake, not smiling.
+const setFace = (g, late) => {
+  for (const eye of g.querySelectorAll('.eye')) eye.style.transform = late ? 'scaleY(.3)' : '';
+  const mouth = g.querySelector('.mouth');
+  if (mouth) mouth.innerHTML = late ? ln('M -17 -68 H 17', INK, 3.2) : ln('M -23 -76 Q 0 -59 23 -76', INK, 3.2);
+};
 // A portrait for buttons and lists.
 const face = (kind, color, size = 40) =>
   `<svg class="face" width="${size}" height="${size}" viewBox="-42 -118 84 84" aria-hidden="true">${animal(kind, color)}</svg>`;
@@ -161,15 +167,22 @@ const desk = () =>
 const WIN = 94, TAIL = 26, DOOR = 66, CAB = 176;
 const busLength = (n) => TAIL + Math.max(n, 0) * WIN + DOOR + CAB;
 const wheel = (x) => `<g transform="translate(${x} -29)"><g class="wheel">${el(0, 0, 29, 29, '#2c2140', 'creamUp')}${el(0, 0, 15, 15, P.cream, 'plum')}${el(0, -8, 2.4, 2.4, INK)}${el(7, 4, 2.4, 2.4, INK)}${el(-7, 4, 2.4, 2.4, INK)}</g></g>`;
-function busBody(len) {
+// A long team gets an upper deck instead of a longer bus. `up` is how far the
+// roof has risen: 0 for one deck, DECK for two.
+const DECK = 132;
+function busBody(len, up = 0) {
   const d = DOOR + CAB, x = len - d;                    // where the door begins
   const f = len;                                       // nose
-  const shell = `M 18 -44 H ${f - 14} Q ${f} -44 ${f} -58 V -92 Q ${f - 2} -116 ${f - 26} -120 L ${f - 62} -124 L ${f - 78} -196 Q ${f - 84} -222 ${f - 112} -222 H 44 Q 6 -222 4 -184 L 0 -62 Q 0 -44 18 -44 Z`;
+  const shell = `M 18 -44 H ${f - 14} Q ${f} -44 ${f} -58 V -92 Q ${f - 2} -116 ${f - 26} -120 L ${f - 62} -124 L ${f - 78} -196 ${up > 1 ? `V ${-196 - up} ` : ''}Q ${f - 84} ${-222 - up} ${f - 112} ${-222 - up} H 44 Q 6 ${-222 - up} 4 ${-184 - up} L 0 -62 Q 0 -44 18 -44 Z`;
   const skirt = `M 2 -112 H ${x + 58} C ${x + 100} -112 ${x + 112} -84 ${f} -84 V -58 Q ${f} -44 ${f - 14} -44 H 18 Q 0 -44 0 -62 Z`;
   return pa(shell, P.bus, 'plumL') + pa(skirt, 'var(--skirt,#fff8e6)', null) +
     ln(`M 2 -112 H ${x + 58} C ${x + 100} -112 ${x + 112} -84 ${f} -84`, INK, 4) +
+    // the upper deck's name board, front window and floor
+    (up > 60 ? pa(`M 3 -240 H ${f - 82} V -198 H 3 Z`, 'var(--skirt,#fff8e6)', null)
+      + pa(`M ${x + 14} ${-190 - up} H ${f - 108} Q ${f - 92} ${-190 - up} ${f - 90} ${-176 - up} V -254 H ${x + 14} Z`, 'var(--glass)', 'creamUp')
+      + ln(`M 3 -240 H ${f - 82} M 3 -198 H ${f - 80}`, INK, 3.5) : '') +
     // roof rack and hood
-    ln(`M 30 -230 H ${x + 18} M 40 -230 V -222 M ${x + 6} -230 V -222`, INK, 4) +
+    ln(`M 30 ${-230 - up} H ${x + 18} M 40 ${-230 - up} V ${-222 - up} M ${x + 6} ${-230 - up} V ${-222 - up}`, INK, 4) +
     ln(`M ${f - 52} -110 L ${f - 14} -106`, P.busDeep, 4) +
     // cab window and the driver's cap waiting on the wheel
     `<g class="cab">${pa(`M ${x + 82} -190 H ${f - 104} Q ${f - 92} -190 ${f - 89} -180 L ${f - 78} -126 H ${x + 82} Z`, 'var(--glass)', 'creamUp')}` +
@@ -243,6 +256,21 @@ const sign = (type, size = 24) => `<svg class="sign" width="${size}" height="${s
 const TINTS = [P.bus, P.apricot, P.lilac, '#ffd25e', '#6fd0c0', P.rose, P.leaf, '#f3a6cf'];
 const tint = (index) => TINTS[(Number.isInteger(index) && index >= 0 ? index : 0) % TINTS.length];
 
+// ── Letters ──
+const measure = {};
+/** Shorten a name to what fits, measured, with an ellipsis. */
+const fit = (text, width, font) => {
+  const ctx = (measure.ctx ||= document.createElement('canvas').getContext('2d'));
+  ctx.font = font;
+  const whole = String(text ?? '');
+  if (ctx.measureText(whole).width <= width) return whole;
+  const letters = [...whole];
+  while (letters.length > 1 && ctx.measureText(`${letters.join('').trimEnd()}…`).width > width) letters.pop();
+  return `${letters.join('').trimEnd()}…`;
+};
+const CJK = '"Microsoft JhengHei UI","Yu Gothic UI"';
+const FONT = { name: s => `700 ${s}px "Barlow Condensed",${CJK},sans-serif`, small: s => `600 ${s}px Barlow,${CJK},sans-serif` };
+
 // ── Numbers ──
 const lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
@@ -254,6 +282,6 @@ const spring = (v, k = 90, c = 14) => ({ v, to: v, s: 0, step(d) { this.s += ((t
 const SKY = { light: ['#bfeadd', '#e3efc0', '#ffe0a3', '#ffc68f'], night: ['#3f2a63', '#582c66', '#75335f', '#93404f'] };
 
 export {
-  P, INK, defs, sp, pa, el, ln, animal, face, parcel, desk, busBody, busLength, door, wheel,
-  WIN, TAIL, DOOR, CAB, hill, hillAt, tree, cloud, busStop, sign, lerp, clamp, ramp, spring, SKY, tint, TINTS,
+  P, INK, defs, sp, pa, el, ln, animal, face, setFace, parcel, desk, busBody, busLength, door, wheel,
+  WIN, TAIL, DOOR, CAB, DECK, hill, hillAt, tree, cloud, busStop, sign, lerp, clamp, ramp, spring, SKY, tint, TINTS, fit, FONT,
 };
