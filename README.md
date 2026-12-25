@@ -169,7 +169,8 @@ The full list, with the reasoning, is in
 
 ```bash
 npm run check       # syntax-check every JS file, then validate the static guide
-npm test            # main-process unit tests + headless renderer self-test
+npm test            # main-process unit tests, headless renderer self-test, then verify:window
+npm run verify:window # drive the real window on sample data: which plan runs, Undo, one run after another
 npm run smoke       # Electron startup/shutdown cleanup path
 npm run verify:task-host  # task host end to end: real ingress, windows, PTYs; fixture provider only
 npm run qualify:task-host -- --confirm-live  # owner-authorized live Codex turn; writes the qualification receipt
