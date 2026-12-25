@@ -9,67 +9,31 @@
 // of your files, and it stops the one app it started.
 import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { cleanEnv, electron, here, openSample, until } from './sample-window.mjs';
 
-const here = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const appDir = path.resolve(process.argv.find(arg => arg.startsWith('--app='))?.slice(6) || here);
-const electron = createRequire(path.join(here, 'package.json'))('electron');
 const LIMIT_MS = 110_000;
-const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const results = [];
 const check = (name, ok, seen) => { results.push(!!ok); console.log(`${ok ? '✓' : '✗'} ${name}${ok ? '' : ` (saw ${JSON.stringify(seen)})`}`); };
-const env = { ...process.env };
-delete env.ELECTRON_RUN_AS_NODE;
-
-const freePort = () => new Promise((resolve) => { const server = createServer().listen(0, '127.0.0.1', () => { const { port } = server.address(); server.close(() => resolve(port)); }); });
-
-/** One DevTools connection to one page. */
-async function connect(url) {
-  const socket = new WebSocket(url), waiting = new Map();
-  let id = 0;
-  await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = () => reject(new Error('DevTools did not answer')); });
-  socket.onmessage = ({ data }) => { const message = JSON.parse(data); waiting.get(message.id)?.(message); waiting.delete(message.id); };
-  const send = (method, params = {}) => new Promise((resolve, reject) => {
-    const mine = ++id, timer = setTimeout(() => { waiting.delete(mine); reject(new Error(`${method} timed out`)); }, 15_000);
-    waiting.set(mine, (message) => { clearTimeout(timer); if (message.error) reject(new Error(message.error.message)); else resolve(message.result); });
-    socket.send(JSON.stringify({ id: mine, method, params }));
-  });
-  /** Run a function in the page. It may be async; its value comes back. */
-  const page = async (fn, ...args) => {
-    const { result, exceptionDetails } = await send('Runtime.evaluate', { expression: `(${fn})(...${JSON.stringify(args)})`, awaitPromise: true, returnByValue: true, userGesture: true });
-    if (exceptionDetails) throw new Error(exceptionDetails.exception?.description || exceptionDetails.text);
-    return result.value;
-  };
-  return { send, page, close: () => socket.close() };
-}
 
 // A mix with another mode must stop before it makes or removes a thing. Tried
 // with a harmless mode only, because a broken build would really start it. The
 // live flags are covered by the pure test in tests/sample-data.test.js.
 const clash = await new Promise((resolve) => {
-  const child = spawn(electron, ['.', '--sample-data', '--little-bus-fixture'], { cwd: appDir, env, windowsHide: true });
+  const child = spawn(electron, ['.', '--sample-data', '--little-bus-fixture'], { cwd: appDir, env: cleanEnv(), windowsHide: true });
   const timer = setTimeout(() => { child.kill(); resolve('timeout'); }, 20_000);
   child.on('exit', (code) => { clearTimeout(timer); resolve(code); });
 });
 check('sample data together with another mode refuses to start', clash === 2, clash);
 
-const port = await freePort();
-const child = spawn(electron, ['.', '--sample-data', '--sample-bounds=40,40,1280,820', `--remote-debugging-port=${port}`], { cwd: appDir, env, stdio: 'ignore' });
-const gone = new Promise(resolve => child.on('exit', resolve));
-const guard = setTimeout(() => { console.error('✗ took too long'); child.kill(); process.exitCode = 1; }, LIMIT_MS);
-const targets = async () => { try { return await (await fetch(`http://127.0.0.1:${port}/json/list`, { signal: AbortSignal.timeout(2000) })).json(); } catch { return []; } };
-const until = async (test, ms = 15_000) => { for (const end = Date.now() + ms; Date.now() < end; await sleep(150)) { const value = await test(); if (value) return value; } return null; };
 const scratch = mkdtempSync(path.join(tmpdir(), 'ao-window-'));
+let sample = null;
 
 try {
-  const target = await until(async () => (await targets()).find(item => item.url.includes('index.html')));
-  if (!target) throw new Error('the window did not open');
-  const { page, send, close } = await connect(target.webSocketDebuggerUrl);
-  if (!await until(() => page(() => window.app?.agents?.allProfiles().length === 5))) throw new Error('the sample accounts did not appear');
+  sample = await openSample({ appDir, limit: LIMIT_MS });
+  const { page, send, close, targets, pid } = sample;
   await page(() => {
     window.confirm = () => true;
     app.view.stage.still = true; // arrivals at once
@@ -249,7 +213,7 @@ try {
   await page(() => { fake(app.workflow.blocks); app.view.scene(); });
   if (process.platform !== 'win32') console.log('- skipped: only Windows can put the window away from here');
   else {
-    execFileSync('powershell', ['-NoProfile', '-Command', `Add-Type -Name W -Namespace N -MemberDefinition '[DllImport("user32.dll")]public static extern bool ShowWindow(IntPtr h,int c);'; [void][N.W]::ShowWindow((Get-Process -Id ${child.pid}).MainWindowHandle, 6)`], { timeout: 15_000, windowsHide: true });
+    execFileSync('powershell', ['-NoProfile', '-Command', `Add-Type -Name W -Namespace N -MemberDefinition '[DllImport("user32.dll")]public static extern bool ShowWindow(IntPtr h,int c);'; [void][N.W]::ShowWindow((Get-Process -Id ${pid}).MainWindowHandle, 6)`], { timeout: 15_000, windowsHide: true });
     const bus = async () => (await targets()).some(item => item.url.includes('little-bus.html'));
     const out = await until(bus, 8000);
     send('Page.crash').catch(() => {});
@@ -260,9 +224,7 @@ try {
 } catch (error) {
   check(`the check ran to its end: ${error.message}`, false);
 } finally {
-  clearTimeout(guard);
-  child.kill();
-  await Promise.race([gone, sleep(5000)]);
+  await sample?.stop();
   rmSync(scratch, { recursive: true, force: true });
 }
 const failed = results.filter(ok => !ok).length;
