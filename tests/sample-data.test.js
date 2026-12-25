@@ -31,6 +31,19 @@ test('sample workflows open in the real loader without repairs', async () => {
   }
 });
 
+test('the sample write-up speaks only for the agents that rode', () => {
+  const answers = {
+    claude: 'The images are far too large. Resize them on upload. Risk: old links keep the big files.',
+    gemini: 'Photos are never cached. Set max-age. Risk: a replaced photo stays old for a day.',
+  };
+  const one = sample.writeUp(answers.claude), two = sample.writeUp(`${answers.gemini}\n${answers.claude}`);
+  assert.match(one, /^## Resize photos on upload\n\nOne answer came in/);
+  assert.match(two, /Two answers came in/);
+  for (const text of [one, two]) assert.doesNotMatch(text, /map|three|everyone/i);
+  assert.doesNotMatch(one, /max-age/);
+  assert.match(sample.writeUp(''), /nothing to compare/);
+});
+
 test('a sample agent answers through the real capture, and nothing has a pid', async () => {
   const { createResultContract } = await import('../src/js/result-handoff.js');
   const killed = [];

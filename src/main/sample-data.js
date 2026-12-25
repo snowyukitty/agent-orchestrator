@@ -108,7 +108,7 @@ async function seedSampleRuns(journal) {
         runId: run.id, opId: `${op}-b${index}`, block: { id: block.id, index, type: block.type, iterationPath: [] },
       });
       if (index === join) await store(block, visit.visitId, 'research', came === lanes.length, lanes, (lane, position) => (position < came ? answer(lane.agent) : ''));
-      else if (block.type === 'agentJoin') await store(block, visit.visitId, 'write-up', true, lanes.slice(0, 1), () => WRITE_UP);
+      else if (block.type === 'agentJoin') await store(block, visit.visitId, 'write-up', true, lanes.slice(0, 1), () => writeUp(lanes.slice(0, came).map(lane => answer(lane.agent)).join('\n')));
       await journal.finishBlock({
         runId: run.id, visitId: visit.visitId, opId: `${op}-e${index}`,
         status: status === 'failed' && index === join ? 'failed' : 'completed',
@@ -154,14 +154,23 @@ function answer(kind) {
   }[kind] || 'Done.';
 }
 
-const WRITE_UP = `## Load the map last
+const POINTS = {
+  grok: ['Load the map last', 'The first photo then came after 1.3 s instead of 4.1 s.', ''],
+  codex: ['Let the gallery stop waiting for the map', 'The photos do not need the map library.', 'the map jumps in late'],
+  claude: ['Resize photos on upload', 'The largest is 6.2 MB, shown at 320 px.', 'old links keep the big files'],
+  gemini: ['Let browsers keep the photos', 'No max-age is set today.', 'a replaced photo stays old for a day'],
+};
 
-Everyone saw the same delay. They differ on where most of it comes from, the images or the map.
-
-1. **Move the map below the photos.** The first photo then came after 1.3 s instead of 4.1 s.
-2. **Resize photos on upload** to 640 px. The largest is 6.2 MB today.
-
-Still open: old links keep pointing at the big files.`;
+/** The write-up says only what the answers in front of it said. */
+function writeUp(given) {
+  const heard = Object.keys(POINTS).filter(kind => given.includes(answer(kind)));
+  if (!heard.length) return 'No answers came with this, so there is nothing to compare.';
+  const count = ['One answer came in, so nobody has checked it yet.', 'Two answers came in.', 'Three answers came in.', 'Four answers came in.'][heard.length - 1];
+  const open = heard.map(kind => POINTS[kind][2]).filter(Boolean);
+  return [`## ${POINTS[heard[0]][0]}`, '', count, '',
+    ...heard.map((kind, index) => `${index + 1}. **${POINTS[kind][0]}.** ${POINTS[kind][1]}`),
+    ...(open.length ? ['', `Still open: ${open.join(', and ')}.`] : [])].join('\n');
+}
 
 /** Seconds between lines. The third number is one long, honest silence. */
 const PACE = { claude: [1.1, 0], codex: [1.6, 0], grok: [1.7, 14], gemini: [1.9, 0], shell: [0.5, 0] };
@@ -264,7 +273,7 @@ class SampleTerminal {
       if (turn !== this.turn) return;
       if (token) {
         this.line(`@@AO-RESULT-V1:START:${token}@@`);
-        for (const text of (/AO-HANDOFF-V1/.test(prompt) ? WRITE_UP : answer(this.kind)).split('\n')) this.line(text);
+        for (const text of (/AO-HANDOFF-V1/.test(prompt) ? writeUp(prompt) : answer(this.kind)).split('\n')) this.line(text);
         this.line(`@@AO-RESULT-V1:END:${token}@@`);
       } else this.line(answer(this.kind));
       this.say('› ');
@@ -290,6 +299,7 @@ function createSamplePty({ speed = 1 } = {}) {
 }
 
 module.exports = {
+  writeUp,
   ROUTED_SAMPLE_PROFILES: ROUTED, SAMPLE_DIRECTORY, SampleTerminal, WORKFLOWS,
   createSamplePty, sampleLaunchSpec, seedSampleData, seedSampleRuns,
 };
