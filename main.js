@@ -21,6 +21,7 @@ const fs = require('fs');
 const pty = require('node-pty');
 
 const { SessionRegistry } = require('./src/main/sessions');
+const sampleData = require('./src/main/sample-data');
 const { CodexLifecycleBroker } = require('./src/main/codex-lifecycle');
 const { SessionPromptScheduleStore } = require('./src/main/session-prompt-schedules');
 const { SessionPromptScheduler } = require('./src/main/session-prompt-scheduler');
@@ -78,6 +79,12 @@ const isTaskHostFixture = process.argv.includes('--task-host-fixture');
 const isTaskHostQualify = process.argv.includes('--task-host-qualify');
 // Opens the little bus alone and asks Windows what is on screen; no session.
 const isLittleBusFixture = process.argv.includes('--little-bus-fixture');
+// The whole app on made-up accounts and simulated terminals: no process, no
+// account lookup, no hibernate. See src/main/sample-data.js.
+const isSampleData = process.argv.includes('--sample-data');
+// `--sample-bounds=x,y,w,h` puts the sample window somewhere, without focus.
+const sampleBounds = isSampleData
+  ? process.argv.find(arg => arg.startsWith('--sample-bounds='))?.split('=')[1].split(',').map(Number) : null;
 const promoCapture = parsePromoCaptureOptions(process.argv, __dirname);
 if (promoCapture) {
   // Capture receipts are portable only when the output pixel ratio is fixed
@@ -94,7 +101,7 @@ const userDataState = prepareUserData({
   // Visual QA uses the normal renderer while remaining unable to read or
   // mutate production settings, workflows, local profiles, or Run Journal files.
   testMode: isSmokeTest || isSelfTest || isVisualTest || isTaskHostFixture || isTaskHostQualify
-    || isLittleBusFixture || Boolean(promoCapture),
+    || isLittleBusFixture || isSampleData || Boolean(promoCapture),
 });
 app.setPath('userData', userDataState.path);
 const sessionDataPath = path.join(userDataState.path, 'session');
@@ -249,14 +256,14 @@ function killProcessTree(pid) {
 
 function createSessionRegistry() {
   return new SessionRegistry({
-    pty,
+    pty: isSampleData ? sampleData.createSamplePty() : pty,
     lifecycleBroker: codexLifecycleBroker,
     continuationBackendId: ORCHESTRATOR_PTY_BACKEND_ID,
     // On Windows, request whole-tree termination before touching the outer
     // ConPTY root. Once that pwsh exits, nested routed children can be
     // reparented and a later taskkill /T can no longer discover them.
-    terminateTree: process.platform === 'win32' ? killProcessTree : null,
-    killTree: killProcessTree,
+    terminateTree: process.platform === 'win32' && !isSampleData ? killProcessTree : null,
+    killTree: isSampleData ? null : killProcessTree,
     log: (msg) => console.log(msg),
     onOutput: ({ id, data, stream }) => {
       // Legacy channel name kept so existing renderer listeners keep working.
@@ -448,7 +455,9 @@ function persistWindowBounds() {
 function createWindow() {
   const icon = getWindowIcon();
   const stored = loadSettings(settingsFile());
-  const bounds = stored.windowBounds;
+  const bounds = sampleBounds?.every(Number.isFinite)
+    ? { x: sampleBounds[0], y: sampleBounds[1], width: sampleBounds[2], height: sampleBounds[3] }
+    : stored.windowBounds;
 
   mainWindow = new BrowserWindow({
     width: promoCapture?.width ?? bounds?.width ?? 1440,
@@ -565,6 +574,10 @@ function createWindow() {
       console.log('[Main] Started in the background; the tray opens the window');
       return;
     }
+    if (sampleBounds) {
+      mainWindow.showInactive();
+      return;
+    }
     mainWindow.show();
     mainWindow.focus();
     console.log('[Main] Window shown and focused');
@@ -576,7 +589,7 @@ function createWindow() {
     if (!app.isQuitting) {
       // The disposable visual-QA mode has no reason to linger in the tray;
       // closing it should exercise the same sequenced cleanup as tray Quit.
-      if (isVisualTest || promoCapture) {
+      if (isVisualTest || isSampleData || promoCapture) {
         e.preventDefault();
         app.isQuitting = true;
         app.quit();
@@ -849,6 +862,11 @@ if (!gotSingleInstanceLock) {
           // mutation and session admission until a fresh containment succeeds.
         }
       }
+      if (!rendererContainment.failed && isSampleData) {
+        sampleData.seedSampleData({ userData: app.getPath('userData'), agentsFile: agentProfileFile() });
+        await sampleData.seedSampleRuns(runJournal);
+        console.log('[Main] Sample data: made-up accounts, simulated terminals, throwaway folder');
+      }
       if (!rendererContainment.failed && (isVisualTest || promoCapture)) {
         const fixture = await seedVisualRunJournal(runJournal);
         console.log(`[Journal] prepared ${fixture.recoveredCount} visual resume scenario(s)`);
@@ -859,7 +877,7 @@ if (!gotSingleInstanceLock) {
       createTray();
       startSchedulerHeartbeat();
     }
-    if (!isSmokeTest && !isSelfTest && !isVisualTest && !promoCapture && loadSettings(settingsFile()).taskHostEnabled) {
+    if (!isSmokeTest && !isSelfTest && !isVisualTest && !isSampleData && !promoCapture && loadSettings(settingsFile()).taskHostEnabled) {
       startTaskHost().catch((error) => {
         console.warn(`[TaskHost] unavailable (${error.code || 'error'})`);
       });
@@ -1321,8 +1339,8 @@ handleTrusted('execute-command', async (_event, payload, rendererEpoch) => {
         create: () => sessions.create({
           file: 'powershell.exe',
           args: ['-NoExit', '-Command', command],
-          env: process.env,
-          cwd: resolveWorkingDir(p.cwd),
+          env: isSampleData ? {} : process.env,
+          cwd: isSampleData ? sampleData.SAMPLE_DIRECTORY : resolveWorkingDir(p.cwd),
           agent: 'shell',
           label: 'Shell',
           assurance: 'L0-native',
@@ -1443,12 +1461,14 @@ function agentProfileFile() {
 
 /** Where ai-agent-entrypoint lives: an explicit setting, else a sibling checkout. */
 function entrypointPath() {
+  if (isSampleData) return null;
   const configured = loadSettings(settingsFile()).entrypointPath;
   return agentProfiles.resolveEntrypointPath({ configured, appRoot: __dirname });
 }
 
 async function getRoutedProfiles({ force = false } = {}) {
   const source = entrypointPath();
+  if (isSampleData) return { profiles: sampleData.ROUTED_SAMPLE_PROFILES, error: null, source };
   const result = await routedCache.get(source, {
     force,
     discover: async (currentSource) => {
@@ -1486,7 +1506,7 @@ handleTrusted('agents:list', async (_event, payload) => {
     local: getLocalProfiles().map(agentProfiles.describeProfile),
     routed: routed.profiles.map(agentProfiles.describeProfile),
     routedError: routed.error,
-    entrypointFound: !!entrypointPath(),
+    entrypointFound: isSampleData || !!entrypointPath(),
     agentKinds: Object.entries(agentProfiles.AGENT_KINDS)
       .filter(([key]) => key !== 'codex')
       .map(([key, def]) => ({
@@ -1524,7 +1544,11 @@ handleTrusted('session:create', async (_event, payload, rendererEpoch) => {
     if (!found) throw new Error(`No agent profile named "${p.profileId}"`);
     const { profile, entrypointSource } = found;
 
-    const spec = agentProfiles.buildLaunchSpec(profile, {
+    const spec = isSampleData ? sampleData.sampleLaunchSpec(profile, {
+      cwd: sampleData.SAMPLE_DIRECTORY,
+      workflowSession: p.workflowSession === true,
+      sessionMode: p.sessionMode || 'account-shell',
+    }) : agentProfiles.buildLaunchSpec(profile, {
       baseEnv: process.env,
       entrypointPath: profile.kind === 'routed' ? entrypointSource : null,
       defaultCwd: resolveWorkingDir(p.cwd),
@@ -1533,7 +1557,7 @@ handleTrusted('session:create', async (_event, payload, rendererEpoch) => {
       notifyScriptPath: codexNotifyScriptPath(),
       pwsh: agentProfiles.resolvePwsh(),
     });
-    spec.cwd = resolveWorkingDir(spec.cwd);
+    if (!isSampleData) spec.cwd = resolveWorkingDir(spec.cwd);
 
     const { id, pid } = await rendererContainment.admitSession(
       rendererEpoch,
@@ -1608,6 +1632,10 @@ function broadcastSleepState() {
 }
 
 function runHibernate() {
+  if (isSampleData) {
+    console.log('[Hibernate] Sample data: the computer would hibernate now');
+    return;
+  }
   // Release any sleep-blocker first so hibernate isn't held off.
   stopKeepAwake();
   try {
@@ -1653,7 +1681,9 @@ handleTrusted('kill-all-processes', async () => {
 });
 
 // ── IPC: App Defaults ────────────────────────────────────────
-handleTrusted('get-default-directory', async () => app.getPath('home'));
+handleTrusted('get-default-directory', async () => (
+  isSampleData ? sampleData.SAMPLE_DIRECTORY : app.getPath('home')
+));
 handleTrusted('get-app-version', async () => app.getVersion());
 
 // ── IPC: Run Journal ─────────────────────────────────────────

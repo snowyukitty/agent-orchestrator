@@ -40,6 +40,7 @@ const required = [
   '/src/js/scene/art.js',
   '/src/js/scene/bus.js',
   '/src/main/little-bus.js',
+  '/src/main/sample-data.js',
   '/src/fonts/OFL-Barlow.txt',
   '/src/js/task-window.js',
   '/src/styles/task-window.css',
