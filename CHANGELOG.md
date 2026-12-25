@@ -28,7 +28,9 @@ the product story; this file keeps the history.
 - **The little bus.** Hide the window during a run and a small bus parks at the
   bottom right of the screen with the count. It lets clicks through everywhere
   but on itself, never takes focus, and is told only counts, agent kinds and
-  states. Turn it off under **More**.
+  states. Hold the six dots on its side to move it; each display remembers its
+  place, and **More** sends it back to the corner or turns it off. It cannot
+  tell when another app fills the screen, and says so there.
 - **English, Japanese and Traditional Chinese**, a day and a night look, a
   still picture, and Windows' reduced motion and high contrast. Ids, recorded
   states and the assurance labels are shown as they are in every language.

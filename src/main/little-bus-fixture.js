@@ -3,6 +3,7 @@
 //
 // It reads window styles, rectangles and hit tests. It sends no input, moves no
 // pointer, and changes no display setting. The bus is visible for a few seconds.
+// Being carried is tested with a made-up pointer position; the windows are real.
 const { execFile } = require('node:child_process');
 const { asBusProgress, busShape, busSize, createLittleBus, placeBus } = require('./little-bus');
 
@@ -85,8 +86,16 @@ async function runLittleBusFixture({ app, BrowserWindow, ipcMain, screen, entryF
   const main = new BrowserWindow({ width: 1200, height: 800, show: false });
   let opened = 0;
   let backdrop = null;
+  let hand = null;  // where the made-up pointer is
+  let spots = null;
+  const handScreen = new Proxy(screen, {
+    get: (target, name) => {
+      if (name === 'getCursorScreenPoint' && hand) return () => hand;
+      return typeof target[name] === 'function' ? target[name].bind(target) : target[name];
+    },
+  });
   const bus = createLittleBus({
-    BrowserWindow, ipcMain, screen, entryFile, preload,
+    BrowserWindow, ipcMain, screen: handScreen, entryFile, preload, onSpots: (value) => { spots = value; },
     getMainWindow: () => main, openMainWindow: () => { opened += 1; },
   });
   const seats = states => states.map((state, index) => ({ kind: ['claude', 'codex', 'grok', 'gemini'][index % 4], state, tint: index }));
@@ -105,6 +114,8 @@ async function runLittleBusFixture({ app, BrowserWindow, ipcMain, screen, entryF
     for (const [index, display] of displays.entries()) {
       const wanted = placeBus(display.workArea, busSize(asBusProgress(waiting)));
       bus.place(display);
+      // The hit test asks who is at a point, so nobody else may be above.
+      win.moveTop();
       await pause(250);
       const shape = busShape(asBusProgress(waiting));
       const at = (x, y) => {
@@ -160,7 +171,7 @@ async function runLittleBusFixture({ app, BrowserWindow, ipcMain, screen, entryF
       api: Object.keys(window.littleBus).sort().join(),
       node: typeof require + typeof process, main: typeof window.api,
       extra: JSON.stringify(Object.keys(window).filter(key => /electron|ipc/i.test(key))) })`);
-    check('the page has the narrow channel only', surface.api === 'current,dismiss,onProgress,open'
+    check('the page has the narrow channel only', surface.api === 'current,dismiss,drop,grab,onProgress,open'
       && surface.node === 'undefinedundefined' && surface.main === 'undefined' && surface.extra === '[]');
     let refused = false;
     try { bus.update({ ...waiting, seats: [{ kind: 'claude', state: 'finished' }] }); } catch (_error) { refused = true; }
@@ -174,6 +185,28 @@ async function runLittleBusFixture({ app, BrowserWindow, ipcMain, screen, entryF
     const pid = win.webContents.getOSProcessId();
     const cpu = app.getAppMetrics().find(metric => metric.pid === pid)?.cpu.percentCPUUsage ?? NaN;
     check('costs nothing while it waits', cpu < 0.5, `page ${cpu.toFixed(2)}% of one core over 5 s`);
+
+    const size = busSize(asBusProgress(waiting));
+    for (const [index, display] of displays.entries()) {
+      const { workArea } = display, from = win.getBounds();
+      hand = { x: from.x + 70, y: from.y + 100 };
+      await win.webContents.executeJavaScript('window.littleBus.grab()');
+      await pause(80);
+      hand = { x: workArea.x + Math.round(workArea.width / 3) + 70, y: workArea.y + Math.round(workArea.height / 2) + 100 };
+      await pause(250);
+      await win.webContents.executeJavaScript('window.littleBus.drop()');
+      await until(() => spots?.at(-1)?.display === String(display.id), 2000);
+      await pause(200);
+      const now = win.getBounds(), wanted = placeBus(workArea, size, spots?.at(-1));
+      const seen = await ask(PROBE, { window: handle, points: [] });
+      check(`display ${index + 1} of ${displays.length}: carried there by its handle, and remembered`,
+        ['x', 'y', 'width', 'height'].every(key => Math.abs(now[key] - wanted[key]) <= 2)
+        && Math.abs(now.x - hand.x + 70) <= 4 && !seen.foreground, JSON.stringify(spots?.at(-1)));
+    }
+    bus.setSpots(null);
+    await pause(150);
+    const corner = placeBus(screen.getDisplayMatching(main.getNormalBounds()).workArea, size);
+    check('it can be sent back to its corner', ['x', 'y'].every(key => Math.abs(win.getBounds()[key] - corner[key]) <= 2));
 
     await win.webContents.executeJavaScript('window.littleBus.open()');
     check('a click opens the main window and the bus is gone', await until(() => opened === 1 && !bus.window(), 3000));

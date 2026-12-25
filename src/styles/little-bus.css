@@ -1,5 +1,9 @@
 /* The window is only as big as the bus. Nothing here may paint a background. */
 html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; }
 #stage { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; cursor: pointer; user-select: none; }
+/* Six dots on its side: hold them to move the bus. */
+#grip { cursor: grab; touch-action: none; } #grip.held { cursor: grabbing; }
+#grip rect { fill: #143d3a; fill-opacity: 0; } #grip:hover rect, #grip.held rect { fill-opacity: .12; }
+#grip circle { fill: #143d3a; fill-opacity: .55; } #grip:hover circle, #grip.held circle { fill-opacity: 1; }
 /* A seat whose passenger is late is drawn dark with a broken outline. */
 .seat.late .frame { stroke-dasharray: 8 7; }

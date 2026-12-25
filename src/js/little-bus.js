@@ -16,6 +16,10 @@ const busAt = document.getElementById('bus');
 const parcelAt = document.getElementById('parcel');
 stage.insertAdjacentHTML('afterbegin', A.defs(['ink', 'plum', 'plumL', 'creamUp']));
 
+const grip = document.getElementById('grip');
+document.getElementById('dots').innerHTML = [-16, 0, 16].map(x => `<circle cx="${x}" cy="-8" r="4"/><circle cx="${x}" cy="8" r="4"/>`).join('');
+let gripX = 0;
+
 const bus = new Bus(busAt, { names: false, oneDeck: DRAWN_SEATS });
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const slide = A.spring(0, 60, 13);
@@ -33,6 +37,9 @@ function show(next) {
 
   const parcelOnly = next.phase === 'done-parcel';
   busAt.style.display = parcelOnly ? 'none' : '';
+  grip.style.display = parcelOnly || next.leaving ? 'none' : '';
+  // Under the passengers' windows, above the wheel.
+  gripX = A.TAIL + Math.min(next.seats.length, DRAWN_SEATS) * A.WIN / 2;
   parcelAt.innerHTML = parcelOnly
     ? `<g transform="translate(42 ${innerHeight - 2}) scale(1.7)">${A.parcel(A.P.bus)}</g>` : '';
 
@@ -101,9 +108,18 @@ function frame(now) {
   }
   bus.draw();
   busAt.setAttribute('transform', `translate(${(slide.v + 2).toFixed(2)} ${innerHeight - 1}) scale(${SCALE})`);
+  grip.setAttribute('transform', `translate(${(slide.v + 2 + gripX * SCALE).toFixed(2)} ${innerHeight - 1 - 83 * SCALE}) scale(${SCALE})`);
   if (moving) raf = requestAnimationFrame(frame);
 }
 
+// Main moves the window; this page only says when the handle is held.
+const letGo = () => { if (!grip.classList.contains('held')) return; grip.classList.remove('held'); window.littleBus.drop(); };
+grip.addEventListener('pointerdown', (event) => {
+  if (event.button !== 0) return;
+  grip.setPointerCapture(event.pointerId); grip.classList.add('held'); window.littleBus.grab();
+});
+for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) grip.addEventListener(name, letGo);
+grip.addEventListener('click', event => event.stopPropagation());
 stage.addEventListener('click', () => window.littleBus.open());
 stage.addEventListener('contextmenu', (event) => { event.preventDefault(); window.littleBus.dismiss(); });
 addEventListener('resize', () => { if (progress) show(progress); });

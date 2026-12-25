@@ -29,6 +29,12 @@ const DEFAULTS = Object.freeze({
   language: '',
   /** Show the little bus while a run is going and the window is hidden. */
   littleBus: true,
+  /**
+   * Where somebody put the little bus: [{ display, x, y }], one per display and
+   * the latest last. x and y are shares of the free space from 0 to 1. null is
+   * the bottom right corner.
+   */
+  littleBusSpots: null,
   /** Keep the picture still, whatever Windows says about motion. */
   stillPicture: false,
   /** Start the loopback desktop task host (docs/task-host.md). Off by default. */
@@ -38,6 +44,19 @@ const DEFAULTS = Object.freeze({
 const THEMES = new Set(['ps', 'dark', 'light']);
 const LOOKS = new Set(['auto', 'day', 'night']);
 const LANGUAGES = new Set(['', 'en', 'ja', 'zh-Hant']);
+
+const DISPLAY_ID = /^-?\d{1,20}$/;
+const MAX_SPOTS = 16;
+
+function normalizeSpots(raw) {
+  if (!Array.isArray(raw)) return null;
+  const share = value => typeof value === 'number' && value >= 0 && value <= 1;
+  // Displays come and go; only so many are remembered.
+  const spots = raw
+    .filter(spot => DISPLAY_ID.test(spot?.display) && share(spot.x) && share(spot.y))
+    .slice(-MAX_SPOTS).map(({ display, x, y }) => ({ display, x, y }));
+  return spots.length ? spots : null;
+}
 
 /** Coerce arbitrary stored JSON into a known-good settings object. */
 function normalizeSettings(raw) {
@@ -49,6 +68,7 @@ function normalizeSettings(raw) {
   if (LOOKS.has(src.look)) out.look = src.look;
   if (LANGUAGES.has(src.language)) out.language = src.language;
   if (src.littleBus === false) out.littleBus = false;
+  out.littleBusSpots = normalizeSpots(src.littleBusSpots);
   if (src.stillPicture === true) out.stillPicture = true;
   if (src.taskHostEnabled === true) out.taskHostEnabled = true;
 

@@ -134,3 +134,13 @@ test('a corrupt settings file degrades to defaults instead of blocking startup',
   fs.writeFileSync(file, 'not json at all');
   assert.deepEqual(settings.loadSettings(file), settings.DEFAULTS);
 });
+
+test('remembered places of the little bus are kept only when they make sense', () => {
+  const at = value => settings.normalizeSettings({ littleBusSpots: value }).littleBusSpots;
+  assert.deepEqual(at([{ display: '2528732444', x: 0.5, y: 1, name: 'desk' }]), [{ display: '2528732444', x: 0.5, y: 1 }]);
+  for (const bad of [undefined, {}, 'x', [], [null], [{ display: 'C:/x', x: 0, y: 0 }], [{ display: '1', x: 2, y: 0 }], [{ display: '1', x: '0', y: 0 }]]) {
+    assert.equal(at(bad), null);
+  }
+  const many = Array.from({ length: 40 }, (_, i) => ({ display: String(i), x: 0, y: 0 }));
+  assert.deepEqual([at(many).length, at(many).at(-1).display], [16, '39']);
+});

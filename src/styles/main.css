@@ -136,6 +136,7 @@ nav small { font-weight: 500; font-size: 15px; margin-left: 6px; } nav small:emp
 .btn-sm { min-height: 38px; padding: 0 13px; font-size: 15px; }
 
 /* fields */
+.bus-notes { margin: -6px 0 18px 33px; } .bus-notes p { margin: 0 0 8px; font-size: 15px; }
 .block-param, .agent-field { display: grid; gap: 5px; margin: 0 0 15px; } .block-param > span:first-child:not(.pair), .agent-field > span:first-child, .agents-entrypoint-setting > label { font-weight: 600; }
 .sheet :where(input:not([type="checkbox"]), select, textarea):not(.quick-input, .quick-target) { border: 2px solid var(--text); border-radius: 12px; background: transparent; padding: 8px 12px; min-height: 46px; width: 100%; min-width: 0; }
 .sheet select option, .band select option { background: var(--field); color: var(--text); }

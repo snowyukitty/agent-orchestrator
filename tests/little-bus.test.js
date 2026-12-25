@@ -5,7 +5,7 @@ const { EventEmitter } = require('node:events');
 const { pathToFileURL } = require('node:url');
 
 const {
-  LENGTH, asBusProgress, busLength, busShape, busSize, createLittleBus, placeBus,
+  LENGTH, asBusProgress, busLength, busShape, busSize, createLittleBus, placeBus, spotOf,
 } = require('../src/main/little-bus');
 
 const ENTRY = path.resolve('src/little-bus.html');
@@ -15,18 +15,24 @@ const trip = (states, phase = 'waiting') => ({
 
 /** Displays in DIP, as Electron reports them. Mixed scales, one to the left. */
 const DISPLAYS = [
-  { scaleFactor: 1.5, bounds: { x: 0, y: 0, width: 2560, height: 1440 }, workArea: { x: 0, y: 0, width: 2560, height: 1392 } },
-  { scaleFactor: 1, bounds: { x: 2560, y: -300, width: 1920, height: 1080 }, workArea: { x: 2560, y: -300, width: 1920, height: 1040 } },
-  { scaleFactor: 2.25, bounds: { x: -1280, y: 100, width: 1280, height: 800 }, workArea: { x: -1232, y: 100, width: 1232, height: 800 } },
+  { id: 11, scaleFactor: 1.5, bounds: { x: 0, y: 0, width: 2560, height: 1440 }, workArea: { x: 0, y: 0, width: 2560, height: 1392 } },
+  { id: 22, scaleFactor: 1, bounds: { x: 2560, y: -300, width: 1920, height: 1080 }, workArea: { x: 2560, y: -300, width: 1920, height: 1040 } },
+  { id: 33, scaleFactor: 2.25, bounds: { x: -1280, y: 100, width: 1280, height: 800 }, workArea: { x: -1232, y: 100, width: 1232, height: 800 } },
 ];
 
-function rig({ display = 0, resizeOnMove = false } = {}) {
+function rig({ display = 0, resizeOnMove = false, spots = null } = {}) {
   const handlers = new Map();
   const windows = [];
   const screen = new EventEmitter();
   screen.home = DISPLAYS[display];
-  screen.getDisplayMatching = () => screen.home;
+  screen.getDisplayMatching = r => (r.width ? DISPLAYS.find(item => holds(item, r)) : null) || screen.home;
   screen.getPrimaryDisplay = () => DISPLAYS[0];
+  screen.all = DISPLAYS;
+  screen.getAllDisplays = () => screen.all;
+  screen.hand = { x: 0, y: 0 };
+  screen.getCursorScreenPoint = () => screen.hand;
+  const holds = ({ bounds: b }, p) => p.x >= b.x && p.x < b.x + b.width && p.y >= b.y && p.y < b.y + b.height;
+  screen.getDisplayNearestPoint = p => DISPLAYS.find(item => holds(item, p)) || DISPLAYS[0];
   const main = { visible: false, minimized: false, isDestroyed: () => false, isVisible: () => main.visible, isMinimized: () => main.minimized, getNormalBounds: () => ({}) };
   class FakeWindow extends EventEmitter {
     constructor(options) {
@@ -43,6 +49,7 @@ function rig({ display = 0, resizeOnMove = false } = {}) {
     isDestroyed() { return this.destroyed; }
     isVisible() { return this.shown; }
     showInactive() { this.shown = true; }
+    moveTop() { this.raised = (this.raised || 0) + 1; }
     show() { throw new Error('show() would take focus'); }
     focus() { throw new Error('focus() must never be called'); }
     getBounds() { return this.bounds; }
@@ -56,14 +63,18 @@ function rig({ display = 0, resizeOnMove = false } = {}) {
   }
   const timers = [];
   let opened = 0;
+  const ticks = new Set();
+  const saved = [];
   const bus = createLittleBus({
     BrowserWindow: FakeWindow, screen, entryFile: ENTRY, preload: 'preload-bus.js',
     ipcMain: { handle: (name, fn) => handlers.set(name, fn), removeHandler: name => handlers.delete(name) },
     getMainWindow: () => main, openMainWindow: () => { opened += 1; },
+    spots, onSpots: value => saved.push(value),
+    setEvery: (fn) => { ticks.add(fn); return fn; }, clearEvery: fn => ticks.delete(fn),
     setTimer: (fn) => { timers.push(fn); return timers.length; }, clearTimer: (id) => { timers[id - 1] = null; },
   });
   const event = win => ({ sender: win.webContents, senderFrame: win.webContents.mainFrame });
-  return { bus, main, windows, handlers, screen, timers, event, opened: () => opened };
+  return { bus, main, windows, handlers, screen, timers, event, opened: () => opened, ticks, saved };
 }
 
 test('progress keeps counts, kinds and states, and drops everything else', () => {
@@ -128,6 +139,8 @@ test('it appears only while the main window is out of sight, and never takes foc
   );
   windows[0].emit('ready-to-show');
   assert.equal(windows[0].shown, true);
+  bus.update(trip(['out', 'back']));
+  assert.equal(windows[0].raised, 1, 'raised when it appears, not with every report');
   main.minimized = false;
   bus.sync();
   assert.equal(windows[0].destroyed, true);
@@ -177,11 +190,94 @@ test('only the bus page itself may call back', () => {
   bus.update(trip(['out']));
   windows[0].emit('ready-to-show');
   const stranger = { mainFrame: { url: pathToFileURL(path.resolve('src/index.html')).href }, isDestroyed: () => false };
-  for (const name of ['little-bus:current', 'little-bus:open', 'little-bus:dismiss']) {
+  for (const name of ['little-bus:current', 'little-bus:open', 'little-bus:dismiss', 'little-bus:grab', 'little-bus:drop']) {
     assert.throws(() => handlers.get(name)({ sender: stranger, senderFrame: stranger.mainFrame }), /Rejected IPC/);
     assert.throws(() => handlers.get(name)({ sender: windows[0].webContents, senderFrame: { url: 'x' } }), /Rejected IPC/);
   }
   assert.equal(handlers.get('little-bus:current')(event(windows[0])).phase, 'waiting');
   bus.stop();
   assert.equal(handlers.size, 0);
+});
+
+/** Hold the handle, move the pointer, let go. */
+function carry(r, win, to) {
+  const at = win.getBounds();
+  r.screen.hand = { x: at.x + 70, y: at.y + 100 };
+  r.handlers.get('little-bus:grab')(r.event(win));
+  r.screen.hand = to;
+  for (const tick of [...r.ticks]) tick();
+  r.handlers.get('little-bus:drop')(r.event(win));
+}
+const opens = (r, states = ['out', 'out']) => { r.bus.update(trip(states)); const win = r.windows.at(-1); win.emit('ready-to-show'); return win; };
+
+test('it goes where it is carried, stays on screen, and is there again next time', () => {
+  const r = rig();
+  const win = opens(r), size = busSize(trip(['out', 'out']));
+  carry(r, win, { x: 2560 + 600 + 70, y: 200 + 100 });
+  assert.deepEqual([win.getBounds().x, win.getBounds().y], [3160, 200]);
+  assert.equal(r.saved.at(-1).at(-1).display, '22');
+  assert.equal(r.ticks.size, 0, 'the pointer is not followed after letting go');
+
+  // The next run, and the next start of the app, on that display.
+  const again = rig({ spots: r.saved.at(-1) });
+  assert.deepEqual(opens(again).getBounds(), win.getBounds());
+  // A longer bus keeps its place without leaving the screen.
+  const long = opens(rig({ spots: r.saved.at(-1) }), Array(8).fill('out')).getBounds();
+  assert.ok(long.x >= 2560 && long.x + long.width <= 2560 + 1920);
+
+  // Far outside every display: held at the edge.
+  carry(r, win, { x: 2570, y: -5000 });
+  const { workArea } = DISPLAYS.find(item => String(item.id) === r.saved.at(-1).at(-1).display);
+  const b = win.getBounds();
+  assert.ok(b.x >= workArea.x && b.y >= workArea.y && b.x + size.width <= workArea.x + workArea.width && b.y + size.height <= workArea.y + workArea.height);
+});
+
+test('each display keeps its own place, and one that is gone sends the bus home', () => {
+  const r = rig();
+  const win = opens(r);
+  carry(r, win, { x: 400, y: 400 });
+  carry(r, win, { x: -900, y: 400 });
+  assert.deepEqual(r.saved.at(-1).map(item => item.display), ['11', '33']);
+  carry(r, win, { x: 500, y: 500 });
+  assert.deepEqual(r.saved.at(-1).map(item => item.display), ['33', '11']);
+
+  const gone = rig({ spots: [{ display: '99', x: 0.2, y: 0.2 }] });
+  assert.deepEqual(opens(gone).getBounds(), placeBus(DISPLAYS[0].workArea, busSize(trip(['out', 'out']))));
+  r.bus.setSpots(null);
+  assert.deepEqual(win.getBounds(), placeBus(DISPLAYS[0].workArea, busSize(trip(['out', 'out']))));
+});
+
+test('a press without a move is a click, and nothing follows the pointer for ever', () => {
+  const r = rig();
+  let win = opens(r);
+  r.screen.hand = { x: 100, y: 100 };
+  r.handlers.get('little-bus:grab')(r.event(win));
+  r.screen.hand = { x: 102, y: 101 };
+  for (const tick of [...r.ticks]) tick();
+  r.handlers.get('little-bus:drop')(r.event(win));
+  assert.equal(r.opened(), 1);
+  assert.equal(r.saved.length, 0);
+
+  const s = rig();
+  win = opens(s);
+  s.handlers.get('little-bus:grab')(s.event(win));
+  s.screen.hand = { x: 900, y: 500 };
+  // The page never says "drop": it is let go after a minute, where it is.
+  for (let i = 0; i < 4000 && s.ticks.size; i += 1) for (const tick of [...s.ticks]) tick();
+  assert.equal(s.ticks.size, 0);
+  assert.equal(s.saved.length, 1);
+
+  // The main window comes back while the bus is held.
+  s.handlers.get('little-bus:grab')(s.event(win));
+  s.main.visible = true; s.bus.sync();
+  assert.equal(s.ticks.size, 0);
+});
+
+test('close to an edge means on the edge', () => {
+  const area = DISPLAYS[2].workArea, size = { width: 300, height: 152 };
+  for (const at of [{ x: 0, y: 1 }, { x: 1, y: 0 }, { x: 0.25, y: 0.5 }]) {
+    const bounds = placeBus(area, size, at), back = spotOf(area, { ...bounds, x: bounds.x + 1, y: bounds.y - 1 });
+    assert.ok(Math.abs(back.x - at.x) < 0.01 && Math.abs(back.y - at.y) < 0.01, JSON.stringify(back));
+  }
+  assert.deepEqual(spotOf(area, { x: area.x + 9, y: area.y + 9, ...size }), { x: 0, y: 0 });
 });

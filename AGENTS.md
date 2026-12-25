@@ -93,6 +93,10 @@ src/js/              Renderer, ES modules, tested by the Electron self-test
   scene/               drawing kit, bus, stage; stops its loop when nothing moves
   sessions.js          SessionManager: one xterm per session, tabs, quick-send
   agents-ui.js         agent account lists and the profile editor
+  runs-ui.js           past trips: list, answers, steps, evidence, tidying up
+  run-story.mjs        pure: who came and what they brought, from the journal
+  timetable-ui.js      scheduled workflows by the day they leave
+  words-sheets.mjs     the words of the sheets, plain ones and exact ones
   session-prompt-schedules.js exact-session schedule management UI
   engine.js            workflow execution, loops, block executors
   blocks.js            block registry and parameter rendering
@@ -156,7 +160,13 @@ Manual checks that the suites cannot cover:
 - The road is a view over the block list. `tests/stops.test.js` proves that
   joining the stops gives back the same block objects in the same order.
 - The little bus gets counts, agent kinds and states through one validated
-  channel. No name, prompt, path or run id goes there.
+  channel. No name, prompt, path or run id goes there. It may ask to be
+  carried (`grab`, `drop`); main reads the pointer, and only while it is held.
+- Agents, Schedules and Runs say the plain thing first. Ids, recorded states,
+  guarantees and evidence are complete, one step further in; a warning stands
+  beside the choice it affects. `tests/words.test.js` holds the warnings.
+- A run without a recorded answer to its last question says so. Main decrypts
+  an answer only when somebody opens it.
 - Hidden, minimised or in the tray, the stage draws nothing.
 - Untrusted answers keep the exact warning in `blocks.mjs`, and the words
   behind L0/L1/L2 stay English in every language.

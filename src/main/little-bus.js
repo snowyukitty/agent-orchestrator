@@ -8,8 +8,10 @@
 //
 // The channel is one way and narrow. Main sends counts, the kind of each
 // passenger, and one state word per passenger: never an account name, a
-// prompt, a path, terminal text or a result. The page can ask for exactly two
-// things, both without arguments: open the main window, or go away.
+// prompt, a path, terminal text or a result. The page can ask for exactly four
+// things, all without arguments: open the main window, go away, and follow the
+// pointer while its handle is held (grab, drop). Where it stands is worked out
+// here, from the pointer Windows reports, never from the page.
 // ============================================================
 const { assertTrustedIpcSender, installNavigationGuards } = require('./trust');
 
@@ -73,15 +75,30 @@ function busSize(progress) {
   return { width: Math.ceil(busLength(progress.seats.length) * SCALE) + EDGE + 6, height: HEIGHT };
 }
 
-/** Bottom right of a display's work area, wheels on the taskbar's top edge. */
-function placeBus(workArea, size) {
+/**
+ * Bottom right of a display's work area, wheels on the taskbar's top edge,
+ * unless somebody put it elsewhere. `at` is a share of the free space, 0 to 1
+ * each way, so a longer bus or another resolution never pushes it off screen.
+ */
+function placeBus(workArea, size, at = null) {
   const width = Math.min(size.width, workArea.width);
   const height = Math.min(size.height, workArea.height);
   return {
-    x: Math.round(workArea.x + workArea.width - width),
-    y: Math.round(workArea.y + workArea.height - height),
+    x: Math.round(workArea.x + (at ? at.x : 1) * (workArea.width - width)),
+    y: Math.round(workArea.y + (at ? at.y : 1) * (workArea.height - height)),
     width,
     height,
+  };
+}
+
+/** Let go this close to an edge, and it stands on the edge. */
+const SNAP = 18;
+/** The share of free space that `placeBus` needs to put the bus here again. */
+function spotOf(workArea, bounds) {
+  const share = (offset, free) => (free <= 0 || offset >= free - SNAP ? 1 : offset <= SNAP ? 0 : Number((offset / free).toFixed(4)));
+  return {
+    x: share(bounds.x - workArea.x, workArea.width - bounds.width),
+    y: share(bounds.y - workArea.y, workArea.height - bounds.height),
   };
 }
 
@@ -106,12 +123,19 @@ function busShape(progress) {
 
 const sameRect = (a, b) => ['x', 'y', 'width', 'height'].every(key => Math.abs(a[key] - b[key]) <= 1);
 
+/** The pointer is asked for only while the handle is held, and never for long. */
+const FOLLOW_MS = 16;
+const HOLD_LIMIT_MS = 60_000;
+/** Less than this is a click, not a move. */
+const TAP = 4;
+
 /** How long the bus takes to leave before only its parcel stays behind. */
 const DEPART_MS = 2600;
 
 function createLittleBus({
   BrowserWindow, ipcMain, screen, entryFile, preload, getMainWindow, openMainWindow,
-  log = () => {}, setTimer = setTimeout, clearTimer = clearTimeout,
+  spots = null, onSpots = () => {},
+  log = () => {}, setTimer = setTimeout, clearTimer = clearTimeout, setEvery = setInterval, clearEvery = clearInterval,
 }) {
   let win = null;
   let progress = null;
@@ -120,6 +144,8 @@ function createLittleBus({
   let departTimer = null;
   let parcelOnly = false;
   let ready = false;
+  let places = spots || []; // [{ display, x, y }], the last one is where it lives
+  let held = null; // { dx, dy, from, moved, ticks, timer } while the handle is down
 
   const alive = () => win && !win.isDestroyed();
   const drawn = () => progress && ({ ...progress, phase: parcelOnly ? 'done-parcel' : progress.phase, leaving: allHome(progress) });
@@ -131,23 +157,75 @@ function createLittleBus({
   ipcMain.handle('little-bus:current', (event) => { trusted(event); return drawn(); });
   ipcMain.handle('little-bus:open', (event) => { trusted(event); hide(); openMainWindow(); });
   ipcMain.handle('little-bus:dismiss', (event) => { trusted(event); dismissed = true; hide(); });
+  ipcMain.handle('little-bus:grab', (event) => { trusted(event); grab(); });
+  ipcMain.handle('little-bus:drop', (event) => { trusted(event); drop(); });
 
-  /** The display the person last had the main window on. */
+  /** Where somebody last put it; else the display the main window was on. */
   function homeDisplay() {
+    const last = places.at(-1), chosen = last && screen.getAllDisplays().find(display => String(display.id) === last.display);
+    if (chosen) return chosen;
     const main = getMainWindow();
     if (main && !main.isDestroyed()) return screen.getDisplayMatching(main.getNormalBounds());
     return screen.getPrimaryDisplay();
   }
 
+  const spotOn = display => places.find(item => item.display === String(display.id)) || null;
+
   function place(display = homeDisplay()) {
     if (!alive() || !progress) return null;
-    const bounds = placeBus(display.workArea, busSize(drawn()));
+    if (held?.moved) return follow();
+    return put(placeBus(display.workArea, busSize(drawn()), spotOn(display)));
+  }
+
+  function put(bounds) {
     win.setBounds(bounds);
     // Moving between displays with different scales makes Windows resize the
     // window for the new scale after the move. Ask again once it is there.
     if (!sameRect(win.getBounds(), bounds)) win.setBounds(bounds);
     win.setShape(busShape(drawn()));
     return bounds;
+  }
+
+  function grab() {
+    if (!alive() || !ready || held || parcelOnly) return;
+    const from = screen.getCursorScreenPoint(), bounds = win.getBounds();
+    held = { from, dx: from.x - bounds.x, dy: from.y - bounds.y, moved: false, ticks: 0, at: null };
+    held.timer = setEvery(() => {
+      held.ticks += 1;
+      if (!alive() || held.ticks * FOLLOW_MS > HOLD_LIMIT_MS) drop(); else follow();
+    }, FOLLOW_MS);
+  }
+
+  function follow() {
+    const now = screen.getCursorScreenPoint();
+    if (!held.moved && Math.hypot(now.x - held.from.x, now.y - held.from.y) < TAP) return null;
+    held.moved = true;
+    const { workArea } = screen.getDisplayNearestPoint(now), size = busSize(drawn());
+    const within = (value, start, free) => Math.round(Math.min(Math.max(value, start), start + Math.max(0, free)));
+    const width = Math.min(size.width, workArea.width), height = Math.min(size.height, workArea.height);
+    const bounds = {
+      x: within(now.x - held.dx, workArea.x, workArea.width - width),
+      y: within(now.y - held.dy, workArea.y, workArea.height - height),
+      width, height,
+    };
+    if (held.at && ['x', 'y', 'width', 'height'].every(key => held.at[key] === bounds[key])) return bounds;
+    held.at = bounds;
+    return put(bounds);
+  }
+
+  function release() { if (held) clearEvery(held.timer); held = null; }
+
+  function drop() {
+    if (!held) return;
+    const { moved, at } = held;
+    release();
+    if (!alive()) return;
+    if (!moved) { hide(); openMainWindow(); return; }
+    const display = screen.getDisplayMatching(at), id = String(display.id);
+    places = [...places.filter(item => item.display !== id), { display: id, ...spotOf(display.workArea, at) }];
+    place(display);
+    win.moveTop();
+    onSpots(places);
   }
 
   function wanted() {
@@ -158,7 +236,7 @@ function createLittleBus({
   }
 
   function create() {
-    const bounds = placeBus(homeDisplay().workArea, busSize(drawn()));
+    const home = homeDisplay(), bounds = placeBus(home.workArea, busSize(drawn()), spotOn(home));
     ready = false;
     win = new BrowserWindow({
       ...bounds,
@@ -203,10 +281,14 @@ function createLittleBus({
     if (!win.isVisible()) {
       win.showInactive();
       place();
+      // Ordinary windows can end up above the always-on-top ones, the taskbar
+      // included. Asked once, when it appears; this does not take focus.
+      win.moveTop();
     }
   }
 
   function hide() {
+    release();
     if (departTimer) { clearTimer(departTimer); departTimer = null; }
     // Gone means gone: no hidden page keeps a process and timers alive.
     if (alive()) win.destroy();
@@ -245,17 +327,19 @@ function createLittleBus({
     /** The main window was shown, hidden, minimised or restored. */
     sync,
     setEnabled(value) { enabled = value !== false; sync(); },
+    /** Remembered places, or none: back to the corner. */
+    setSpots(value) { places = value || []; release(); if (alive() && ready) place(); },
     place,
     window: () => (alive() ? win : null),
     stop() {
       hide();
       for (const name of ['display-metrics-changed', 'display-removed', 'display-added']) screen.removeListener(name, onDisplays);
-      for (const channel of ['current', 'open', 'dismiss']) ipcMain.removeHandler(`little-bus:${channel}`);
+      for (const channel of ['current', 'open', 'dismiss', 'grab', 'drop']) ipcMain.removeHandler(`little-bus:${channel}`);
     },
   };
 }
 
 module.exports = {
   BusProgressError, DEPART_MS, DRAWN_SEATS, LENGTH, SCALE,
-  allHome, asBusProgress, busLength, busShape, busSize, createLittleBus, placeBus,
+  allHome, asBusProgress, busLength, busShape, busSize, createLittleBus, placeBus, spotOf,
 };

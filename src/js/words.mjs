@@ -59,6 +59,7 @@ export const WORDS = {
     starts: { 'tpl-multi-account': 'Ask several, wait, hand on', 'tpl-nightly-hibernate': 'Every night, then hibernate', 'tpl-loop-pings': 'Same prompt, three times', 'tpl-usage-window-prewarm-accounts': 'Start the 5-hour window early' },
     scheduledRun: name => `A scheduled run. “${name}” is still open and unchanged.`,
     toast: {
+      busHome: 'The little bus will park in its corner again.',
       done: who => `${who} has written it up.`, doneAll: 'The run is finished.', read: 'Read it',
       quiet: who => `${who} has gone quiet. Have a look.`, quietAll: names => `The run is over. ${names} went quiet without a clear answer.`,
       again: who => `${who} is writing again. The run is no longer waiting for it.`,
@@ -91,7 +92,8 @@ export const WORDS = {
     more_: {
       look: 'Look', looks: { auto: 'Like Windows', day: 'Day', night: 'Night' }, language: 'Language', languageAuto: 'Like Windows',
       terminal: 'Terminal colours', terminals: { ps: 'PowerShell Blue', dark: 'Hacker Dark', light: 'Light Mode' },
-      littleBus: 'Little bus on the desktop while a run is going and this window is hidden', still: 'Keep the picture still',
+      littleBus: 'Little bus on the desktop while a run is going and this window is hidden',
+      busMove: 'Move it by the six dots on its side. It remembers its place on each display.', busFull: 'It cannot tell when another app fills the whole screen. Before a film or a talk, turn it off here, or right-click it to put it away until the next run.', busHome: 'Put it back in its corner', still: 'Keep the picture still',
       workflow: 'This workflow', clear: 'Remove all blocks', trips: 'Ready-made trips', about: 'About',
     },
     unaffiliated: 'Agent Orchestrator is unofficial. It is not affiliated with, or endorsed by, the companies whose agents it can start. Their product names belong to them.',
@@ -163,6 +165,7 @@ export const WORDS = {
     starts: { 'tpl-multi-account': 'みんなに聞いて、待って、渡す', 'tpl-nightly-hibernate': '毎晩動かして、休止状態へ', 'tpl-loop-pings': '同じ指示を3回', 'tpl-usage-window-prewarm-accounts': '5時間枠を早めに始める' },
     scheduledRun: name => `スケジュールによる実行です。「${name}」は開いたまま、変わっていません。`,
     toast: {
+      busHome: '小さなバスは、もとの隅にとまります。',
       done: who => `${who} がまとめ終わりました。`, doneAll: '実行が終わりました。', read: '読む',
       quiet: who => `${who} が静かになりました。様子を見てください。`, quietAll: names => `実行は終わりました。${names} は、はっきりした答えのないまま静かになりました。`,
       again: who => `${who} がまた書き始めました。実行はもう待っていません。`,
@@ -195,7 +198,8 @@ export const WORDS = {
     more_: {
       look: '見た目', looks: { auto: 'Windowsに合わせる', day: '昼', night: '夜' }, language: '言語', languageAuto: 'Windowsに合わせる',
       terminal: '端末の配色', terminals: { ps: 'PowerShell Blue', dark: 'Hacker Dark', light: 'Light Mode' },
-      littleBus: '実行中にこのウィンドウを隠したら、デスクトップに小さなバスを出す', still: '絵を動かさない',
+      littleBus: '実行中にこのウィンドウを隠したら、デスクトップに小さなバスを出す',
+      busMove: '横にある6つの点をつかむと動かせます。場所はディスプレイごとに覚えます。', busFull: 'ほかのアプリが全画面になっているかどうかは、見分けられません。映画や発表の前には、ここでオフにするか、右クリックで次の実行までしまってください。', busHome: 'もとの隅に戻す', still: '絵を動かさない',
       workflow: 'このワークフロー', clear: 'ブロックをすべて外す', trips: 'できあがったコース', about: 'このアプリについて',
     },
     unaffiliated: 'Agent Orchestrator は非公式のアプリです。起動できるエージェントの提供元各社とは提携しておらず、推奨も受けていません。製品名は各社のものです。',
@@ -267,6 +271,7 @@ export const WORDS = {
     starts: { 'tpl-multi-account': '問幾位、等到齊、再交棒', 'tpl-nightly-hibernate': '每晚跑完就休眠', 'tpl-loop-pings': '同一句話，重複三次', 'tpl-usage-window-prewarm-accounts': '提早啟動五小時額度' },
     scheduledRun: name => `這是排程啟動的。「${name}」還開著，沒有被動到。`,
     toast: {
+      busHome: '小巴士會停回原來的角落。',
       done: who => `${who} 寫好了。`, doneAll: '這一趟跑完了。', read: '看結果',
       quiet: who => `${who} 沒動靜了，去看一下吧。`, quietAll: names => `這一趟結束了。${names} 沒動靜了，但沒有明確交出答案。`,
       again: who => `${who} 又開始寫了，不過這一趟已經沒有在等它。`,
@@ -299,7 +304,8 @@ export const WORDS = {
     more_: {
       look: '外觀', looks: { auto: '跟著 Windows', day: '白天', night: '夜晚' }, language: '語言', languageAuto: '跟著 Windows',
       terminal: '終端機配色', terminals: { ps: 'PowerShell Blue', dark: 'Hacker Dark', light: 'Light Mode' },
-      littleBus: '執行中而這個視窗被收起來時，在桌面放一台小巴士', still: '畫面保持不動',
+      littleBus: '執行中而這個視窗被收起來時，在桌面放一台小巴士',
+      busMove: '抓住車身上的六個點就能移動。每個螢幕的位置都會記住。', busFull: '它無法判斷其他 app 是不是正在全螢幕。看影片或簡報之前，請在這裡關掉，或按右鍵收起來，下次執行才會再出現。', busHome: '放回原來的角落', still: '畫面保持不動',
       workflow: '這個工作流程', clear: '移除所有步驟', trips: '現成的路線', about: '關於',
     },
     unaffiliated: 'Agent Orchestrator 是非官方的應用程式，與它能啟動的 agent 背後的公司沒有合作關係，也未經其認可。產品名稱屬於各該公司。',

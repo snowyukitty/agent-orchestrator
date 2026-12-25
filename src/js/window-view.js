@@ -491,6 +491,7 @@ export class WindowView {
     $('look-select').addEventListener('change', (e) => { this.save({ look: e.target.value }); this.look(); });
     $('language-select').addEventListener('change', (e) => { this.save({ language: e.target.value }); this.useSettings({}); });
     $('little-bus-on').addEventListener('change', e => this.save({ littleBus: e.target.checked }));
+    $('btn-bus-home').addEventListener('click', () => { this.save({ littleBusSpots: null }); this.toast(words().toast.busHome, null, null, 4000); });
     $('still-picture').addEventListener('change', (e) => { this.save({ stillPicture: e.target.checked }); this.stage.still = e.target.checked; this.stage.kick(); });
     $('btn-every-step').addEventListener('click', () => this.openSteps()); $('btn-steps').addEventListener('click', () => this.openSteps());
     $('btn-trips').addEventListener('click', () => $('btn-templates').click());

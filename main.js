@@ -893,6 +893,10 @@ if (!gotSingleInstanceLock) {
         preload: LITTLE_BUS_PRELOAD,
         getMainWindow: () => mainWindow,
         openMainWindow: showMainWindow,
+        spots: loadSettings(settingsFile()).littleBusSpots,
+        onSpots: (littleBusSpots) => {
+          try { saveSettings(settingsFile(), { littleBusSpots }); } catch (error) { console.warn(`[LittleBus] its place was not saved: ${error.message}`); }
+        },
         log: message => console.warn(message),
       });
       littleBus.setEnabled(loadSettings(settingsFile()).littleBus);
@@ -1837,6 +1841,7 @@ handleTrusted('update-settings', async (_event, payload) => {
   const saved = saveSettings(settingsFile(), patch);
   if (saved.entrypointPath !== before.entrypointPath) routedCache.invalidate();
   if (saved.littleBus !== before.littleBus) littleBus?.setEnabled(saved.littleBus);
+  if (Object.hasOwn(patch, 'littleBusSpots')) littleBus?.setSpots(saved.littleBusSpots);
   return saved;
 });
 
