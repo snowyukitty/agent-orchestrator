@@ -79,7 +79,8 @@ nav small { font-weight: 500; font-size: 15px; margin-left: 6px; } nav small:emp
 .stop h3 [data-open-stop] { cursor: pointer; }
 .stop p { font-size: 16px; line-height: 1.38; overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
 .stop textarea { flex: 1; min-height: 62px; resize: none; border: 0; border-radius: 14px; background: var(--field); padding: 10px 14px; line-height: 1.4; width: 100%; }
-.stop select { border: 0; border-radius: 9px; background: var(--field); font: 700 20px var(--cond); padding: 2px 4px 2px 8px; max-width: 168px; }
+.stop select { border: 0; border-radius: 9px; background: var(--field); font: 700 20px var(--cond); padding: 2px 4px 2px 8px; margin-left: 5px; max-width: 168px; }
+.stop.broke select { max-width: calc(100% - 10px); margin-block: 7px 4px; }
 .stop .untrusted { display: flex; }
 .untrusted { gap: 7px; align-items: flex-start; margin-top: 7px; font-weight: 600; font-size: 14.5px !important; line-height: 1.3 !important; color: var(--warn); flex: none; }
 .untrusted svg { flex: none; }

@@ -28,7 +28,7 @@ export class Stage {
     this.L = { W: 1280, H: 800, vw: A.spring(1280, 80, 16), road: A.spring(480, 70, 14), busX: A.spring(640, 60, 13), busS: A.spring(1, 70, 14), trip: A.spring(0, 7, 5.2), sky: A.spring(0, 20, 9) };
     this.actors = new Map(); this.desks = new Map(); this.shown = new Map(); this.busy = new Set();
     this.flying = []; this.epoch = 0; this.raf = 0; this.timer = 0; this.awake = true; this.still = false; this.first = true; this.stopKey = null;
-    this.s = { plan: true, seats: [], queue: [], hidden: 0, writer: null, sign: { text: '' }, sky: 0, night: false, sheet: 0, band: 262, words: {} };
+    this.s = { plan: true, run: 0, seats: [], queue: [], hidden: 0, writer: null, sign: { text: '' }, sky: 0, night: false, sheet: 0, band: 262, words: {} };
     this.listen();
   }
 
@@ -37,8 +37,9 @@ export class Stage {
   // ── What is true ───────────────────────────────────────────
   set(next) {
     const before = this.s, s = this.s = { ...before, ...next };
-    if (s.plan && !before.plan) this.clear();
-    if (!s.plan && before.plan) { this.epoch++; this.busy.clear(); this.shown.clear(); for (const id of [...this.actors.keys()]) this.dropActor(id); }
+    // Each run gets an empty hill. Again, or a scheduled run right after another,
+    // never passes through the plan, so the run itself has a number.
+    if (s.plan !== before.plan || s.run !== before.run) { this.clear(); if (!before.plan) this.stopKey = null; }
     // A seat dragged off is being carried; it is not on the bus.
     const seats = s.seats.filter(seat => seat.id !== this.drag?.seatId);
     const drawn = seats.length > SEATS
@@ -238,7 +239,7 @@ export class Stage {
         else if ((to === 'quiet' || to === 'late') && !this.desks.has(id)) this.sitDown(seat);
         else if (to === 'back' && from !== 'aboard' && !this.atDesk(id)) await this.comeBack(seat, epoch);
         if (to === 'late') A.setFace(this.desks.get(id).bod, true);
-        else if (to === 'left') this.dropDesk(id);
+        else if (to === 'left' || to === 'aboard') this.dropDesk(id);
         if (epoch !== this.epoch) return;
         this.shown.set(id, to); this.relight(id);
       }
@@ -262,7 +263,7 @@ export class Stage {
     const a = this.carrier(seat, out, .85);
     await this.walk(a, [{ x: out.x, y: road, s: 1 }, { x: p.x + 60 * p.s, y: road, s: 1 }, p], 560);
     if (epoch !== this.epoch) return;
-    this.dropActor(seat.id); d.here = true; d.walking = null; d.act = 1;
+    this.dropActor(seat.id); d.here = true; d.walking = null;
   }
   async comeBack(seat, epoch) {
     const d = this.desks.get(seat.id); if (!d) return;
@@ -288,7 +289,7 @@ export class Stage {
     const out = this.doorAt(), road = this.L.road.v + 12, a = this.carrier(seat, out, .85); d.walking = 'setting';
     await this.walk(a, [{ x: out.x, y: road, s: 1 }, { x: p.x + 60, y: road, s: 1.05 }, p], 620);
     if (epoch !== this.epoch) return;
-    this.dropActor(seat.id); d.here = true; d.walking = null; d.act = 1; this.bus.door.to = 0;
+    this.dropActor(seat.id); d.here = true; d.walking = null; this.bus.door.to = 0;
   }
   async fly(seat, to, wait, epoch) {
     if (this.calm) return;

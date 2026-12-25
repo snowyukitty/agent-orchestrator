@@ -12,6 +12,22 @@ const isTeamSend = block => block?.type === 'agentSend'
   && block.params?.profileId === WORKFLOW_AGENT_TARGET && !block.params?.handoffFrom;
 
 /**
+ * A message belongs to the seats before it only when it goes to all of them:
+ * to the whole team, or to the one agent that was just opened. A message for
+ * one of several is a stop of its own, with a name on it.
+ */
+function asksThese(block, starts) {
+  if (isTeamSend(block)) return true;
+  if (block?.type !== 'agentSend' || block.params?.handoffFrom || starts.length !== 1) return false;
+  return !block.params?.profileId || block.params.profileId === starts[0].params?.profileId;
+}
+
+/** How many agents a team message reaches: everyone opened before it. */
+export function askedBy(blocks, send) {
+  return crewOf(blocks.slice(0, blocks.indexOf(send))).length;
+}
+
+/**
  * @returns {Array<{kind: string, blocks: Array, first: number, send?: object}>}
  *   kind is 'start', 'ask', 'join', 'hand', or a single block's own type.
  */
@@ -35,7 +51,7 @@ export function groupStops(blocks = []) {
     } else if (type === 'agentStart') {
       const stop = take('ask');
       while (blocks[i]?.type === 'agentStart') stop.blocks.push(blocks[i++]);
-      if (blocks[i]?.type === 'agentSend' && !blocks[i].params?.handoffFrom) {
+      if (asksThese(blocks[i], stop.blocks)) {
         stop.send = blocks[i];
         stop.blocks.push(blocks[i++]);
       }
@@ -47,9 +63,10 @@ export function groupStops(blocks = []) {
       const stop = take('hand', { send: block });
       // Waiting for the write-up belongs to asking for it, whether that is a
       // silence or an explicit result from the one agent that got the answers.
+      // A wait for somebody else is a stop of its own.
       const next = blocks[i];
       const asked = block.params.expectResult === true && block.params.profileId !== WORKFLOW_AGENT_TARGET;
-      if (next?.type === 'agentWait' || (asked && next?.type === 'agentJoin' && next.params?.resultName)) stop.blocks.push(blocks[i++]);
+      if ((next?.type === 'agentWait' && (next.params?.profileId || '') === (block.params.profileId || '')) || (asked && next?.type === 'agentJoin' && next.params?.resultName)) stop.blocks.push(blocks[i++]);
     } else {
       take(type);
     }
@@ -105,30 +122,65 @@ export function boardAccount(blocks, profileId, make) {
   }
   // The first passenger also gets the answers, until somebody chooses.
   if (first) {
-    next = next.map(block => (
-      block.type === 'agentSend' && block.params.handoffFrom && !block.params.profileId
-        ? { ...block, params: { ...block.params, profileId } } : block
-    ));
+    for (const hand of next.filter(block => isHandOver(block) && !block.params.profileId)) next = addressTo(next, hand.id, profileId);
   }
   return { blocks: next, seat };
 }
 
+const isHandOver = block => block?.type === 'agentSend' && !!block.params?.handoffFrom;
+
+/** Somebody chose who gets the answers. The wait right after it goes along. */
+export function addressTo(blocks, sendId, profileId) {
+  const at = blocks.findIndex(block => block.id === sendId), was = blocks[at]?.params.profileId || '';
+  return blocks.map((block, i) => (
+    i === at || (i === at + 1 && block.type === 'agentWait' && (block.params.profileId || '') === was)
+      ? { ...block, params: { ...block.params, profileId } } : block
+  ));
+}
+
 /**
- * Let one passenger off. A hand-over addressed to an account that is no longer
- * aboard would fail at run time, so it goes to the first one still there.
+ * Let one passenger off, and touch nothing else. A hand-over or a wait that
+ * names this account keeps the name: who gets the answers is never chosen for
+ * anybody. `gapsIn` finds the address that has nobody behind it.
  */
 export function alightBlock(blocks, blockId) {
-  const leaving = blocks.find(block => block.id === blockId);
-  const next = blocks.filter(block => block.id !== blockId);
-  if (leaving?.type !== 'agentStart') return next;
-  const { profileId } = leaving.params;
-  const crew = crewOf(next).map(block => block.params.profileId);
-  if (crew.includes(profileId)) return next;
-  return next.map(block => (
-    block.type === 'agentSend' && block.params.handoffFrom && block.params.profileId === profileId
-      ? { ...block, params: { ...block.params, profileId: crew[0] || '' } }
-      : block
-  ));
+  return blocks.filter(block => block.id !== blockId);
+}
+
+/**
+ * What a run of these blocks would trip over, in the order to ask about it.
+ * An account that is named but never opened cannot be reached: the engine only
+ * sends to sessions the run itself opened.
+ * @returns {Array<{ kind: 'seats'|'address'|'question', count?: number, block?: object }>}
+ */
+export function gapsIn(blocks = []) {
+  const crew = crewOf(blocks), aboard = new Set(crew.map(block => block.params.profileId));
+  const empty = crew.filter(block => !block.params.profileId).length || (!crew.length && blocks.some(isTeamMessage) ? 1 : 0);
+  const names = block => ['agentSend', 'agentWait'].includes(block.type) && block.params.profileId && block.params.profileId !== WORKFLOW_AGENT_TARGET;
+  const lost = blocks.find(block => names(block) && !aboard.has(block.params.profileId));
+  // A team with no question would still cost everyone a turn.
+  const silent = groupStops(blocks).find(stop => stop.kind === 'ask' && stop.send && !String(stop.send.params.text || '').trim());
+  return [empty && { kind: 'seats', count: empty }, lost && { kind: 'address', block: lost }, silent && { kind: 'question', block: silent.send }].filter(Boolean);
+}
+const isTeamMessage = block => block.type === 'agentSend' && block.params.profileId === WORKFLOW_AGENT_TARGET;
+
+/**
+ * Put removed blocks back into the list as it is now, not as it was: whatever
+ * was added, moved or written since then stays.
+ */
+export function putBack(now, before, goneIds) {
+  const gone = new Set(goneIds), here = new Set(now.map(block => block.id));
+  const back = before.filter(block => gone.has(block.id) && !here.has(block.id));
+  if (!back.length) return now;
+  const first = before.indexOf(back[0]), last = before.indexOf(back.at(-1));
+  const prev = before.slice(0, first).findLast(block => here.has(block.id));
+  const next = before.slice(last + 1).find(block => here.has(block.id));
+  const at = prev ? now.findIndex(block => block.id === prev.id) + 1 : next ? now.findIndex(block => block.id === next.id) : now.length;
+  // A hand-over that lost its source with the removal gets it back, unless
+  // somebody has chosen another one.
+  const source = new Map(before.filter(block => gone.has(block.params?.handoffFrom)).map(block => [block.id, block.params.handoffFrom]));
+  const linked = now.map(block => (source.has(block.id) && !block.params.handoffFrom ? { ...block, params: { ...block.params, handoffFrom: source.get(block.id) } } : block));
+  return [...linked.slice(0, at), ...back, ...linked.slice(at)];
 }
 
 // ── Time, as people say it ───────────────────────────────────

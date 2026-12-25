@@ -19,7 +19,10 @@ const CALLED_OFF = new Set(['cancelled', 'canceled', 'aborted', 'stopped']);
 
 export const emptyTrip = () => ({
   phase: 'plan',        // plan | riding | waiting | missing | done | failed | stopped
-  lanes: [],            // [{ key, profileId, sessionId, state, reason, since, seen, parcel }]
+  // `since` is when a lane got its state, `seen` when it last printed (0: not
+  // since it was asked), `wait` the wait that found it missing.
+  lanes: [],            // [{ key, profileId, sessionId, state, reason, since, seen, wait, parcel }]
+  visit: 0,             // counts the blocks started, so a repeated one is a new one
   blockId: null,        // the block being run
   kind: null,           // its type
   writer: null,         // lane key with the attached answers
@@ -38,14 +41,17 @@ const patch = (trip, target, fields) => ({
   lanes: trip.lanes.map(item => (item === target ? { ...item, ...fields } : item)),
 });
 
+/** Opened, and nothing asked of it yet. */
+const FRESH = Object.freeze({ state: 'aboard', reason: null, since: 0, seen: 0, wait: 0, parcel: false });
+
 /** Lanes in the order their agentStart blocks appear; nobody is running yet. */
 export function startTrip(blocks) {
   return {
     ...emptyTrip(),
     phase: 'riding',
     lanes: blocks.filter(block => block.type === 'agentStart').map(block => ({
-      key: block.id, profileId: block.params.profileId, sessionId: null,
-      state: 'aboard', reason: null, since: 0, seen: 0, parcel: false,
+      key: block.id, profileId: block.params.profileId,
+      ...FRESH, sessionId: null,
     })),
   };
 }
@@ -54,7 +60,7 @@ export function reduceTrip(trip, event) {
   if (trip.phase === 'plan') return trip;
   switch (event.type) {
     case 'block-start': {
-      const next = { ...trip, blockId: event.blockId, kind: event.kind };
+      const next = { ...trip, blockId: event.blockId, kind: event.kind, visit: trip.visit + 1 };
       if (event.kind === 'agentJoin') return { ...next, phase: 'waiting', carries: !!event.resultName };
       return { ...next, phase: 'riding' };
     }
@@ -64,12 +70,16 @@ export function reduceTrip(trip, event) {
     case 'spawned': {
       // agentStart blocks run in order, so the running block names the lane.
       const target = lane(trip, item => item.key === trip.blockId && item.key);
-      return target ? patch(trip, target, { sessionId: event.sessionId, seen: event.at }) : trip;
+      if (!target) return trip;
+      // A repeat opens the same block again. That is a new session: it has
+      // answered nothing, whatever the last one in this seat brought home.
+      const next = patch(trip, target, { ...FRESH, sessionId: event.sessionId });
+      return trip.writer === target.key ? { ...next, writer: null } : next;
     }
     case 'sent': {
       const ids = new Set(event.sessionIds);
       const lanes = trip.lanes.map(item => (ids.has(item.sessionId)
-        ? { ...item, state: 'out', reason: null, since: event.at, seen: event.at, parcel: false } : item));
+        ? { ...item, state: 'out', reason: null, since: event.at, seen: 0, wait: 0, parcel: false } : item));
       const writer = event.handoff ? lanes.find(item => ids.has(item.sessionId))?.key || null : null;
       return {
         ...trip,
@@ -87,7 +97,7 @@ export function reduceTrip(trip, event) {
       const target = lane(trip, item => item.sessionId === event.sessionId);
       if (!target) return trip;
       const state = event.came === false ? 'late' : settledAs(event.reason), parcel = state === 'back' && trip.carries;
-      const next = patch(trip, target, { state, reason: event.reason, since: event.at, parcel });
+      const next = patch(trip, target, { state, reason: event.reason, since: event.at, wait: trip.visit, parcel });
       return parcel ? { ...next, answers: trip.blockId } : next;
     }
     case 'waited': {
@@ -105,7 +115,7 @@ export function reduceTrip(trip, event) {
     case 'complete': {
       // Only the wait itself fails for want of somebody; later stops fail
       // for reasons of their own.
-      const missing = trip.kind === 'agentJoin' && trip.lanes.some(item => item.state === 'late');
+      const missing = missingLanes(trip).length > 0;
       const phase = event.status === 'completed' ? 'done'
         : event.status === 'stopped' ? 'stopped' : missing ? 'missing' : 'failed';
       return { ...trip, phase, over: true, failedAt: phase === 'missing' || phase === 'failed' ? trip.blockId : null };
@@ -113,6 +123,10 @@ export function reduceTrip(trip, event) {
     default: return trip;
   }
 }
+
+/** Who the wait that is running, or that ended the run, did not get back. */
+export const missingLanes = trip => (trip.kind === 'agentJoin'
+  ? trip.lanes.filter(item => item.state === 'late' && item.wait === trip.visit) : []);
 
 export const isLive = trip => trip.phase !== 'plan' && !trip.over;
 
@@ -131,14 +145,16 @@ export function tally(trip, now = Infinity) {
 /** Went quiet, was let go, and is printing again right now. */
 export const resumed = (item, now) => item.state === 'quiet' && item.seen > item.since && now - item.seen < WRITING_MS;
 
-/** { mood: 'writing' | 'quiet' | …, seconds } for one lane, at a moment. */
+/** { mood: 'asked' | 'writing' | 'quiet' | …, seconds } for one lane, at a moment. */
 export function laneMood(item, now, live = true) {
   if (resumed(item, now)) return { mood: 'again', seconds: 0 };
   if (item.state === 'quiet') return { mood: 'hushed', seconds: 0 };
   if (item.state !== 'out') return { mood: item.state, seconds: 0 };
   if (!live) return { mood: 'unwatched', seconds: 0 };
-  const silent = now - item.seen;
-  return silent < WRITING_MS ? { mood: 'writing', seconds: 0 } : { mood: 'quiet', seconds: Math.floor(silent / 1000) };
+  // Asking is not hearing: until something is printed, nobody is “writing”.
+  const silent = now - (item.seen || item.since);
+  if (silent < WRITING_MS) return { mood: item.seen ? 'writing' : 'asked', seconds: 0 };
+  return { mood: 'quiet', seconds: Math.floor(silent / 1000) };
 }
 
 /** Only this leaves for the little bus: counts, kinds and states. */

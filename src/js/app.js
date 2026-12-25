@@ -40,6 +40,9 @@ const ASSURANCE_WORDS = {
   'L0-native': 'native login, no account selected',
 };
 
+/** Main refuses files in the sample window, with this code in its message. */
+const sampleRefusal = error => String(error?.message).includes('sample-files-refused');
+
 class App {
   constructor() {
     const query = new URLSearchParams(location.search);
@@ -338,6 +341,7 @@ class App {
 
   _markDirty() {
     if (!this._dirty) this._setDirty(true);
+    this.view?.edited();
   }
 
   _confirmDiscardIfDirty() {
@@ -409,6 +413,7 @@ class App {
       return;
     }
     this.agents = new AgentsUI({
+      pickFolder: () => this._pickFolder(),
       onLog: (msg, type) => this._termLog(msg, type),
       onStartSession: async (profileId, { sessionMode = 'account-shell' } = {}) => {
         const id = await this.sessions.startProfile(profileId, {
@@ -961,7 +966,7 @@ class App {
     // Browse directory button
     el.querySelectorAll('.browse-dir-btn').forEach(btn => {
       btn.addEventListener('click', async () => {
-        const dir = await window.api.selectDirectory();
+        const dir = await this._pickFolder();
         if (dir) {
           const key = btn.dataset.param;
           block.params[key] = dir;
@@ -1055,7 +1060,11 @@ class App {
     // Only the editor-owned document has live DOM params. Scheduled workflows
     // arrive as already-normalized documents and must never replace or clear
     // an unrelated dirty editor.
-    if (!workflow) this._syncParams();
+    if (!workflow) {
+      this._syncParams();
+      // Asked of the document that is about to run, whatever is on show.
+      if (this.view.askFirst()) return;
+    }
 
     this._runStartPending = true;
     let runPlan;
@@ -1199,6 +1208,15 @@ class App {
     }
   }
 
+  /** A folder, or null when nobody picked one or the sample keeps out. */
+  async _pickFolder() {
+    try { return await window.api.selectDirectory(); } catch (err) {
+      if (!sampleRefusal(err)) throw err;
+      this._flashStatus(words().toast.sampleFiles, 9000);
+      return null;
+    }
+  }
+
   async loadWorkflow() {
     try {
       if (!this._confirmDiscardIfDirty()) return;
@@ -1221,6 +1239,7 @@ class App {
       this._termLog(`📂 Loaded: ${this.workflow.name} (${this.workflow.blocks.length} blocks)`, 'system');
     } catch (err) {
       this._termLog(`❌ Load failed: ${err.message}`, 'stderr');
+      if (sampleRefusal(err)) this._flashStatus(words().toast.sampleFiles, 9000);
     }
   }
 
@@ -1239,6 +1258,7 @@ class App {
       this._termLog(`📤 Exported → ${filePath}`, 'system');
     } catch (err) {
       this._termLog(`❌ Export failed: ${err.message}`, 'stderr');
+      this._flashStatus(sampleRefusal(err) ? words().toast.sampleFiles : words().toast.notSaved(err.message), 9000);
     }
   }
 
@@ -1734,7 +1754,7 @@ class App {
     for (const job of this._scheduledJobs) {
       const target = this._jobTarget(job, now);
       const remaining = target - now;
-      const running = !!(this.engine?.isRunning && this.workflow?.id === job.id);
+      const running = !!this.engine?.isRunning && this.view?.run?.id === job.id;
       const handled = this._firedTargets[job.id] === target;
       const passed = this._isGone(job, target, now);
       const sel = `[data-job-id="${this._cssEscape(job.id)}"]`;

@@ -38,10 +38,11 @@ export class AgentsUI {
    * @param {object} opts
    * @param {function} opts.onStartSession (profileId, { sessionMode }) => void
    * @param {function} opts.onLog          (message, type) => void
+   * @param {function} opts.pickFolder     () => Promise<path | null>
    * @param {function} opts.aboard         profileId => has it a seat in the plan
    * @param {object} [opts.api]
    */
-  constructor({ onStartSession, onLog, onGetOn, onLoaded, faceOf, aboard, api } = {}) {
+  constructor({ onStartSession, onLog, onGetOn, onLoaded, faceOf, aboard, pickFolder, api } = {}) {
     this._aboard = aboard || (() => false);
     this._onGetOn = onGetOn || (() => {});
     this._onLoaded = onLoaded || (() => {});
@@ -49,6 +50,7 @@ export class AgentsUI {
     this._onStartSession = onStartSession || (() => {});
     this._onLog = onLog || (() => {});
     this._api = api || window.api;
+    this._pickFolder = pickFolder || (() => this._api.selectDirectory());
     this._state = { local: [], routed: [], routedError: null, entrypointFound: false, agentKinds: [] };
     this._editing = null;
   }
@@ -72,7 +74,7 @@ export class AgentsUI {
     document.getElementById('btn-refresh-agents')?.addEventListener('click', () => this.refresh({ force: true }));
     document.getElementById('btn-new-agent')?.addEventListener('click', () => this._openEditor(null));
     document.getElementById('btn-browse-entrypoint')?.addEventListener('click', async () => {
-      const dir = await this._api.selectDirectory();
+      const dir = await this._pickFolder();
       if (dir) document.getElementById('agents-entrypoint-path').value = dir;
     });
     document.getElementById('btn-save-entrypoint')?.addEventListener('click', () => this._saveEntrypointSetting());
@@ -102,7 +104,7 @@ export class AgentsUI {
 
     for (const [btnId, fieldId] of [['btn-browse-home', 'agent-field-home'], ['btn-browse-cwd', 'agent-field-cwd']]) {
       document.getElementById(btnId)?.addEventListener('click', async () => {
-        const dir = await this._api.selectDirectory();
+        const dir = await this._pickFolder();
         if (dir) document.getElementById(fieldId).value = dir;
       });
     }

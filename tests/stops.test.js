@@ -10,7 +10,7 @@ const load = async () => ({
 });
 const blocksOf = (types, extra = {}) => types.map((type, i) => ({
   id: `b${i}`, type: type.split(':')[0],
-  params: { ...(type.includes(':team') ? { profileId: '@workflow:agents' } : {}), ...(type.includes(':from') ? { handoffFrom: 'j' } : {}), ...extra },
+  params: { ...(type.includes(':team') ? { profileId: '@workflow-agents' } : {}), ...(type.includes(':from') ? { handoffFrom: 'j' } : {}), ...extra },
 }));
 
 test('the road is a view: joining the stops gives back the very same blocks', async () => {
@@ -62,7 +62,7 @@ test('opening and writing a workflow keeps every value, however odd', async () =
   const odd = {
     id: 'odd', name: 'Odd "quotes" & <tags> 長い名前', defaultDirectory: '.', blocks: [
       { id: 'a', type: 'agentStart', params: { profileId: 'account-not-on-this-pc', settleMs: 8001 } },
-      { id: 'b', type: 'agentSend', params: { profileId: '@workflow:agents', text: 'line one\nline two "quoted"', pressEnter: true, expectResult: true, handoffFrom: '' } },
+      { id: 'b', type: 'agentSend', params: { profileId: '@workflow-agents', text: 'line one\nline two "quoted"', pressEnter: true, expectResult: true, handoffFrom: '' } },
       { id: 'c', type: 'agentJoin', params: { idleMs: 0, pattern: 'a|b', timeoutMs: 1234567, onIncomplete: 'stop', resultName: 'answers' } },
       { id: 'd', type: 'command', params: { command: 'echo "a b"' } },
       { id: 'e', type: 'wait', params: { duration: 0.25, unit: 'hours' } },
@@ -80,13 +80,13 @@ test('opening and writing a workflow keeps every value, however odd', async () =
   }
 });
 
-test('getting on and off edits only the seat and a hand-over that would break', async () => {
+test('getting on and off edits only the seat, and never who gets the answers', async () => {
   const { boardAccount, alightBlock, crewOf } = await load();
   let n = 0;
   const make = type => ({ id: `new${n++}`, type, params: { profileId: '', settleMs: 8000 } });
   const plan = [
     { id: 'dir', type: 'directory', params: { path: '.' } },
-    { id: 'ask', type: 'agentSend', params: { profileId: '@workflow:agents', text: 'q' } },
+    { id: 'ask', type: 'agentSend', params: { profileId: '@workflow-agents', text: 'q' } },
     { id: 'j', type: 'agentJoin', params: { resultName: 'r' } },
     { id: 'hand', type: 'agentSend', params: { profileId: '', text: 'h', handoffFrom: 'j' } },
   ];
@@ -99,13 +99,68 @@ test('getting on and off edits only the seat and a hand-over that would break', 
   const twice = boardAccount(two, 'alpha', make).blocks;
   assert.equal(crewOf(twice).length, 3, 'one account may take two seats');
   assert.equal(alightBlock(twice, twice[1].id).at(-1).params.profileId, 'alpha', 'still aboard in the other seat');
-  assert.equal(alightBlock(two, two[1].id).at(-1).params.profileId, 'beta');
-  assert.equal(alightBlock(one, one[1].id).at(-1).params.profileId, '');
+  assert.equal(alightBlock(two, two[1].id).at(-1).params.profileId, 'alpha', 'nobody else is given the answers');
+  assert.equal(alightBlock(one, one[1].id).at(-1).params.profileId, 'alpha');
   assert.equal(plan[3].params.profileId, '', 'the original list is never written to');
   const open = [make('agentStart'), make('agentStart')];
   const filled = boardAccount(open, 'gamma', make);
   assert.equal(filled.seat, open[0].id);
   assert.equal(filled.blocks.length, 2, 'an open seat is taken before a new one is added');
+});
+
+const start = (id, profileId) => ({ id, type: 'agentStart', params: { profileId } });
+const send = (id, profileId, extra = {}) => ({ id, type: 'agentSend', params: { profileId, text: 'q', handoffFrom: '', ...extra } });
+const wait = (id, profileId) => ({ id, type: 'agentWait', params: { profileId } });
+
+test('letting an account off keeps every address, and the gap is asked about before a run', async () => {
+  const { alightBlock, addressTo, gapsIn } = await load();
+  const plan = [start('a', 'alpha'), start('b', 'beta'), send('ask', '@workflow-agents'), { id: 'j', type: 'agentJoin', params: { resultName: 'r' } },
+    send('hand', 'alpha', { handoffFrom: 'j' }), wait('w', 'alpha')];
+  assert.deepEqual(gapsIn(plan), []);
+  const off = alightBlock(plan, 'a');
+  assert.deepEqual(off, plan.slice(1), 'only the seat is gone');
+  assert.deepEqual(gapsIn(off).map(gap => [gap.kind, gap.block?.id]), [['address', 'hand']]);
+  // Once somebody has chosen, the wait that belongs to the hand-over follows.
+  const chosen = addressTo(off, 'hand', 'beta');
+  assert.deepEqual(chosen.slice(-2).map(b => b.params.profileId), ['beta', 'beta']);
+  assert.deepEqual(gapsIn(chosen), []);
+  assert.deepEqual(gapsIn([start('b', 'beta'), send('one', 'beta'), wait('w', 'alpha')]).map(gap => gap.block.id), ['w'], 'a wait for nobody is a gap too');
+  assert.deepEqual(gapsIn([start('b', ''), start('c', ''), send('ask', '@workflow-agents', { text: ' ' })]).map(gap => gap.kind), ['seats', 'question']);
+  assert.deepEqual(gapsIn([send('ask', '@workflow-agents')]).map(gap => [gap.kind, gap.count]), [['seats', 1]]);
+});
+
+test('a question for one of several is not drawn as asked of everyone', async () => {
+  const { groupStops, askedBy } = await load();
+  const kinds = blocks => groupStops(blocks).map(stop => stop.kind);
+  const two = [start('a', 'alpha'), start('b', 'beta')];
+  assert.deepEqual(kinds([...two, send('s', 'alpha')]), ['ask', 'agentSend']);
+  assert.equal(groupStops([...two, send('s', 'alpha')])[0].send, undefined);
+  assert.deepEqual(kinds([...two, send('s', '')]), ['ask', 'agentSend'], 'the open session is one of them');
+  assert.deepEqual(kinds([...two, send('s', '@workflow-agents')]), ['ask']);
+  assert.deepEqual(kinds([two[0], send('s', 'alpha')]), ['ask']);
+  assert.deepEqual(kinds([two[0], send('s', '')]), ['ask']);
+  assert.deepEqual(kinds([two[0], send('s', 'beta')]), ['ask', 'agentSend']);
+  const later = [two[0], send('s1', 'alpha'), two[1], send('s2', '@workflow-agents')];
+  assert.equal(askedBy(later, later[3]), 2, 'a team message also reaches who was opened earlier');
+  assert.deepEqual(kinds([send('h', 'alpha', { handoffFrom: 'j' }), wait('w', 'beta')]), ['hand', 'agentWait'], 'waiting for somebody else is not part of the hand-over');
+});
+
+test('undo puts back what was removed and keeps everything done since', async () => {
+  const { alightBlock, boardAccount, putBack } = await load();
+  const plan = [start('a', 'alpha'), start('b', 'beta'), send('ask', '@workflow-agents'), { id: 'j', type: 'agentJoin', params: { resultName: 'r' } }, send('hand', 'alpha', { handoffFrom: 'j' })];
+  const off = alightBlock(plan, 'a');
+  assert.deepEqual(putBack(off, plan, ['a']), plan);
+  const more = boardAccount(off, 'gamma', () => start('c', '')).blocks.map(b => (b.id === 'ask' ? send('ask', '@workflow-agents', { text: 'written since' }) : b));
+  const undone = putBack(more, plan, ['a']);
+  assert.deepEqual(undone.map(b => b.id), ['a', 'b', 'c', 'ask', 'j', 'hand']);
+  assert.equal(undone[3].params.text, 'written since');
+  // A removed stop comes back in its place, with the hand-over that fed on it.
+  const cut = plan.filter(b => b.id !== 'j').map(b => (b.id === 'hand' ? send('hand', 'alpha') : b));
+  const moved = [cut[1], cut[0], ...cut.slice(2)];
+  const again = putBack(moved, plan, ['j']);
+  assert.deepEqual(again.map(b => b.id), ['b', 'a', 'ask', 'j', 'hand']);
+  assert.equal(again[4].params.handoffFrom, 'j');
+  assert.deepEqual(putBack(again, plan, ['j']), again, 'nothing is ever put back twice');
 });
 
 test('time reads as people say it and saves as the exact milliseconds', async () => {

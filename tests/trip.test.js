@@ -28,8 +28,10 @@ test('nobody is out before a message was delivered, and nobody is back before th
 
 test('a quiet lane is quiet: never finished, never failed', async () => {
   const trip = await load();
-  const [lane] = play(trip, OUT).lanes;
-  assert.deepEqual(trip.laneMood(lane, 2000), { mood: 'writing', seconds: 0 });
+  const out = play(trip, OUT), [lane] = out.lanes;
+  assert.deepEqual(trip.laneMood(lane, 2000), { mood: 'asked', seconds: 0 }, 'nothing was printed yet, so nobody writes');
+  const [spoke] = trip.reduceTrip(out, { type: 'output', sessionId: 's1', at: 1900 }).lanes;
+  assert.deepEqual(trip.laneMood(spoke, 2000), { mood: 'writing', seconds: 0 });
   assert.deepEqual(trip.laneMood(lane, 41000), { mood: 'quiet', seconds: 40 });
   assert.deepEqual(trip.laneMood(lane, 41000, false), { mood: 'unwatched', seconds: 0 }, 'after the run nobody is watching it');
   assert.equal(lane.state, 'out');
@@ -122,6 +124,28 @@ test('missing, failed and stopped are three different endings', async () => {
   assert.equal(later.phase, 'failed', 'a later stop failed for its own reason');
   assert.equal(trip.reduceTrip(late, { type: 'complete', status: 'stopped' }).phase, 'stopped');
   assert.equal(play(trip, [...OUT.slice(0, 1), { type: 'complete', status: 'failed' }]).phase, 'failed');
+});
+
+test('a repeat that opens the same block again starts from nothing', async () => {
+  const trip = await load();
+  const home = play(trip, [...OUT, { type: 'join', sessionId: 's1', reason: 'match', came: true, at: 2 }, { type: 'join', sessionId: 's2', reason: 'match', came: true, at: 3 },
+    block('hand', 'agentSend'), { type: 'sent', sessionIds: ['s1'], handoff: true, at: 4 }]);
+  assert.equal(home.writer, 'a');
+  const again = [block('a', 'agentStart'), { type: 'spawned', sessionId: 's3', at: 5 }, block('b', 'agentStart'), { type: 'spawned', sessionId: 's4', at: 5 }].reduce(trip.reduceTrip, home);
+  assert.deepEqual(again.lanes.map(l => [l.sessionId, l.state, l.parcel]), [['s3', 'aboard', false], ['s4', 'aboard', false]]);
+  assert.equal(again.writer, null);
+  assert.equal(trip.tally(again).ready, 0);
+});
+
+test('somebody one wait went on without is not blamed when a later wait fails', async () => {
+  const trip = await load();
+  const on = play(trip, [...OUT, { type: 'join', sessionId: 's1', reason: 'timeout', came: false, at: 2 }, { type: 'join', sessionId: 's2', reason: 'match', came: true, at: 3 }]);
+  assert.deepEqual(trip.missingLanes(on).map(l => l.key), ['a']);
+  const second = [block('ask2', 'agentSend'), { type: 'sent', sessionIds: ['s2'], at: 10 }, block('join2', 'agentJoin', { resultName: 'x' })].reduce(trip.reduceTrip, on);
+  assert.equal(trip.reduceTrip(second, { type: 'complete', status: 'failed' }).phase, 'failed');
+  // The same wait inside a repeat is another wait.
+  const round = trip.reduceTrip(on, block('join', 'agentJoin', { resultName: 'r' }));
+  assert.equal(trip.reduceTrip(round, { type: 'complete', status: 'failed' }).phase, 'failed');
 });
 
 test('pressing Stop does not turn working agents into missing ones', async () => {

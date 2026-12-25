@@ -38,13 +38,17 @@ function size(value) {
   return bytes < 1024 ? `${bytes} B` : `${(bytes / 1024).toFixed(bytes < 10 * 1024 ? 1 : 0)} KiB`;
 }
 
+/** Rows whose riders are remembered. More are read again when they are shown. */
+const KEEP = 200;
+
 export class RunsUI {
   /** @param o { log, operationId, faceOf(meta, size), tintOf(profileId) } */
   constructor({ api = window.api, log, operationId, faceOf, tintOf }) {
     this.api = api; this.log = log; this.operationId = operationId; this.faceOf = faceOf; this.tintOf = tintOf;
     this.items = []; this.next = null; this.total = 0;
     this.view = new RunJournalViewState();
-    this.known = new Map(); // run id → { revision, story }, metadata only
+    this.known = new Map(); // run id → { revision, story }, metadata only, newest last
+    this.swept = 0;         // counts deletions, so a late reply cannot bring one back
   }
 
   get isOpen() { return !$('runs-modal').classList.contains('hidden'); }
@@ -142,14 +146,19 @@ export class RunsUI {
     return miniBus(story.riders.length ? story.riders.map(r => ({ kind: r.agent, tint: this.tintOf(r.profileId), on: true })) : Array.from({ length: story.opened }, () => ({ on: false })), BUS);
   }
   async fillRow(row) {
-    const id = row.dataset.runId, item = this.items.find(run => run.id === id);
+    const id = row.dataset.runId, item = this.items.find(run => run.id === id), { swept } = this;
     if (!item) return;
     if (this.known.get(id)?.revision !== item.revision) {
-      try { const response = await this.api.getRunJournal({ runId: id }); this.learn(response?.run || response); } catch (_error) { return; }
+      try { const response = await this.api.getRunJournal({ runId: id }); if (swept !== this.swept) return; this.learn(response?.run || response); } catch (_error) { return; }
     }
     if (row.isConnected) row.querySelector('.run-bus').innerHTML = this.bus(id);
   }
-  learn(run) { const story = storyOf(run); this.known.set(run.id, { revision: run.revision, story }); return story; }
+  learn(run) {
+    const story = storyOf(run);
+    this.known.delete(run.id); this.known.set(run.id, { revision: run.revision, story });
+    if (this.known.size > KEEP) this.known.delete(this.known.keys().next().value);
+    return story;
+  }
 
   // ── One trip ───────────────────────────────────────────────
   /** Open the sheet at one run, with one answer unfolded. */
@@ -293,7 +302,7 @@ export class RunsUI {
     this.view.invalidateAll();
     try {
       await this.api.deleteRunJournal({ runId, opId: this.operationId('journal-delete') });
-      this.view.clearSelectionIf(runId); this.known.delete(runId);
+      this.view.clearSelectionIf(runId); this.known.delete(runId); this.swept += 1;
       this.items = this.items.filter(run => run.id !== runId);
       this.show('list'); await this.refresh();
     } catch (error) {
@@ -314,7 +323,7 @@ export class RunsUI {
       if (!preview?.candidateCount) { say(w.nothingMatches); return; }
       if (!confirm(w.pruneAsk(preview.candidateCount))) { say(w.pruneNo); return; }
       const result = await this.api.pruneRunJournal({ ...policy, preview: false, cutoff: preview.cutoff, previewToken: preview.previewToken, opId: this.operationId('journal-prune') });
-      this.view.invalidateAll(); this.view.clearSelection();
+      this.view.invalidateAll(); this.view.clearSelection(); this.known.clear(); this.swept += 1;
       say(w.pruned(result.deletedCount));
       this.log(`🧹 Pruned ${result.deletedCount} terminal Run Journal ${result.deletedCount === 1 ? 'run' : 'runs'}.`, 'system');
       await this.refresh();
