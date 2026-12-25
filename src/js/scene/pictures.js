@@ -16,7 +16,8 @@ const TRIPS = {
   'tpl-nightly-hibernate': () => frame(A.pa('M 214 16 A 30 30 0 1 0 246 58 A 25 25 0 0 1 214 16 Z', '#ffe9b0') + [[40, 28], [92, 18], [136, 40], [180, 22], [262, 90]].map(([x, y]) => A.el(x, y, 2.4, 2.4, '#ffe9b0')).join('')
     + ground([[-20, 92], [120, 74], [310, 98]], '#286159') + A.pa('M 62 112 C 58 40 176 40 172 112 Q 117 122 62 112 Z', '#8d6cc9', 'ink') + A.ln('M 74 86 L 92 80 M 92 60 L 104 70 M 160 86 L 142 80 M 142 60 L 130 70', '#d9c9ff', 3.4)
     + A.pa('M 90 114 C 88 88 146 88 144 114 Z', '#2b1f45') + A.el(117, 108, 19, 14, '#6fb79a', 'ink') + A.ln('M 106 107 Q 110 111 114 107 M 120 107 Q 124 111 128 107', INK, 2.4)
-    + '<text x="172" y="74" font-size="20" fill="#ffe9b0">z</text><text x="184" y="60" font-size="27" fill="#ffe9b0">z</text>', '#4b2f6d'),
+    // Drawn, not written: a letter in a picture would be read out.
+    + A.ln('M 173 62 H 182 L 173 74 H 182 M 187 41 H 199 L 187 57 H 199', '#ffe9b0', 3), '#4b2f6d'),
   'tpl-loop-pings': () => { const ring = 'M 145 24 C 232 24 252 100 145 100 C 38 100 58 24 145 24'; return frame(A.ln(ring, '#fff8e6', 17) + A.ln(ring, P.busDeep, 2.6, 'stroke-dasharray="10 11"') + at('shell', P.apricot, 66, 82, .5) + at('shell', P.apricot, 145, 119, .62) + at('shell', P.apricot, 224, 82, .5), '#8fd3c2'); },
   'tpl-usage-window-prewarm-accounts': () => frame(ground([[-20, 88], [150, 74], [310, 92]], '#c46a86') + `<circle cx="206" cy="58" r="37" fill="${P.cream}" stroke="${INK}" stroke-width="5"/><path d="M 206 58 L 206 28 A 30 30 0 0 1 232 73 Z" fill="${P.bus}"/>${A.ln('M 206 58 L 232 73 M 206 58 V 36', INK, 5)}`
     + at('codex', P.apricot, 66, 114, .66) + at('codex', '#6fd0c0', 128, 114, .66), '#ffc3a0'),

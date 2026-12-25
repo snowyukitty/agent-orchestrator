@@ -124,18 +124,27 @@ export class Stage {
     g.querySelector('.big').textContent = s.hello.big; g.querySelector('.how').textContent = s.hello.small;
   }
 
+  /** Point at the seats nobody sits in yet, and at who could. */
+  point() {
+    for (const node of [...this.bus.seats.filter(seat => !seat.p.kind && !seat.p.name && !seat.p.more).map(seat => seat.el), ...this.$.front.querySelectorAll('.actor')]) {
+      node.classList.remove('here'); void node.getBoundingClientRect(); node.classList.add('here');
+      setTimeout(() => node.classList.remove('here'), 1700);
+    }
+  }
+
   // ── A notice board for the stops where nobody is out ──
   board() {
     const { s } = this, g = this.$.board, show = !s.plan && s.stop && !this.drawn.some(seat => seat.state !== 'aboard') && !s.writer;
     const key = show ? JSON.stringify(s.stop) : '';
     if (key === this.boardKey) return; this.boardKey = key; g.replaceChildren();
     if (!key) return;
-    g.innerHTML = `<g class="bd">${A.ln('M 60 0 V -60 M 330 0 V -60', A.INK, 7)}<rect x="0" y="-196" width="390" height="140" rx="16" fill="${P.cream}" stroke="${A.INK}" stroke-width="5"/>`
+    const low = s.stop.line ? 0 : 50; // no strip, no hole where it would be
+    g.innerHTML = `<g class="bd">${A.ln('M 60 0 V -60 M 330 0 V -60', A.INK, 7)}<rect x="0" y="${-196 + low}" width="390" height="${140 - low}" rx="16" fill="${P.cream}" stroke="${A.INK}" stroke-width="5"/><g transform="translate(0 ${low})">`
       + `<circle cx="46" cy="-150" r="27" fill="${P.bus}"/><g transform="translate(29 -167)" style="color:${P.cream}">${A.sign(s.stop.type, 34)}</g>`
-      + '<text class="b1" x="86" y="-157"></text><text class="b2" x="86" y="-134"></text><g class="b4"><rect x="16" y="-114" width="358" height="42" rx="8" fill="#0b2725"/></g><text class="b3" x="30" y="-87"></text></g>';
+      + '<text class="b1" x="86" y="-157"></text><text class="b2" x="86" y="-134"></text><g class="b4"><rect x="16" y="-114" width="358" height="42" rx="8" fill="#0b2725"/></g><text class="b3" x="30" y="-87"></text></g></g>';
     g.querySelector('.b1').textContent = A.fit(s.stop.title, 292, A.FONT.name(27));
     g.querySelector('.b2').textContent = s.stop.step;
-    g.querySelector('.b4').style.display = s.stop.line ? '' : 'none';
+    if (!s.stop.line) g.querySelector('.b4').remove();
     g.querySelector('.b3').textContent = A.fit(s.stop.line, 330, '500 15px "Cascadia Mono",Consolas,monospace');
   }
 

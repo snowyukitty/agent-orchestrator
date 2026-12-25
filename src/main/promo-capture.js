@@ -51,10 +51,6 @@ const FRAME_STEPS = Object.freeze([
       const next = join?.nextElementSibling?.matches('.block-connector')
         ? join.nextElementSibling.nextElementSibling
         : join?.nextElementSibling;
-      document.getElementById('workflow-status').textContent = 'Running';
-      document.getElementById('workflow-status').className = 'workflow-status running';
-      document.getElementById('status-text').textContent = 'Waiting at Join Agents · 2/3 ready';
-      document.getElementById('status-indicator').className = 'status-indicator running';
       document.getElementById('output-log').innerHTML = [
         '<div class="log-line system">❯ Product capture fixture — no agent or account was launched.</div>',
         '<div class="log-line">↗ Prompt sent to every workflow agent concurrently.</div>',
@@ -103,7 +99,6 @@ const FRAME_STEPS = Object.freeze([
         badge.classList.add('done');
       }
       next?.classList.add('executing');
-      document.getElementById('status-text').textContent = 'Result bundle attached · synthesis running';
       document.getElementById('output-log').innerHTML = [
         '<div class="log-line system">❯ Product capture fixture — no agent or account was launched.</div>',
         '<div class="log-line">✓ Three explicit results captured inside bounded frames.</div>',

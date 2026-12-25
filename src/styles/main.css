@@ -18,6 +18,8 @@ code { font: 500 .93em/1.4 var(--mono); }
 #stage { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; touch-action: none; user-select: none; }
 .actor { cursor: grab; } .actor.drag { cursor: grabbing; }
 .seat, .spot, .b-driver { cursor: pointer; }
+.seat.here .frame { stroke: var(--on-hot); animation: here .55s 3; } .actor.here .bod { animation: hop .55s 2; }
+@keyframes here { 50% { stroke: #fff; stroke-width: 11px; } } @keyframes hop { 40% { translate: 0 -13px; } }
 .actor .q1 { font-size: 20px; fill: #fff8e6; } .actor .q2 { font: 500 14px var(--sans); fill: #fff8e6; }
 .actor .q0 { font-size: 27px; fill: #143d3a; }
 .spot text { fill: var(--text); paint-order: stroke; stroke: var(--mid); stroke-width: 5px; stroke-linejoin: round; }
@@ -85,8 +87,8 @@ nav small { font-weight: 500; font-size: 15px; margin-left: 6px; } nav small:emp
 .rep-open::after { left: 22px; border-left: 4px dashed var(--mark); border-radius: 14px 0 0; }
 .rep-close::after { right: auto; width: 26px; border-right: 4px dashed var(--mark); border-radius: 0 14px 0 0; }
 .go { position: absolute; right: 26px; top: 8px; width: 106px; height: 106px; border-radius: 50%; border: 0; background: var(--text); color: var(--bg); font: 800 34px/1 var(--cond); box-shadow: 0 0 0 7px var(--bg); z-index: 3; }
-.go:hover:not(:disabled) { transform: scale(1.05); } .go:active:not(:disabled) { transform: scale(.96); }
-.go:disabled { background: color-mix(in srgb, var(--text) 45%, var(--bg)); }
+.go:hover:not(.wait) { transform: scale(1.05); } .go:active:not(.wait) { transform: scale(.96); }
+.go.wait { background: var(--field); color: var(--text); border: 4px dashed var(--text); }
 .go.long { font-size: 24px; }
 .link { border: 0; background: none; text-decoration: underline; text-underline-offset: 4px; font: 600 16px var(--sans); padding: 5px; border-radius: 8px; }
 .back-to-plan { position: absolute; right: 14px; top: 122px; width: 130px; z-index: 3; line-height: 1.2; }

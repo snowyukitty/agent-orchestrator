@@ -21,6 +21,10 @@ the product story; this file keeps the history.
   result; saved workflows and the engine's timing are unchanged.
 - **Read it** opens the answer itself, laid out as text and labelled as
   untrusted, with the recorded original underneath.
+- Go says what is missing: the bus reads “Two seats to fill”, and pressing Go
+  points at the empty seats. While agents are opened, the board names the one.
+- Screen readers hear the stop and the sign, in the window's language, instead
+  of the engine's status strings; the hibernate clock is announced once.
 - **The little bus.** Hide the window during a run and a small bus parks at the
   bottom right of the screen with the count. It lets clicks through everywhere
   but on itself, never takes focus, and is told only counts, agent kinds and

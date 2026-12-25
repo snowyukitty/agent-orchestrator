@@ -112,19 +112,39 @@ export class WindowView {
       hello: empty && this.planning ? (everyone || !this.accountsKnown ? { big: everyone ? w.whos : '', small: everyone ? w.whosHow : w.looking } : { big: w.nobody, small: w.nobodyHow }) : null,
       writer: this.writerShown()?.key || null,
       sign: this.signNow(crew, counts),
-      stop: this.planning || index < 0 || trip.phase === 'done' ? null : { index, type: trip.kind || stops[index].blocks[0].type, title: this.stopTitle(stops[index]), step: w.step(index + 1, stops.length), line: now ? this.lastLine.get(this.app.engine.currentProcessId) || '' : '' },
+      stop: this.planning || index < 0 || trip.phase === 'done' ? null : { index, type: trip.kind || stops[index].blocks[0].type, title: this.nowTitle(stops[index]), step: w.step(index + 1, stops.length), line: now ? this.boardLine() : '' },
       sky: this.planning ? 0 : trip.phase === 'done' && !open && !late ? 1 : total ? ready / total : .3,
       moodOf: (id, at) => this.mood(id, at),
     });
+    const doing = this.planning || index < 0 || !now ? '' : this.nowTitle(stops[index]);
+    this.tell([doing, this.stage.s.sign.text].filter(Boolean).join('. '));
     this.report();
+  }
+  /** What a screen reader hears: the stop and the sign, when they change. */
+  tell(text) { const el = $('status-text'); if (el.textContent !== text) el.textContent = text; }
+  /** Agents are opened one by one, and some take their time. Name the one. */
+  nowTitle(stop) {
+    const lane = this.trip.kind === 'agentStart' && this.trip.lanes.find(item => item.key === this.trip.blockId);
+    return lane && isLive(this.trip) ? words().stop.opening(this.who(lane.profileId).name || lane.profileId) : this.stopTitle(stop);
+  }
+  /** The last thing printed by whatever this step is about, and nothing older. */
+  boardLine() {
+    const { trip } = this;
+    if (trip.kind === 'agentSend') return '';
+    const id = trip.kind === 'agentStart' ? trip.lanes.find(lane => lane.key === trip.blockId)?.sessionId : this.app.engine.currentProcessId;
+    return this.lastLine.get(id) || '';
   }
   signNow(crew, counts) {
     const w = words(), { trip } = this;
+    const open = crew.filter(b => !b.params.profileId).length;
+    if (this.planning && open) return { text: w.signs.fill(open) };
     if (this.planning) return { text: crew.some(b => b.params.profileId) ? w.signs.aboard(crew.filter(b => b.params.profileId).length) : this.app.workflow.blocks.length && !this.asksTeam() ? w.signs.ready : w.signs.empty };
-    const { ready, late, total, quiet, open } = counts, writer = this.writerShown();
+    const { ready, late, total, quiet } = counts, writer = this.writerShown();
     if (writer?.state === 'out' && isLive(trip)) return { text: w.signs.next(this.who(writer.profileId).name) };
-    return { text: signText(language(), { phase: trip.phase, ...counts }), hot: ['missing', 'failed'].includes(trip.phase) || (trip.phase === 'done' && !open && !quiet) || (trip.phase === 'waiting' && (late > 0 || ready >= total)) };
+    return { text: signText(language(), { phase: trip.phase, ...counts }), hot: ['missing', 'failed'].includes(trip.phase) || (trip.phase === 'done' && !counts.open) || (trip.phase === 'waiting' && (late > 0 || ready >= total)) };
   }
+  /** How many seats still need somebody before anything could run. */
+  seatsOpen() { const crew = crewOf(this.app.workflow.blocks); return crew.filter(b => !b.params.profileId).length || (this.asksTeam() && !crew.length ? 1 : 0); }
   asksTeam() { return this.app.workflow.blocks.some(b => b.type === 'agentSend' && b.params.profileId === WORKFLOW_AGENT_TARGET); }
   isWriter(lane) { return !!lane && this.trip.writer === lane.key; }
   /** The one with the answers gets the hill alone, once nobody else is out. */
@@ -169,7 +189,8 @@ export class WindowView {
     clearTimeout(this.stirTimer); this.stirTimer = setTimeout(settle, WRITING_MS + 60);
   }
   output(sessionId, data) {
-    const lines = String(data).replace(ANSI, '').split(/[\r\n]+/).map(line => line.replace(/[\x00-\x1f\x7f]/g, '').trim()).filter(Boolean);
+    // A bare prompt or a drawn rule is not something anybody said.
+    const lines = String(data).replace(ANSI, '').split(/[\r\n]+/).map(line => line.replace(/[\x00-\x1f\x7f]/g, '').trim()).filter(line => /[\p{L}\p{N}]/u.test(line));
     if (lines.length) this.lastLine.set(sessionId, lines[lines.length - 1].slice(0, 200));
     this.event({ type: 'output', sessionId });
   }
@@ -309,8 +330,9 @@ export class WindowView {
       if (active) { const el = route.querySelector(`[data-road-text="${CSS.escape(active)}"]`); el?.focus({ preventScroll: true }); el?.setSelectionRange(...spot); }
       if (going && here !== this.shownStop) { this.shownStop = here; const el = route.querySelector('.now'); if (el) route.scrollTo({ left: Math.max(0, el.offsetLeft - route.clientWidth / 2 + el.offsetWidth / 2), behavior: this.stage.calm ? 'auto' : 'smooth' }); }
     }
-    const crew = crewOf(blocks), go = $('btn-run'); go.textContent = live ? w.again : w.go; go.classList.toggle('long', wide(go.textContent) > 4);
-    go.disabled = !live && ((this.asksTeam() && !crew.length) || crew.some(b => !b.params.profileId));
+    const go = $('btn-run'); go.textContent = live ? w.again : w.go; go.classList.toggle('long', wide(go.textContent) > 4);
+    // It stays pressable: pressing it shows what is missing.
+    const short = !live && this.seatsOpen(); if (this.fillNote && !short) { this.fillNote = false; this.toast(); } go.classList.toggle('wait', !!short); go.setAttribute('aria-label', short ? `${go.textContent}. ${this.signNow(crewOf(blocks), tally(this.trip)).text}` : go.textContent);
     $('btn-stop').classList.toggle('long', wide(w.halt) > 4);
     $('btn-plan').classList.toggle('hidden', !over);
     // “Again” would start the open workflow, not the one on show.
@@ -342,6 +364,8 @@ export class WindowView {
     $('btn-single').addEventListener('click', () => this.openPalette(0));
     // A team with no question would still cost everyone a turn. Ask for it first.
     $('btn-run').addEventListener('click', (e) => {
+      const open = this.planning && this.seatsOpen();
+      if (open) { e.stopImmediatePropagation(); this.toast(words().toast.fill(open), null, null, 7000); this.fillNote = true; this.stage.point(); return; }
       const silent = this.planning && groupStops(this.blocks).find(stop => stop.kind === 'ask' && stop.send && !String(stop.send.params.text || '').trim());
       if (!silent) return;
       e.stopImmediatePropagation(); this.toast(starts(silent) === 1 ? words().stop.oneHint : words().stop.askHint, null, null, 5000);

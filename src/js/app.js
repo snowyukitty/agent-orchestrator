@@ -140,7 +140,6 @@ class App {
 
     if (!silent) {
       this._termLog(`🧩 Loaded template: ${tpl.name}`, 'system');
-      this._flashStatus('Template loaded');
     }
   }
 
@@ -726,7 +725,7 @@ class App {
       next = this._normalizeWorkflow(raw);
     } catch (error) {
       this._termLog(`❌ Could not open "${raw.name || file}": ${error.message}`, 'stderr');
-      this._flashStatus('Workflow needs a newer or compatible app version', 6000);
+      this._flashStatus(words().toast.cannotOpen(raw.name || file, error.message), 9000);
       return false;
     }
     this.workflow = next;
@@ -744,7 +743,7 @@ class App {
   }
 
   async _deleteSavedWorkflow(file, name) {
-    if (!confirm(`Delete workflow "${name}"? This removes it from disk and cannot be undone.`)) return;
+    if (!confirm(words().confirm.deleteWorkflow(name))) return;
     // Resolve via the file's saved id (robust to id sanitization) before the
     // list is refreshed underneath us.
     const deleted = (this._savedWorkflowsRaw || []).find(w => w.file === file);
@@ -1137,22 +1136,9 @@ class App {
     engine.onComplete = (success, outcome = {}) => {
       const completedRunId = outcome.runId || engine.runId;
       const completedVisualId = this._visualizedRunId;
-      const stopped = outcome.status === 'stopped';
       // Restore toolbar
       document.getElementById('btn-run').classList.remove('hidden');
       document.getElementById('btn-stop').classList.add('hidden');
-
-      // Status badge
-      const badge = document.getElementById('workflow-status');
-      badge.textContent = success ? 'Done' : (stopped ? 'Stopped' : 'Error');
-      badge.className = `workflow-status ${success ? '' : 'error'}`;
-
-      // Status indicator
-      const dot = document.getElementById('status-indicator');
-      dot.className = `status-indicator ${success ? '' : 'error'}`;
-      document.getElementById('status-text').textContent = success
-        ? 'Completed'
-        : (stopped ? 'Stopped' : 'Failed');
 
       view.event({ type: 'complete', status: outcome.status || (success ? 'completed' : 'failed') });
 
@@ -1172,16 +1158,11 @@ class App {
           this._clearRunBadges();
         }
         if (this._visualizedRunId === completedVisualId) this._visualizedRunId = null;
-        badge.textContent = 'Idle';
-        badge.className = 'workflow-status';
-        dot.className = 'status-indicator';
-        document.getElementById('status-text').textContent = 'Ready';
       }, 4000);
     };
 
-    engine.onStatusChange = (status) => {
-      document.getElementById('status-text').textContent = status;
-    };
+    // The engine's own status strings are for the log. What the window says
+    // out loud comes from the trip, in the person's language.
 
     engine.onLoopIteration = (loopIndex, iter, total, done, blockId) => {
       if (!this._visualizedRunId || this.workflow?.id !== this._visualizedRunId) return;
@@ -1197,9 +1178,6 @@ class App {
       }
       badge.textContent = `${iter}/${total}`;
       badge.classList.toggle('done', !!done);
-      if (!done) {
-        document.getElementById('status-text').textContent = `🔄 Loop ${iter}/${total}`;
-      }
     };
 
     engine.onAgentJoinProgress = ({ blockId, index, ready, total, session, reason, came }) => {
@@ -1450,7 +1428,7 @@ class App {
         if (block.type === 'schedule') {
           this._onWorkflowChanged();
           this._markScheduleBlockTargetHandled(block);
-          this._flashStatus('Schedule set to now');
+          this._flashStatus(words().toast.setToNow);
         }
         this.view?.road();
       });
@@ -1505,15 +1483,15 @@ class App {
   } = {}) {
     const sourceWorkflow = workflow || this.workflow;
     if (!sourceWorkflow || sourceWorkflow.blocks.length === 0) {
-      this._flashStatus('No blocks to run');
+      this._flashStatus(words().toast.nothingToRun);
       return;
     }
     if (this._runStartPending) {
-      this._flashStatus('A run is already starting');
+      this._flashStatus(words().starting);
       return;
     }
     if (this.engine.isRunning) {
-      this._flashStatus('A run is already active — use Stop first');
+      this._flashStatus(words().toast.alreadyOut, 5000);
       return;
     }
 
@@ -1555,14 +1533,6 @@ class App {
       document.getElementById('btn-run').classList.add('hidden');
       document.getElementById('btn-stop').classList.remove('hidden');
 
-      // Status badge
-      const badge = document.getElementById('workflow-status');
-      badge.textContent = 'Running';
-      badge.className = 'workflow-status running';
-
-      const dot = document.getElementById('status-indicator');
-      dot.className = 'status-indicator running';
-
       // execute() sets its running flag synchronously before its first await.
       // Keep the app-level gate until ownership of the journal has transferred
       // to the engine, so concurrent clicks/ticks cannot create a second run.
@@ -1595,13 +1565,8 @@ class App {
       );
       document.getElementById('btn-run').classList.remove('hidden');
       document.getElementById('btn-stop').classList.add('hidden');
-      const badge = document.getElementById('workflow-status');
-      badge.textContent = 'Error';
-      badge.className = 'workflow-status error';
-      const dot = document.getElementById('status-indicator');
-      dot.className = 'status-indicator error';
-      document.getElementById('status-text').textContent = 'Failed';
-      this._flashStatus(`${engineStarted ? 'Run failed' : 'Run did not start'}: ${err.message}`, 8000);
+      const { toast } = words();
+      this._flashStatus(engineStarted ? toast.broke(err.message) : toast.notStarted(err.message), 8000);
     } finally {
       this._runStartPending = false;
     }
@@ -1670,9 +1635,10 @@ class App {
       this._diskJobs = this._diskJobs.filter(wf => wf.id !== persisted.id);
       if (this._scheduleOf(persisted)) this._diskJobs.push(persisted);
       this._rebuildJobs();
-      this._flashStatus('Saved');
+      this._flashStatus(words().toast.saved(this.workflow.name));
     } catch (err) {
       this._termLog(`❌ Save failed: ${err.message}`, 'stderr');
+      this._flashStatus(words().toast.notSaved(err.message), 9000);
     }
   }
 
@@ -1807,7 +1773,7 @@ class App {
       const selector = target?.value || TARGET_ACTIVE;
       const ids = this.sessions.resolveTargets(selector);
       if (ids.length === 0) {
-        this._flashStatus('No live session to send to');
+        this._flashStatus(words().toast.nobodyListens, 5000);
         return;
       }
 
@@ -2275,12 +2241,16 @@ class App {
     const remaining = this._sleepTarget != null ? this._sleepTarget - Date.now() : -1;
     if (this._sleepTarget == null || remaining <= 0) {
       banner.classList.add('hidden');
+      document.getElementById('sleep-countdown').textContent = '';
       return;
     }
 
+    const cd = document.getElementById('sleep-countdown'), left = this._formatCountdown(remaining);
+    cd.textContent = left;
+    if (!banner.classList.contains('hidden')) return;
     banner.classList.remove('hidden');
-    const cd = document.getElementById('sleep-countdown');
-    if (cd) cd.textContent = this._formatCountdown(remaining);
+    // Said once. A clock read out every second is noise.
+    this.view.tell(`${words().hibernate.text} ${left}`);
   }
 
   _esc(str) {
@@ -2362,9 +2332,6 @@ class App {
 
   _flashStatus(text, duration = 2000) {
     this.view?.toast(text, null, null, duration + 1500);
-    const el = document.getElementById('status-text');
-    el.textContent = text;
-    setTimeout(() => { el.textContent = 'Ready'; }, duration);
   }
 }
 

@@ -21,7 +21,6 @@
              spellcheck="false" data-w-label="nameLabel">
       <button class="chevron" id="btn-load" type="button" data-w-label="openLibrary" aria-haspopup="dialog"></button>
       <button class="save" id="btn-save" type="button"><span class="dirty-dot hidden" id="dirty-dot"></span><span data-w="save">Save</span></button>
-      <span class="workflow-status sr" id="workflow-status">Idle</span>
     </div>
     <nav id="nav">
       <button type="button" id="btn-agents" data-sheet="agents-modal"><span data-w="nav.agents">Agents</span> <span class="sr" id="agents-badge">0</span></button>
@@ -32,14 +31,13 @@
     </nav>
   </header>
 
-  <div class="sleep-banner hidden" id="sleep-banner" role="status">
+  <div class="sleep-banner hidden" id="sleep-banner" role="group" data-w-label="hibernate.name">
     <span class="sleep-banner-text" data-w="hibernate.text">This computer will hibernate in</span>
-    <span class="sleep-banner-countdown" id="sleep-countdown">--:--:--</span>
+    <span class="sleep-banner-countdown" id="sleep-countdown" role="timer" aria-live="off"></span>
     <button class="btn" id="btn-cancel-sleep" type="button" data-w="hibernate.cancel">Cancel hibernate</button>
   </div>
   <div class="toast hidden" id="toast" role="status"></div>
-  <span class="status-indicator sr" id="status-indicator"></span>
-  <span class="status-text sr" id="status-text" role="status">Ready</span>
+  <span class="status-text sr" id="status-text" role="status"></span>
 
   <!-- ═══ The road: a view over the block list ═══ -->
   <section class="band" id="band" aria-label="Road">
