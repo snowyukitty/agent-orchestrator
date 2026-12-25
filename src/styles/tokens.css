@@ -1,0 +1,33 @@
+/* Colours, type and the few rules every drawing needs. Shared by the main
+   window and the little bus. Barlow is under the SIL Open Font License 1.1;
+   see src/fonts/OFL-Barlow.txt. */
+@font-face { font-family: Barlow; font-weight: 500; src: url(../fonts/barlow-500.woff2) format("woff2"); }
+@font-face { font-family: Barlow; font-weight: 600; src: url(../fonts/barlow-600.woff2) format("woff2"); }
+@font-face { font-family: Barlow; font-weight: 700; src: url(../fonts/barlow-700.woff2) format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 700; src: url(../fonts/barlow-condensed-700.woff2) format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 800; src: url(../fonts/barlow-condensed-800.woff2) format("woff2"); }
+
+:root {
+  color-scheme: light;
+  --text: #143d3a; --bg: #a9dc86; --field: #fffaec; --soft: #c6ea9f; --rail: #fffaec; --warn: #8a2a10;
+  --hot: #ee5429; --on-hot: #fff8e6; --mark: #c93a1c;
+  --far: #b9a5ee; --mid: #8fd07a; --road: #5a3a78; --pave: #e9def9; --dash: #ffe0b0;
+  --glass: #ffdf94; --glass-off: #4b3563; --seat: #8c74c4; --skirt: #fff8e6; --tree: #3f9d6c; --tree2: #5cb05a; --cloud: #fffaee;
+  --term: #113633; --tty: #0b2725; --on-term: #f6ead0;
+  --cjk: "Microsoft JhengHei UI", "Yu Gothic UI";
+  --sans: Barlow, var(--cjk), sans-serif;
+  --cond: "Barlow Condensed", var(--cjk), sans-serif;
+  --mono: "Cascadia Mono", "Cascadia Code", Consolas, monospace;
+}
+:root:lang(ja) { --cjk: "Yu Gothic UI", "Meiryo UI"; }
+:root[data-theme="night"] {
+  color-scheme: dark;
+  --text: #fff1d8; --bg: #1c4a4d; --field: #2d6664; --soft: #285c5b; --rail: #7fb8a4; --warn: #ffc9a3; --mark: #ffab7a;
+  --far: #6c4b9a; --mid: #286159; --road: #2a1d4b; --pave: #4a3c74; --dash: #c99a6a;
+  --glass: #ffdc8c; --glass-off: #281b3d; --seat: #5b4590; --skirt: #f2e2c1; --tree: #2f8068; --tree2: #3b8a5f; --cloud: #8a5d92;
+}
+
+svg text { font-family: var(--cond); font-weight: 700; }
+.roll { font-size: 31px; letter-spacing: .01em; }
+.nm { font-size: 19px; fill: #143d3a; }
+.sb { font: 600 14px var(--sans); fill: #143d3a; }

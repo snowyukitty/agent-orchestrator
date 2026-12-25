@@ -13,6 +13,7 @@ const {
   powerMonitor,
   powerSaveBlocker,
   safeStorage,
+  screen,
 } = require('electron');
 const path = require('path');
 const { spawn, execFile } = require('child_process');
@@ -75,6 +76,8 @@ const isVisualTest = process.argv.includes('--visual-test');
 const isTaskHostFixture = process.argv.includes('--task-host-fixture');
 // One owner-authorized live Codex turn on throwaway user data; see docs/task-host.md.
 const isTaskHostQualify = process.argv.includes('--task-host-qualify');
+// Opens the little bus alone and asks Windows what is on screen; no session.
+const isLittleBusFixture = process.argv.includes('--little-bus-fixture');
 const promoCapture = parsePromoCaptureOptions(process.argv, __dirname);
 if (promoCapture) {
   // Capture receipts are portable only when the output pixel ratio is fixed
@@ -90,7 +93,8 @@ const userDataState = prepareUserData({
   tempRoot: app.getPath('temp'),
   // Visual QA uses the normal renderer while remaining unable to read or
   // mutate production settings, workflows, local profiles, or Run Journal files.
-  testMode: isSmokeTest || isSelfTest || isVisualTest || isTaskHostFixture || isTaskHostQualify || Boolean(promoCapture),
+  testMode: isSmokeTest || isSelfTest || isVisualTest || isTaskHostFixture || isTaskHostQualify
+    || isLittleBusFixture || Boolean(promoCapture),
 });
 app.setPath('userData', userDataState.path);
 const sessionDataPath = path.join(userDataState.path, 'session');
@@ -99,6 +103,8 @@ app.setPath('sessionData', sessionDataPath);
 
 const RENDERER_ENTRY_FILE = path.join(__dirname, 'src', 'index.html');
 const TASK_WINDOW_ENTRY_FILE = path.join(__dirname, 'src', 'task-window.html');
+const LITTLE_BUS_ENTRY_FILE = path.join(__dirname, 'src', 'little-bus.html');
+const LITTLE_BUS_PRELOAD = path.join(__dirname, 'preload-bus.js');
 
 // ── Timestamped Logging ──────────────────────────────────────
 // Prefix every main-process console line with a local HH:MM:SS.mmm
@@ -730,6 +736,10 @@ if (!gotSingleInstanceLock) {
       console.warn(`[Session prompts] direct-agent lifecycle unavailable (${error.code || 'error'})`);
       codexLifecycleBroker = null;
     }
+    if (isLittleBusFixture) {
+      await runLittleBusFixtureMode();
+      return;
+    }
     if (isTaskHostFixture) {
       await runTaskHostFixtureMode();
       return;
@@ -1053,6 +1063,25 @@ async function runTaskHostFixtureMode() {
   taskIngress = null;
   presentation?.closeAll();
   await taskHost?.shutdown();
+  app.isQuitting = true;
+  cleanupForQuit();
+  app.exit(passed ? 0 : 1);
+}
+
+async function runLittleBusFixtureMode() {
+  const { runLittleBusFixture } = require('./src/main/little-bus-fixture');
+  const capture = process.argv.find(value => value.startsWith('--capture='))?.slice('--capture='.length) || null;
+  let passed = false;
+  try {
+    const report = await runLittleBusFixture({
+      app, BrowserWindow, ipcMain, screen,
+      entryFile: LITTLE_BUS_ENTRY_FILE, preload: LITTLE_BUS_PRELOAD, capture,
+    });
+    passed = report.passed;
+    console.log(`[LittleBus] ${report.results.filter(result => result.ok).length}/${report.results.length} checks passed`);
+  } catch (error) {
+    console.error(`[LittleBus] aborted: ${error.message}`);
+  }
   app.isQuitting = true;
   cleanupForQuit();
   app.exit(passed ? 0 : 1);

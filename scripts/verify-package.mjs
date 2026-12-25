@@ -29,9 +29,18 @@ const required = [
   '/main.js',
   '/preload.js',
   '/preload-task.js',
+  '/preload-bus.js',
   '/package.json',
   '/src/index.html',
   '/src/task-window.html',
+  '/src/little-bus.html',
+  '/src/js/little-bus.js',
+  '/src/js/cast.mjs',
+  '/src/js/words.mjs',
+  '/src/js/scene/art.js',
+  '/src/js/scene/bus.js',
+  '/src/main/little-bus.js',
+  '/src/fonts/OFL-Barlow.txt',
   '/src/js/task-window.js',
   '/src/styles/task-window.css',
   '/src/main/task-host/adapters.js',
@@ -76,6 +85,8 @@ const authoredText = entries.filter(entry =>
   entry === '/main.js' ||
   entry === '/preload.js' ||
   entry === '/preload-task.js' ||
+  entry === '/preload-bus.js' ||
+  entry === '/src/little-bus.html' ||
   entry === '/package.json' ||
   entry === '/src/index.html' ||
   entry === '/src/task-window.html' ||

@@ -1,0 +1,5 @@
+/* The window is only as big as the bus. Nothing here may paint a background. */
+html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; }
+#stage { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; cursor: pointer; user-select: none; }
+/* A seat whose passenger is late is drawn dark with a broken outline. */
+.seat.late .frame { stroke-dasharray: 8 7; }
