@@ -21,9 +21,10 @@ export class Stage {
   /**
    * @param on { board, alight, trouble, openSeat, openDriver, everyone, dragging }
    * @param room where it hangs. The app's window needs none: it fills it. The
-   *   public page gives { inside: true, grow, zoom() }: the size of the svg
+   *   public page gives { inside: true, grow, zoom(), clear() }: the size of the svg
    *   itself, how much bigger one passenger at the stop may stand, and a
-   *   magnifier for wide screens. Under 640 px it stacks: desks above the bus.
+   *   magnifier for wide screens, and how far down the headline and a
+   *   balloon below it reach, which nobody may touch. Under 640 px it stacks: desks above the bus.
    */
   constructor(svg, on, room = {}) {
     this.svg = svg; this.on = on; this.room = room; this.lift = 0;
@@ -104,14 +105,18 @@ export class Stage {
     L.W = this.room.inside ? this.svg.clientWidth / zoom : innerWidth; L.H = this.room.inside ? this.svg.clientHeight / zoom : innerHeight; this.svg.setAttribute('viewBox', `0 0 ${L.W} ${L.H}`);
     L.vw.to = L.W - sheet; L.road.to = L.H - s.band - GROUND; this.narrow = L.vw.to < 640; this.tall = this.narrow && !!this.room.inside;
     const len = A.busLength(columnsFor(bus.count)), share = this.tall ? .92 : this.narrow ? 0.62 : s.plan ? 0.5 : 0.52;
-    L.busS.to = Math.max(0.3, Math.min(bus.count ? 1.14 : 1.3, L.vw.to * share / len, (L.road.to - 82) / bus.height));
+    L.busS.to = Math.max(0.3, Math.min(bus.count ? 1.14 : 1.3, L.vw.to * share / len, (L.road.to - this.taken().head) / bus.height));
     bus.legible(L.busS.to);
     L.busX.to = this.tall ? (L.vw.to - len * L.busS.to) / 2 : L.vw.to - len * L.busS.to - (sheet ? 20 : 56);
     this.lift = this.tall ? Math.round(296 * L.busS.to) : 0; // the hill rises behind the bus
   }
+  /** How much sky is spoken for: by a headline, and by a balloon under it. */
+  taken() { const { head, talk } = this.room.clear?.() || { head: 82, talk: 78 }; return this.room.clear ? { head: head / this.zoom, talk: talk / this.zoom } : { head, talk }; }
   /** A pointer, in the picture's own measure. */
   hand(e) { if (!this.room.inside) return { x: e.clientX, y: e.clientY }; const r = this.svg.getBoundingClientRect(); return { x: (e.clientX - r.left) / this.zoom, y: (e.clientY - r.top) / this.zoom }; }
-  snap() { for (const k of ['vw', 'road', 'busX', 'busS', 'trip', 'sky']) this.L[k].snap(); this.bus.snap(); }
+  snap() { for (const k of ['vw', 'road', 'busX', 'busS', 'trip', 'sky']) this.L[k].snap(); this.bus.snap(); this.standStill(); }
+  /** Whoever waits at the stop is there already, not on the way from where it was guessed. */
+  standStill() { this.q = this.queueLayout(); this.line?.forEach((id, i) => { const a = this.actors.get(id), at = this.queueAt(i, this.q); if (a?.state === 'queue') { a.x.v = a.x.to = at.x; a.y.v = a.y.to = at.y; a.s = at.s; } }); }
   low() { return Math.min(1, Math.max(0.2, (this.L.road.v - 90) / 380)); }
   land() {
     const { L, $ } = this, road = Math.round(L.road.v), key = `${road}|${L.H}|${L.W}|${this.s.night}|${this.lift}`, { lift } = this;
@@ -168,7 +173,7 @@ export class Stage {
   queueLayout() {
     const all = this.s.queue, room = Math.max(60, this.tall ? this.L.vw.to - 48 : this.L.busX.to - (this.narrow ? 40 : 104)), high = (this.L.road.to - 20 - (this.s.hello && !this.s.sheet && innerHeight < 740 ? 152 : 84)) / 126;
     const slots = Math.max(1, Math.floor(room / 78)), many = all.length > slots, n = many ? slots : all.length;
-    return { n: many ? slots - 1 : n, extra: many ? all.length - slots + 1 : 0, step: Math.min(126 * (this.room.grow || 1), room / Math.max(1, n)), high: this.tall ? 1.08 : high };
+    return { n: many ? slots - 1 : n, extra: many ? all.length - slots + 1 : 0, step: Math.min(126 * (this.room.grow || 1), room / Math.max(1, n)), high: this.room.inside ? Math.min(this.tall ? 1.08 : 9, (this.L.road.to - 20 - this.lift * 1.12 - this.taken().talk) / 126) : high };
   }
   queueAt(i, q) { return { x: (this.narrow ? 24 : 92) + q.step * (i + .5), y: this.L.road.v - 20 - this.lift * 1.12, s: Math.max(.3, Math.min(1.16 * (this.room.grow || 1), 1.16 * q.step / 112, q.high)) }; }
   queue() {
@@ -204,8 +209,9 @@ export class Stage {
   tags(a, step) {
     const scale = a.s, key = `${Math.round(step)}|${Math.round(scale * 40)}`; if (a.tagKey === key) return; a.tagKey = key;
     // Small animals keep readable labels.
-    const width = step / scale - 6, [t1, t2] = a.tag.children, f1 = Math.max(20, 15.5 / scale), f2 = Math.max(14, 13 / scale);
-    t1.setAttribute('style', `font-size:${f1}px`); t2.setAttribute('style', `font-size:${f2}px`); t1.setAttribute('y', 13 + f1); t2.setAttribute('y', 17 + f1 + f2);
+    const width = step / scale - 6, [t1, t2] = a.tag.children, f1 = scale > 1.2 ? 26 / scale : Math.max(20, 15.5 / scale), // a big one's name still fits above the road's line
+      f2 = Math.max(14, 13 / scale);
+    t1.setAttribute('style', `font-size:${f1}px`); t2.setAttribute('style', `font-size:${f2}px`); t1.setAttribute('y', scale > 1.2 ? 52 / scale : 13 + f1); t2.setAttribute('y', 17 + f1 + f2);
     t1.textContent = a.p.more ? '' : A.fit(a.p.name, width, A.FONT.name(f1)); t2.textContent = A.fit(a.p.make, width, A.FONT.small(f2));
   }
   dropActor(id) { this.actors.get(id)?.g.remove(); this.actors.delete(id); }
@@ -216,12 +222,12 @@ export class Stage {
 
   // ── Work places on the hill, one per agent who is out ──────
   deskAt(d) {
-    const { L } = this, ground = L.road.v - 48 - this.lift * 1.12, wide = this.tall ? L.vw.to - 6 : L.busX.to;
-    if (d.writer) { const s = Math.max(.5, Math.min(1.4, (ground - 78) / 168, wide / 300)); return { x: Math.min(wide * (this.room.inside ? .36 : .44), 330), y: ground - 44 * s, s }; }
+    const { L } = this, ground = L.road.v - 48 - this.lift * 1.12, top = this.taken().talk, wide = this.tall ? L.vw.to - 6 : L.busX.to;
+    if (d.writer) { const s = Math.max(.5, Math.min(1.4, (ground - top) / 168, wide / 300)); return { x: Math.min(wide * (this.room.inside ? .36 : .44), 330), y: ground - 44 * s, s }; }
     const n = Math.min(this.drawn.length, SEATS), rows = n > 3 && L.road.to > 330 ? 2 : 1, cols = Math.ceil(n / rows), row = rows === 2 ? d.i % 2 : 0, c = rows === 2 ? d.i >> 1 : d.i;
     const x0 = n > 3 || this.s.sheet || this.tall ? this.tall ? 8 : 26 : 74, w = (wide - 6 - x0) / cols, up = rows === 2 ? row * 150 * this.low() : ((d.i + 1) % 2) * Math.min(22, w / 6);
     // Labels sit under the desk, so the desk stands clear of the pavement.
-    const s = Math.max(.36, Math.min(rows === 2 ? .98 : 1.42, w / 126, (ground - up - 80) / 166)) * (row ? .86 : 1);
+    const s = Math.max(.36, Math.min(rows === 2 ? .98 : 1.42, w / 126, (ground - up - top - 2) / 166)) * (row ? .86 : 1);
     return { x: x0 + (c + .5 + (rows === 2 ? (row ? .2 : -.06) : 0)) * w, y: ground - up - 46 * s, s, w };
   }
   desk(seat) {
@@ -380,7 +386,8 @@ export class Stage {
       d.t2.textContent = p.s < .52 ? '' : A.fit(mood.text, Math.max(room, 90), A.FONT.small(f2));
       d.g.setAttribute('aria-description', mood.text);
     }
-    d.bod.style.display = d.here ? '' : 'none';
+    // Nobody walks over their own name: it is there when they are.
+    d.bod.style.display = d.t1.style.display = d.t2.style.display = d.here ? '' : 'none';
     if (d.hushed !== !!(mood.hushed && d.here)) { d.hushed = !!(mood.hushed && d.here); d.hush.setAttribute('display', d.hushed ? 'inline' : 'none'); }
     if (!d.here) return moving ? 2 : 0;
     if (mood.writing) {
