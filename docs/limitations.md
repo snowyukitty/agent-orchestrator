@@ -79,7 +79,7 @@ does not have. Everything below is current for v0.4.0.
   preserves rows but ends their PTYs; on next launch those vanished
   incarnations become disabled `session_changed` evidence and cannot resume.
   Recreate the schedule against a new direct session, or use a saved workflow
-  under **Launch new work** when a new operation is intended.
+  on the timetable when a new operation is intended.
 - **Scheduled prompt bodies are plaintext**: unlike journal snapshots and
   explicit result bodies, exact-session prompts are intentionally stored in
   local app-owned JSON so they remain inspectable and manageable. Never put a

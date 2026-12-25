@@ -30,8 +30,15 @@ the product story; this file keeps the history.
   but on itself, never takes focus, and is told only counts, agent kinds and
   states. Turn it off under **More**.
 - **English, Japanese and Traditional Chinese**, a day and a night look, a
-  still picture, and Windows' reduced motion and high contrast. Runs, Schedules
-  and account details stay in English for now.
+  still picture, and Windows' reduced motion and high contrast. Ids, recorded
+  states and the assurance labels are shown as they are in every language.
+- **Agents, Schedules and Runs are part of the same world.** Agents shows each
+  account with its scarf and what is known about being signed in; an env-only
+  account never claims a login nobody checked. Schedules is a timetable. Runs
+  lists past trips and opens on what they brought back; when the last question
+  has no recorded answer, it says so. Ids, guarantees, resume evidence and
+  warnings are complete, one step further in or beside the choice they affect.
+  An answer is still decrypted only when somebody opens it.
 - The app opens on “Who's coming?” with four ready-made trips, instead of
   loading a demo. Waiting times are shown in seconds and minutes and saved as
   the exact milliseconds.

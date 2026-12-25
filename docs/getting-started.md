@@ -65,8 +65,8 @@ Open **Agents**:
 - **Routed accounts (L1)** — if you use `ai-agent-entrypoint` to manage Codex
   accounts, they are discovered automatically and launch fail-closed: an
   unresolvable alias refuses to start rather than falling back to the wrong
-  identity. **Account shell** opens the long-lived routed shell. **Direct
-  agent** runs Codex as the routed target and is the only mode eligible for an
+  identity. Under **About this account**, **Open its terminal** opens the
+  long-lived routed shell. **Open Codex directly** runs Codex as the routed target and is the only mode eligible for an
   exact-session scheduled prompt after a turn completes.
 
 Each session gets its own tab; all sessions keep running and buffering while
@@ -75,12 +75,13 @@ to the current session, one agent's sessions, or everything at once.
 
 ## Continue one session later
 
-1. Open a routed Codex profile with **Direct agent**.
+1. Open a routed Codex profile with **Agents → About this account → Open Codex directly**.
 2. Complete one harmless turn. The app waits for a capability-validated Codex
    turn-complete notification and protected-paste mode before treating the
    session as schedulable.
-3. Open **Schedules**, use **Continue this exact live session**, and choose a
-   future local time or **+1h**, **+5h**, or **+24h**. Add an interval only if
+3. Open **Schedules**, open **Write a message** under
+   **A message for later**, and choose a future local time or **In 1 h**, **In 5 h**, or
+   **In 24 h**. Add an interval only if
    the prompt should repeat.
 4. Keep the app and that exact session running. At delivery time, it must still
    be provider-confirmed idle and quiet.
@@ -88,7 +89,7 @@ to the current session, one agent's sessions, or everything at once.
 The prompt is stored locally in plaintext. Never include secrets. Restarting
 the app ends the PTY and leaves the row disabled as `session_changed`; it will
 not bind to a replacement. For work that should launch fresh, use the separate
-saved-workflow section under **Launch new work**. See the
+timetable at the top of the same sheet. See the
 [full safety contract](session-prompt-scheduling.md).
 
 ## Two things worth automating on day one

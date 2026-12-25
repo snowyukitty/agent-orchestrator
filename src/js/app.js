@@ -23,13 +23,14 @@ import { SessionPromptSchedulesUI } from './session-prompt-schedules.js';
 import { AgentsUI } from './agents-ui.js';
 import { singleLine, WindowView } from './window-view.js';
 import { unitToMs } from './stops.js';
-import { words } from './words.js';
+import { language, words } from './words.js';
 import {
   assertValidResultReferences,
   createRunSnapshot,
   loadWorkflowDocument,
 } from './workflow-document.js';
 import { RunsUI } from './runs-ui.js';
+import { clockDay, clockTime, timetableHtml, untilLeaving } from './timetable-ui.js';
 
 // Same words as ASSURANCE_LABEL in src/main/agents.js, for sessions without a
 // profile. tests/trip.test.js fails if they drift apart.
@@ -112,7 +113,7 @@ class App {
 
     this.workflow = this._normalizeWorkflow({
       id: `wf-${Date.now()}`,
-      name: tpl.name,
+      name: words().readyMade[tpl.id]?.[0] || tpl.name,
       defaultDirectory: dir,
       blocks,
     });
@@ -158,12 +159,12 @@ class App {
     const list = document.getElementById('template-list');
     if (!list) return;
     list.innerHTML = TEMPLATES.map(t => {
-      const count = t.blocks.length;
+      const count = t.blocks.length, [name, about] = words().readyMade[t.id] || [t.name, t.description];
       return `
         <button type="button" class="tpl-row" data-template-id="${this._esc(t.id)}">
           <span class="tpl-main">
-            <b class="tpl-name">${this._esc(t.name)}</b>
-            <span class="tpl-desc">${this._esc(t.description)}</span>
+            <b class="tpl-name">${this._esc(name)}</b>
+            <span class="tpl-desc">${this._esc(about)}</span>
           </span>
           <span class="tpl-meta">${this._esc(words().library.steps(count))}</span>
         </button>`;
@@ -238,7 +239,7 @@ class App {
     items.sort((a, b) => a.name.localeCompare(b.name));
 
     if (items.length === 0) {
-      list.innerHTML = `<div class="sched-empty"><b>${this._esc(words().library.none)}</b><br>${this._esc(words().library.noneHow)}</div>`;
+      list.innerHTML = `<div class="sheet-empty"><b>${this._esc(words().library.none)}</b><br>${this._esc(words().library.noneHow)}</div>`;
       return;
     }
 
@@ -250,7 +251,8 @@ class App {
       if (it.scheduled) {
         const t = new Date(it.datetime);
         const valid = !isNaN(t.getTime());
-        when += ` · ${valid ? t.toLocaleString() : 'invalid time'} (${it.mode === 'cron' ? 'Daily' : 'Once'})`;
+        const tt = w.timetable;
+        when += valid ? ` · ${it.mode === 'cron' ? tt.daily : clockDay(t)} ${clockTime(t)}` : ` · ${tt.broken}`;
       }
       return `
         <div class="wf-row">
@@ -1488,6 +1490,7 @@ class App {
   _initScheduler() {
     this._scheduledJobs = [];   // [{ id, name, datetime, mode, workflow, isCurrent }]
     this._diskJobs = [];        // cached workflows loaded from disk
+    this._scheduleFiles = new Map(); // workflow id → its file, for Open
     this._firedTargets = {};    // jobId → the target timestamp we already fired
     this._keepAwake = false;    // whether we've asked main to hold off sleep
     this._lastDiskRefresh = 0;
@@ -1501,6 +1504,8 @@ class App {
       api: window.api,
       getActiveSession: () => this.sessions?.activeMeta || null,
       getSession: id => this.sessions?.metaFor(id) || null,
+      faceOf: (meta, size) => this.view.faceOf(meta, size),
+      nameOf: profileId => this.view.who(profileId).name,
       onLog: (message, type) => this._termLog(message, type),
     });
     this.sessionPromptSchedules.init();
@@ -1518,7 +1523,11 @@ class App {
       this._refreshScheduledJobs();
       this.sessionPromptSchedules.refresh();
     });
-    modal?.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+    document.getElementById('btn-add-time')?.addEventListener('click', () => this.view.setTime());
+    document.getElementById('schedule-list')?.addEventListener('click', (event) => {
+      const open = event.target.closest('[data-open-job]');
+      if (open) this._openScheduledJob(open.dataset.openJob);
+    });
 
     this._refreshScheduledJobs();
     // Renderer-side ticker (1s) for smooth countdown display...
@@ -1542,6 +1551,8 @@ class App {
     this._refreshingSchedules = (async () => {
       try {
         const all = await window.api.loadWorkflow({});
+        this._savedWorkflowsRaw = Array.isArray(all) ? all : [];
+        this._scheduleFiles = new Map();
         this._diskJobs = [];
         const scheduledIds = new Set();
         for (const raw of (Array.isArray(all) ? all : [])) {
@@ -1556,6 +1567,7 @@ class App {
               continue;
             }
             scheduledIds.add(wf.id);
+            this._scheduleFiles.set(wf.id, raw.file);
             this._diskJobs.push(wf);
           } catch (error) {
             this._termLog(
@@ -1691,56 +1703,52 @@ class App {
 
     const list = document.getElementById('schedule-list');
     if (!list) return;
-
-    if (this._scheduledJobs.length === 0) {
-      list.innerHTML = `<div class="sched-empty">No scheduled workflows yet.<br>Add a <strong>Schedule</strong> stop, set a time, and Save.</div>`;
-      this._renderCountdowns(Date.now());
-      return;
-    }
-
     const now = Date.now();
-    const sorted = [...this._scheduledJobs].sort((a, b) => this._jobTarget(a, now) - this._jobTarget(b, now));
-    list.innerHTML = sorted.map(job => {
+    const rows = this._scheduledJobs.map((job) => {
       const target = this._jobTarget(job, now);
-      const valid = !isNaN(new Date(job.datetime).getTime());
-      const when = valid ? new Date(target).toLocaleString() : '(invalid time)';
-      const id = this._esc(job.id);
-      return `
-        <div class="sched-row" data-job-id="${id}">
-          <div class="sched-main">
-            <div class="sched-name">${this._esc(job.name)}</div>
-            <div class="sched-when">${this._esc(when)} · ${job.mode === 'cron' ? 'Daily' : 'Once'}</div>
-          </div>
-          <div class="sched-right">
-            <div class="sched-countdown" data-job-id="${id}">—</div>
-            <div class="sched-state" data-job-id="${id}"></div>
-          </div>
-        </div>`;
-    }).join('');
+      return { id: job.id, name: job.name, target, daily: job.mode === 'cron', gone: this._isGone(job, target, now), blocks: job.workflow.blocks };
+    });
+    // The list is read from disk every few seconds. Draw it again only when it
+    // says something new, so nobody loses the button they are on.
+    const key = JSON.stringify([language(), new Date(now).toDateString(), this.agents?.allProfiles().length, rows]);
+    if (key !== this._timetableKey) {
+      this._timetableKey = key;
+      list.innerHTML = timetableHtml(rows, now, blocks => this.view?.mini(blocks) || '');
+    }
     this._renderCountdowns(now);
+  }
+
+  _isGone(job, target, now) { return job.mode !== 'cron' && now > target + this._graceMs; }
+
+  _openScheduledJob(id) {
+    const job = this._scheduledJobs.find(item => item.id === id);
+    if (!job) return;
+    if (!job.isCurrent && !this._openSavedWorkflow(this._scheduleFiles.get(id))) return;
+    this.view.setTime();
   }
 
   /** Update countdown text/state in place each second (no full re-render). */
   _renderCountdowns(now) {
+    const w = words().timetable;
     let next = null;
     for (const job of this._scheduledJobs) {
       const target = this._jobTarget(job, now);
       const remaining = target - now;
       const running = !!(this.engine?.isRunning && this.workflow?.id === job.id);
       const handled = this._firedTargets[job.id] === target;
-      const passed = job.mode !== 'cron' && now > target + this._graceMs;
+      const passed = this._isGone(job, target, now);
       const sel = `[data-job-id="${this._cssEscape(job.id)}"]`;
       const cdEl = document.querySelector(`#schedule-list .sched-countdown${sel}`);
-      const stEl = document.querySelector(`#schedule-list .sched-state${sel}`);
+
 
       if (cdEl) {
-        cdEl.textContent = running ? 'running' : (passed ? 'passed' : (handled ? 'set' : this._formatCountdown(remaining)));
+        cdEl.textContent = running ? w.running : passed ? w.gone : handled ? w.set : remaining <= 0 ? w.due : untilLeaving(target, now, this._formatCountdown(remaining));
         cdEl.classList.toggle('due', !running && !passed && !handled && remaining <= 0);
         cdEl.classList.toggle('running', running);
         cdEl.classList.toggle('passed', passed);
         cdEl.classList.toggle('handled', handled && !running && !passed);
       }
-      if (stEl) stEl.textContent = running ? '▶' : (passed ? '·' : (handled ? '✓' : (remaining <= 0 ? '⏰' : '')));
+
 
       if (!running && !passed && !handled && remaining > 0 && (next === null || remaining < next)) next = remaining;
     }

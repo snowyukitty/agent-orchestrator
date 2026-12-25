@@ -1,4 +1,5 @@
 // Renderer-only management UI for durable prompts owned by the main process.
+import { language, words } from './words.js';
 
 export function shortcutTarget(now, hours) {
   if (!Number.isFinite(now) || ![1, 5, 24].includes(hours)) return 0;
@@ -13,6 +14,7 @@ export function datetimeLocalValue(epochMs) {
     `T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
+/** The state in the record's own words. Shown as evidence, never translated. */
 export function scheduleState(schedule) {
   if (schedule?.lastResult?.status === 'session_changed') return 'session changed — recreate';
   if (schedule?.deliveryInFlight) return 'delivery claimed';
@@ -20,6 +22,16 @@ export function scheduleState(schedule) {
   if (!schedule?.enabled && schedule?.lastResult?.status === 'sent') return 'sent';
   if (!schedule?.enabled) return 'paused';
   return schedule?.lastResult?.status || 'scheduled';
+}
+
+/** Which of the plain words in `note.states` says the same. */
+function stateWords(schedule) {
+  const { states } = words().note, last = schedule?.lastResult?.status;
+  if (last === 'session_changed') return states.changed;
+  if (schedule?.deliveryInFlight) return states.claimed;
+  if (last === 'error') return states.error;
+  if (!schedule?.enabled) return last === 'sent' ? states.sent : states.paused;
+  return states[last] || last || states.scheduled;
 }
 
 export function canResumeSchedule(schedule) {
@@ -30,10 +42,12 @@ export function canResumeSchedule(schedule) {
 }
 
 export class SessionPromptSchedulesUI {
-  constructor({ api, getActiveSession, getSession, onLog, now = Date.now, confirmFn = globalThis.confirm } = {}) {
+  constructor({ api, getActiveSession, getSession, faceOf, nameOf, onLog, now = Date.now, confirmFn = globalThis.confirm } = {}) {
     this._api = api || window.api;
     this._getActiveSession = getActiveSession || (() => null);
     this._getSession = getSession || (() => null);
+    this._faceOf = faceOf || (() => '');
+    this._nameOf = nameOf || (id => id);
     this._onLog = onLog || (() => {});
     this._now = now;
     this._confirm = confirmFn || (() => true);
@@ -61,7 +75,7 @@ export class SessionPromptSchedulesUI {
       const id = button.dataset.scheduleId;
       const action = button.dataset.sessionPromptAction;
       if (action === 'delete') {
-        if (!this._confirm('Delete this scheduled prompt? The stored plaintext prompt will be removed.')) return;
+        if (!this._confirm(words().note.deleteAsk)) return;
         await this._runAction(() => this._api.deleteSessionPrompt(id), 'Deleted scheduled prompt');
       } else {
         await this._runAction(
@@ -119,20 +133,20 @@ export class SessionPromptSchedulesUI {
       !session?.scheduledPrompt?.supported || !session.scheduledPrompt.confirmed ||
       !session.scheduledPrompt.bracketedPaste || !session.scheduledPrompt.ready
     ) {
-      setError('Lock a lifecycle-confirmed routed Codex direct-agent session before scheduling.');
+      setError(words().note.errTarget);
       return false;
     }
     if (!prompt.trim()) {
-      setError('Enter a prompt. Do not include secrets.');
+      setError(words().note.errPrompt);
       return false;
     }
     if (!Number.isFinite(nextOccurrenceAt) || nextOccurrenceAt <= this._now()) {
-      setError('Choose a future local date and time.');
+      setError(words().note.errTime);
       return false;
     }
     const repeatIntervalMinutes = repeatRaw === '' ? null : Number(repeatRaw);
     if (repeatIntervalMinutes !== null && (!Number.isInteger(repeatIntervalMinutes) || repeatIntervalMinutes < 1)) {
-      setError('Repeat interval must be a positive whole number of minutes.');
+      setError(words().note.errRepeat);
       return false;
     }
 
@@ -178,40 +192,43 @@ export class SessionPromptSchedulesUI {
     this._renderTarget();
     const list = document.getElementById('session-prompt-list');
     if (!list) return;
+    const w = words().note;
     if (this._diagnostic) {
-      list.innerHTML = `<div class="sched-empty error">${escapeHtml(this._diagnostic.message)}</div>`;
+      list.innerHTML = `<p class="warn">${escapeHtml(this._diagnostic.message)}</p>`;
       return;
     }
     if (!this._schedules.length) {
-      list.innerHTML = '<div class="sched-empty">No exact-session prompts are stored.</div>';
+      list.innerHTML = `<p>${escapeHtml(w.none)}</p>`;
       return;
     }
     const sorted = [...this._schedules].sort((a, b) => a.nextOccurrenceAt - b.nextOccurrenceAt);
+    const open = new Set([...list.querySelectorAll('details[open]')].map(el => el.closest('[data-session-prompt-id]').dataset.sessionPromptId));
     list.innerHTML = sorted.map(schedule => {
-      const changed = schedule.lastResult?.status === 'session_changed';
-      const resumable = canResumeSchedule(schedule);
-      const repeat = schedule.repeatIntervalMinutes
-        ? `every ${schedule.repeatIntervalMinutes} min`
-        : 'one shot';
-      const prompt = escapeHtml(schedule.prompt);
-      return `<article class="sched-row session-prompt-row" data-session-prompt-id="${escapeAttribute(schedule.id)}">
-        <div class="sched-info">
-          <div class="sched-name">${escapeHtml(schedule.expectedAgent)} · ${escapeHtml(schedule.expectedProfileId)}</div>
-          <div class="sched-time">${escapeHtml(new Date(schedule.nextOccurrenceAt).toLocaleString())} · ${repeat}</div>
-          <div class="session-prompt-binding">Backend ${escapeHtml(schedule.backendId || 'legacy/unbound')} · exact session ${escapeHtml(schedule.sessionId)} · ${escapeHtml(schedule.sessionIncarnationId || 'legacy/unbound')}</div>
-          <pre class="session-prompt-preview">${prompt}</pre>
+      const failed = ['session_changed', 'error'].includes(schedule.lastResult?.status);
+      const id = escapeAttribute(schedule.id), off = no => (no ? 'disabled' : '');
+      const who = this._nameOf(schedule.expectedProfileId) || schedule.expectedProfileId;
+      const when = new Date(schedule.nextOccurrenceAt).toLocaleString(language(), { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+      return `<article class="waiting-note session-prompt-row" data-session-prompt-id="${id}">
+        <header>${this._faceOf({ profileId: schedule.expectedProfileId, agent: schedule.expectedAgent }, 46)}<span><b>${escapeHtml(who)}</b>
+          <small>${escapeHtml(when)} · ${escapeHtml(schedule.repeatIntervalMinutes ? w.every(schedule.repeatIntervalMinutes) : w.onceOnly)}</small></span></header>
+        <p class="session-prompt-preview">${escapeHtml(schedule.prompt)}</p>
+        <p class="${failed ? 'warn' : ''}">${escapeHtml(stateWords(schedule))}</p>
+        <div class="acts">
+          ${schedule.enabled
+            ? `<button class="btn quiet btn-sm" type="button" data-session-prompt-action="pause" data-schedule-id="${id}" ${off(schedule.deliveryInFlight)}>${escapeHtml(w.pause)}</button>`
+            : `<button class="btn quiet btn-sm" type="button" data-session-prompt-action="resume" data-schedule-id="${id}" ${off(!canResumeSchedule(schedule))}>${escapeHtml(w.resume)}</button>`}
+          <button class="btn danger btn-sm" type="button" data-session-prompt-action="delete" data-schedule-id="${id}" ${off(schedule.deliveryInFlight)}>${escapeHtml(w.remove)}</button>
         </div>
-        <div class="sched-right">
-          <span class="sched-countdown ${changed ? 'passed' : ''}">${escapeHtml(scheduleState(schedule))}</span>
-          <span class="session-prompt-actions">
-            ${schedule.enabled
-              ? `<button class="btn quiet btn-sm" data-session-prompt-action="pause" data-schedule-id="${escapeAttribute(schedule.id)}" ${schedule.deliveryInFlight ? 'disabled' : ''}>Pause</button>`
-              : `<button class="btn quiet btn-sm" data-session-prompt-action="resume" data-schedule-id="${escapeAttribute(schedule.id)}" ${resumable ? '' : 'disabled'}>Resume</button>`}
-            <button class="btn danger btn-sm" data-session-prompt-action="delete" data-schedule-id="${escapeAttribute(schedule.id)}" ${schedule.deliveryInFlight ? 'disabled' : ''}>Delete</button>
-          </span>
-        </div>
+        <details class="deeper"><summary>${escapeHtml(w.details)}</summary><dl class="record">
+          <dt>${escapeHtml(w.state)}</dt><dd><code>${escapeHtml(scheduleState(schedule))}</code></dd>
+          <dt>${escapeHtml(w.to)}</dt><dd><code>${escapeHtml(schedule.expectedAgent)} · ${escapeHtml(schedule.expectedProfileId)}</code></dd>
+          <dt>${escapeHtml(w.backend)}</dt><dd><code>${escapeHtml(schedule.backendId || w.unbound)}</code></dd>
+          <dt>${escapeHtml(w.session)}</dt><dd><code>${escapeHtml(schedule.sessionId)}</code></dd>
+          <dt>${escapeHtml(w.incarnation)}</dt><dd><code>${escapeHtml(schedule.sessionIncarnationId || w.unbound)}</code></dd>
+        </dl></details>
       </article>`;
     }).join('');
+    for (const row of list.children) if (open.has(row.dataset.sessionPromptId)) row.querySelector('details').open = true;
   }
 
   _renderTarget() {
@@ -223,24 +240,19 @@ export class SessionPromptSchedulesUI {
     const exactMatch = !!session &&
       session.incarnationId === selected?.incarnationId &&
       session.scheduledPrompt?.backendId === selected?.backendId;
-    let message = 'No target locked. Activate a session, then choose Use active session.';
+    const w = words().note, name = session?.label || selected?.label || selected?.sessionId;
+    let message = `${w.noTarget} ${w.needDirect}`;
     let available = false;
-    if (selected && !exactMatch) {
-      message = `${selected.label || selected.sessionId} changed or exited. Choose a live target again.`;
-    } else if (selected && session?.status !== 'running') {
-      message = `${session?.label || selected?.sessionId} exited. Choose a live target again.`;
-    } else if (session?.scheduledPrompt?.supported) {
-      if (session.scheduledPrompt.ready) {
-        available = true;
-        message = `Locked: ${session.label} · exact incarnation ${session.incarnationId}`;
-      } else {
-        message = `${session.label} · waiting for idle, no draft, provider completion, and protected-paste mode`;
-      }
-    } else if (session) {
-      message = `${session.label} is an account shell or unsupported provider; it cannot receive unattended prompts.`;
-    }
+    if (selected && !exactMatch) message = w.changed(selected.label || selected.sessionId);
+    else if (selected && session?.status !== 'running') message = w.exited(name);
+    else if (session?.scheduledPrompt?.supported) {
+      available = !!session.scheduledPrompt.ready;
+      message = available ? w.locked(name) : w.waiting(name);
+    } else if (session) message = `${w.cannot(name)} ${w.needDirect}`;
     target.textContent = message;
+    if (available) { const exact = document.createElement('code'); exact.textContent = `${w.incarnation} ${session.incarnationId}`; target.append(' ', exact); }
     if (button) button.disabled = !available || !!this._diagnostic;
+    document.querySelectorAll('[data-session-prompt-shortcut]').forEach((el) => { el.textContent = w.plus(Number(el.dataset.sessionPromptShortcut)); });
   }
 }
 

@@ -40,6 +40,7 @@ const required = [
   '/src/js/words-sheets.mjs',
   '/src/js/run-story.mjs',
   '/src/js/runs-ui.js',
+  '/src/js/timetable-ui.js',
   '/src/js/scene/art.js',
   '/src/js/scene/bus.js',
   '/src/js/scene/pictures.js',

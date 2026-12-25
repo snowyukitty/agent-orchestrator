@@ -73,12 +73,12 @@ pre-warming several accounts with a single `Send to All → Join Agents` stage.
 
 The **Schedules** panel now makes two different operations explicit:
 
-- **Continue this exact live session** stores a one-shot or repeating prompt
+- **A message for later** continues one exact live session: it stores a one-shot or repeating prompt
   for one lifecycle-confirmed routed Codex PTY. The binding includes a random
   session incarnation; it never retargets or launches a replacement. The app
   must stay running, and any restart leaves the row visible but permanently
   disabled as `session_changed`.
-- **Launch new work** keeps the existing saved-workflow schedule for work that
+- **The timetable** launches new work: it keeps the existing saved-workflow schedule for work that
   should start after a quota reset without depending on a current PTY.
 
 Exact-session prompt text is stored locally in plaintext. Never put passwords,

@@ -24,12 +24,12 @@ const esc = (text) => { const el = document.createElement('span'); el.textConten
 export function tripTime(value, now = new Date()) {
   const date = new Date(value), w = words().trips;
   if (Number.isNaN(date.getTime())) return '';
-  const time = date.toLocaleTimeString(language(), { hour: '2-digit', minute: '2-digit' });
+  const time = date.toLocaleTimeString(language(), { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
   const day = d => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
   const gap = Math.round((day(now) - day(date)) / 86_400_000);
   if (gap === 0) return w.today(time);
   if (gap === 1) return w.yesterday(time);
-  return date.toLocaleString(language(), { dateStyle: 'medium', timeStyle: 'short' });
+  return date.toLocaleString(language(), { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 }
 
 function size(value) {

@@ -10,6 +10,16 @@
 
 export const SHEET_WORDS = {
   en: {
+    readyMade: {
+      note: 'It takes the place of the workflow that is open now.',
+      'tpl-claude-session': ['One agent, one question', 'Open Claude, send a prompt, then exit.'],
+      'tpl-loop-pings': ['Same prompt, three times', 'Start an agent, then repeat a prompt and a wait before exiting. Change how often.'],
+      'tpl-nightly-hibernate': ['Every night, then hibernate', 'Run daily at a set time, do the work, then hibernate the PC to save power.'],
+      'tpl-multi-account': ['Ask several, wait, hand on', 'Open two accounts, collect one explicit result from each, then hand the complete bundle to the one who writes it up. You choose who sits where.'],
+      'tpl-usage-window-prewarm': ['Start the 5-hour window early, one account', 'A daily early ping that starts your metered 5-hour usage window before you sit down, so it rolls over soon after you start working. Set it about 4 to 5 hours before that.'],
+      'tpl-usage-window-prewarm-accounts': ['Start the 5-hour window early', 'Start the metered 5-hour window on two accounts at the same clock time. Each account meters its own window, so both roll over together. You choose the accounts.'],
+      'tpl-quick-command': ['Run one command', 'Pick a folder and run a single command. No agent.'],
+    },
     people: {
       signedIn: 'signed in', notSigned: 'not signed in yet', notSignedHow: 'Open its terminal and sign in there with /login.',
       ownFolder: 'signs in inside its own terminal', defaultLogin: 'uses this computer’s default login', trouble: 'needs a look',
@@ -123,6 +133,16 @@ export const SHEET_WORDS = {
   },
 
   ja: {
+    readyMade: {
+      note: 'いま開いているワークフローと入れ替わります。',
+      'tpl-claude-session': ['1人に1つ聞く', 'Claude を開いて、指示を送り、終了します。'],
+      'tpl-loop-pings': ['同じ指示を3回', 'エージェントを開いて、指示と待ち時間をくり返してから終了します。回数は変えられます。'],
+      'tpl-nightly-hibernate': ['毎晩動かして、休止状態へ', '毎日決まった時刻に動かし、終わったらPCを休止状態にして電力を節約します。'],
+      'tpl-multi-account': ['みんなに聞いて、待って、渡す', '2つのアカウントを開き、それぞれから明示的な結果を1つずつ集めて、まとめ役に全部渡します。だれが乗るかは自分で選びます。'],
+      'tpl-usage-window-prewarm': ['5時間枠を早めに始める（1アカウント）', '仕事の前に毎日ひとこと送り、従量の5時間枠を先に始めておきます。仕事を始めてまもなく枠が切り替わります。開始の4〜5時間前に設定してください。'],
+      'tpl-usage-window-prewarm-accounts': ['5時間枠を早めに始める', '2つのアカウントの5時間枠を、同じ時刻に始めます。枠はアカウントごとに数えられるので、同時に切り替わります。アカウントは自分で選びます。'],
+      'tpl-quick-command': ['コマンドを1つ実行', 'フォルダーを選んで、コマンドを1つだけ実行します。エージェントは使いません。'],
+    },
     people: {
       signedIn: 'ログイン済み', notSigned: 'まだログインしていません', notSignedHow: '端末を開いて、その中で /login を実行してください。',
       ownFolder: 'ログインは自分の端末の中で', defaultLogin: 'このPCの既定のログインを使います', trouble: '要確認',
@@ -236,6 +256,16 @@ export const SHEET_WORDS = {
   },
 
   'zh-Hant': {
+    readyMade: {
+      note: '會取代目前打開的工作流程。',
+      'tpl-claude-session': ['問一位，問一件事', '打開 Claude，送出一段指示，然後結束。'],
+      'tpl-loop-pings': ['同一句話，重複三次', '打開一位 agent，重複「送出、等待」，最後結束。次數可以改。'],
+      'tpl-nightly-hibernate': ['每晚跑完就休眠', '每天在固定時間執行，做完就讓電腦休眠省電。'],
+      'tpl-multi-account': ['問幾位、等到齊、再交棒', '打開兩個帳號，各收回一份明確的結果，再把全部交給負責彙整的那一位。誰坐哪裡由你決定。'],
+      'tpl-usage-window-prewarm': ['提早啟動五小時額度（一個帳號）', '每天在你坐下來之前先送一句話，提早啟動計量的五小時額度，開工後不久就會換新的一輪。時間請設在開工前約 4 到 5 小時。'],
+      'tpl-usage-window-prewarm-accounts': ['提早啟動五小時額度', '讓兩個帳號在同一個時刻啟動計量的五小時額度。每個帳號各算各的，所以會一起換新的一輪。帳號由你選。'],
+      'tpl-quick-command': ['執行一個指令', '選一個資料夾，只執行一個指令，不用 agent。'],
+    },
     people: {
       signedIn: '已登入', notSigned: '還沒登入', notSignedHow: '打開它的終端機，在裡面執行 /login 登入。',
       ownFolder: '在自己的終端機裡登入', defaultLogin: '使用這台電腦的預設登入', trouble: '需要看一下',

@@ -62,7 +62,7 @@ form for people deciding whether a specific behavior exists.
 - **The Road**: The main window shows the workflow as a bus trip. Neighbouring blocks that belong to one idea share a stop: the accounts and the question they are asked, the wait for everyone, the hand-over. It is a view over the same ordered block list and never rewrites it. Click a stop for its settings, the + between two stops to add one, or **More → See every step** for the whole list.
 - **Passengers**: One seat per **Agent Session** block. Drag or tap an account at the bus stop to add it, tap a seat to take it off, and undo from the notice. More than six ride a double-decker. An account this computer does not have keeps its seat, shown as a question mark.
 - **The Little Bus**: While a run is going and the window is hidden, a small click-through bus at the screen's edge shows how many are back. Click it to open the window, right-click to put it away until the next run, or turn it off under **More**.
-- **Look and Language**: Day, night or like Windows; English, Japanese and Traditional Chinese; a still picture; reduced motion and high contrast. Runs, Schedules and account details are English for now.
+- **Look and Language**: Day, night or like Windows; English, Japanese and Traditional Chinese; a still picture; reduced motion and high contrast. Ids, recorded states and assurance labels stay as they are in every language.
 - **Drag-to-Position Editing**: Stops dragged from **Add a stop** land where they are dropped; in **See every step** blocks can be reordered by their handles or with **Move earlier** and **Move later**.
 - **Templates**: **Ready-made trips** provides pre-built workflows (including a Loop example) as one-click starting points.
 - **Persistent Storage**: Versioned workflows are saved to and loaded from `%APPDATA%/agent-orchestrator/workflows/`, with atomic writes and resilient listing so one malformed workflow file does not break the whole schedule list. Future formats, malformed structures, unknown block types, and unrecognized fields are rejected with a visible error rather than partially loaded. The first v0.4 launch copies valid app-owned data from the historical plural directory and leaves that source intact as a rollback backup.
@@ -76,9 +76,9 @@ form for people deciding whether a specific behavior exists.
 - **Process Cleanup**: Starting a run closes only the sessions the *previous* run opened — sessions you started by hand are left alone. Aborting kills every PTY the run spawned. On Windows it requests a whole-tree `taskkill /T /F` while the outer ConPTY root still exists, with the existing escalation path retained as fallback, so routed children cannot escape by reparenting.
 - **Single-Instance Guard**: Electron's single-instance lock prevents duplicate tray apps, duplicate scheduler ticks, and conflicting hibernate timers. Launching a second instance focuses the existing window instead.
 - **Input Simulation**: Ordinary workflow input and Quick Send use human-paced typing so async CLI redraw loops do not swallow characters. Generated result contracts and handoffs use bounded bracketed-paste chunks so large structured prompts do not take minutes to submit.
-- **Scheduled Countdown Board**: **Schedules** lists every scheduled workflow (saved on disk + the one being edited), each with a **live countdown** to its next run. The menu shows "next in HH:MM:SS". Due `once` jobs auto-run at their time; `cron` mode repeats daily. A due saved workflow executes independently of the current editor state.
+- **Timetable**: **Schedules** lists, by day, every scheduled workflow (saved on disk + the one being edited), each with a **live countdown** to its next run. The menu shows "next in HH:MM:SS". Due `once` jobs auto-run at their time; `cron` mode repeats daily. A due saved workflow executes independently of the current editor state.
 - **Durable Exact-Session Prompts**: The same panel has a separate
-  **Continue this exact live session** operation for one lifecycle-confirmed
+  **A message for later**, a continue-this-exact-live-session operation for one lifecycle-confirmed
   routed Codex direct-agent PTY. It supports one-shot local times, optional
   repeating intervals, +1h/+5h/+24h shortcuts, and list/pause/resume/delete
   controls across every session. A random incarnation binds each row to the
@@ -98,7 +98,7 @@ form for people deciding whether a specific behavior exists.
 - **Account routing is delegated, not reimplemented.** `ai-agent-entrypoint` owns the Codex account manifest and child-environment construction; this app discovers its aliases and launches through it. Bringing another CLI under managed routing is a decision for that repository. `AGENTS.md` records the boundary and the rules the code enforces.
 - **Routed shells and direct agents are different modes.** An account-shell
   button still launches `codex shell <alias>`. Workflow sessions keep their
-  existing shell/bootstrap contract. The explicit **Direct agent** button uses
+  existing shell/bootstrap contract. The explicit **Open Codex directly** button uses
   ai-agent-entrypoint's public `target run codex:<alias> -- ...` contract so
   provider exit also ends the PTY instead of returning to a shell. Main never
   constructs account homes in either mode. Only direct mode can become eligible

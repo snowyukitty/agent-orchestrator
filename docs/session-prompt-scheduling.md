@@ -4,8 +4,8 @@ Agent Orchestrator supports two deliberately different scheduling operations:
 
 | Operation | Target | If the target disappears |
 |---|---|---|
-| **Continue this exact live session** | One currently live, lifecycle-confirmed routed Codex direct-agent PTY | Disable the row as `session_changed`; never retarget or launch |
-| **Launch new work** | A saved workflow and its selected profiles | Start a new workflow operation through the existing scheduler |
+| **A message for later** (continue this exact live session) | One currently live, lifecycle-confirmed routed Codex direct-agent PTY | Disable the row as `session_changed`; never retarget or launch |
+| **The timetable** (launch new work) | A saved workflow and its selected profiles | Start a new workflow operation through the existing scheduler |
 
 Use exact-session continuation when later work depends on the current agent's
 conversation. Use a scheduled workflow when work should start fresh after a
@@ -13,13 +13,14 @@ quota reset. There is no automatic fallback between them.
 
 ## User contract
 
-- Choose **Direct agent** for a routed Codex profile. Account shells remain
+- Choose **Open Codex directly** under **About this account** for a routed Codex
+  profile. Account shells remain
   interactive shells and are not eligible.
 - Complete at least one Codex turn. The schedule button remains disabled until
   main receives a capability-validated Codex turn-complete notification and
   observes the TUI enable protected bracketed-paste mode. The session must also
   currently be idle with no unsent draft when the row is created.
-- Choose a future local date and time, or use **+1h**, **+5h**, or **+24h**.
+- Choose a future local date and time, or use **In 1 h**, **In 5 h**, or **In 24 h**.
 - Optionally set a whole-minute repeat interval. A repeat skips missed slots
   and advances directly to its next future occurrence.
 - The **Schedules** panel lists rows for every session. A row can be paused,

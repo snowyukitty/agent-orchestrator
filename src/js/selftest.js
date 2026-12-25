@@ -78,6 +78,7 @@ import {
   describeResumeEvidence,
   describeResumePreflight,
 } from './resume-evidence-view.js';
+import { wordsFor } from './words.js';
 
 /**
  * Run every case and return a result summary.
@@ -102,14 +103,17 @@ export async function runSelfTest() {
       ['listSessionPrompts', 'createSessionPrompt', 'setSessionPromptEnabled',
         'deleteSessionPrompt', 'onSessionPromptsChanged']
         .every(name => typeof window.api?.[name] === 'function'));
-    ok('session-prompt-warning-is-visible',
-      document.querySelector('#session-prompt-plaintext-warning')?.textContent
-        .includes('plaintext'));
+    // The warning sits in the same form as the text it is about.
+    ok('session-prompt-warning-is-beside-the-text',
+      document.querySelector('.session-prompt-form #session-prompt-plaintext-warning')?.dataset.w === 'note.plain'
+      && wordsFor('en').note.plain.includes('stored locally in plaintext'));
     ok('session-continuation-stays-distinct-from-new-work',
-      document.querySelector('#session-prompt-section h3')?.textContent
-        .includes('exact live session')
-      && document.querySelector('#workflow-schedule-section h3')?.textContent
-        .includes('new work'));
+      document.querySelector('#session-prompt-section #session-prompt-exact')?.dataset.w === 'note.exact'
+      && wordsFor('en').note.exact.includes('exact live session')
+      && document.querySelector('#session-prompt-section > p')?.dataset.w === 'note.what'
+      && wordsFor('en').note.what.includes('nobody else gets the message')
+      && document.querySelector('#workflow-schedule-section > p')?.dataset.w === 'timetable.saved'
+      && wordsFor('en').timetable.saved.includes('new run'));
     await testLoops(eq);
     await testTemplates(eq);
     testHandoffWarning(ok);

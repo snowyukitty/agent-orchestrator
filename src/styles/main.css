@@ -170,15 +170,13 @@ input[type="checkbox"] { width: 22px; height: 22px; margin-top: 1px; accent-colo
 .block-info { display: grid; gap: 1px; } .block-label { font: 700 19px/1.15 var(--cond); } .block-desc { font-size: 14.5px; line-height: 1.3; }
 
 /* rows */
-:is(.wf-row, .tpl-row, .sched-row) { display: flex; gap: 14px; align-items: center; padding: 11px 0; border-top: 2px solid color-mix(in srgb, var(--text) 16%, transparent); }
-:is(.wf-row, .tpl-row, .sched-row):first-child { border-top: 0; }
+:is(.wf-row, .tpl-row) { display: flex; gap: 14px; align-items: center; padding: 11px 0; border-top: 2px solid color-mix(in srgb, var(--text) 16%, transparent); }
+:is(.wf-row, .tpl-row):first-child { border-top: 0; }
 .wf-main, .tpl-row { flex: 1; min-width: 0; border: 0; background: none; text-align: left; display: flex; align-items: center; gap: 14px; }
 .tpl-row { width: 100%; border-top: 2px solid color-mix(in srgb, var(--text) 16%, transparent); align-items: baseline; } .tpl-main { flex: 1; display: grid; gap: 3px; } .tpl-desc { font-size: 15px; } .tpl-meta { font-size: 14.5px; white-space: nowrap; }
 .wf-main > span { display: grid; min-width: 0; } .mini { flex: none; display: block; }
-:is(.wf-name, .tpl-name, .sched-name) { font: 700 20px/1.2 var(--cond); overflow-wrap: anywhere; } :is(.wf-main, .tpl-row):hover b { text-decoration: underline; text-underline-offset: 4px; }
-.wf-when, .sched-when, .sched-time { font-size: 15px; }
-.sched-empty { padding: 14px 0; }
-.sched-main, .sched-info, .agent-main { flex: 1; min-width: 0; } .sched-right { text-align: right; display: grid; justify-items: end; gap: 4px; } .sched-countdown { font: 700 20px var(--cond); font-variant-numeric: tabular-nums; }
+:is(.wf-name, .tpl-name) { font: 700 20px/1.2 var(--cond); overflow-wrap: anywhere; } :is(.wf-main, .tpl-row):hover b { text-decoration: underline; text-underline-offset: 4px; }
+.wf-when { font-size: 15px; }
 .face { border-radius: 50%; background: var(--soft); display: block; flex: none; }
 
 /* agents: the people */
@@ -189,13 +187,17 @@ input[type="checkbox"] { width: 22px; height: 22px; margin-top: 1px; accent-colo
 .person .face { border-radius: 26px; } .person.out .face { box-shadow: 0 0 0 3px var(--field), 0 0 0 5px var(--mark); } .person.bad .face { filter: grayscale(1); opacity: .6; } .person:is(.out, .bad) .person-state { font-weight: 700; color: var(--warn); }
 .people-none { padding: 10px 0 14px; margin: 0; } .people-none p { margin: 4px 0 0; }
 .agents-entrypoint-row, .agent-dir-row { display: flex; gap: 10px; align-items: center; margin: 5px 0; } :is(.agents-entrypoint-row, .agent-dir-row) .btn { flex: none; } #agents-source label { font-weight: 600; } #agents-entrypoint-status.error, .agent-form-error { color: var(--warn); font-weight: 600; } .agent-field > label { font-weight: 600; }
-.schedule-operation-chip { font-weight: 700; font-size: 14px; border-radius: 99px; background: var(--soft); padding: 2px 10px; white-space: nowrap; }
 
-/* schedules */
-.schedule-section + .schedule-section { margin-top: 30px; } .schedule-section-heading { display: flex; gap: 14px; justify-content: space-between; align-items: flex-start; }
-.plaintext-warning { color: var(--warn); font-weight: 600; font-size: 15px; margin-bottom: 12px; } .session-prompt-form { display: grid; gap: 2px; justify-items: start; } .session-prompt-form > * { width: 100%; } .session-prompt-form > .btn { width: auto; }
-.session-prompt-target-row { display: flex; gap: 12px; align-items: center; margin-bottom: 14px; } .session-prompt-target { flex: 1; overflow-wrap: anywhere; } .session-prompt-shortcuts { display: flex; gap: 8px; margin: -6px 0 14px; }
-.session-prompt-row { align-items: flex-start; } .session-prompt-binding { font: 500 13px var(--mono); overflow-wrap: anywhere; } .session-prompt-preview { font: 500 14px/1.45 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; } .session-prompt-actions { display: flex; gap: 8px; }
+/* schedules: a timetable */
+.schedule-section + .schedule-section { margin-top: 34px; padding-top: 22px; border-top: 2px solid color-mix(in srgb, var(--text) 16%, transparent); } #schedule-list h4:first-child { margin-top: 0; }
+#schedule-list h4 { font: 800 26px/1.1 var(--cond); margin: 24px 0 8px; } #workflow-schedule-section > .modal-hint { margin: 16px 0 12px; }
+.departure { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; align-items: center; gap: 4px 16px; padding: 12px 0; } .departure + .departure { border-top: 2px solid color-mix(in srgb, var(--text) 16%, transparent); }
+.departure-time { align-self: stretch; margin: 0 !important; background: #0b2725; color: #ffe0b0; border-radius: 14px; display: grid; align-content: center; justify-items: center; text-align: center; padding: 10px 4px; } .departure-time b { font: 800 27px/1.05 var(--cond); font-variant-numeric: tabular-nums; } .departure-time small { font-size: 14px; }
+.departure-main { min-width: 0; } .departure-main .mini { margin-bottom: 7px; } .departure h5 { font: 700 23px/1.12 var(--cond); margin: 0 0 2px; overflow-wrap: anywhere; } .departure-main p { margin: 0; } .sched-countdown { font-weight: 700; font-variant-numeric: tabular-nums; } .departure:is(.past, .broken) :is(.departure-time, .mini) { opacity: .55; }
+.plaintext-warning { color: var(--warn); font-weight: 600; font-size: 15px; } .session-prompt-form { display: grid; gap: 2px; padding-top: 8px; } .session-prompt-form > .btn { justify-self: start; }
+.session-prompt-target-row { display: flex; gap: 12px; align-items: center; } .session-prompt-target-row .btn { flex: none; } .session-prompt-target { flex: 1; overflow-wrap: anywhere; } .session-prompt-target code { display: block; } .session-prompt-shortcuts { display: flex; flex-wrap: wrap; gap: 8px; margin: -6px 0 14px; }
+.waiting-note { background: var(--bg); border-radius: 6px 22px 22px 22px; padding: 14px 18px; margin: 0 0 12px; } .waiting-note header { display: flex; align-items: center; gap: 12px; } .waiting-note header > span { flex: 1; min-width: 0; display: grid; } .waiting-note header b { font: 700 21px/1.2 var(--cond); overflow-wrap: anywhere; }
+.session-prompt-preview { font: 500 16px/1.45 var(--sans); white-space: pre-wrap; overflow-wrap: anywhere; margin: 8px 0 10px; max-height: 190px; overflow: auto; } .waiting-note .deeper { margin: 0; border: 0; padding: 0; } .waiting-note code { overflow-wrap: anywhere; } .waiting-note .btn.quiet { background: var(--field); }
 
 /* what is kept one step deeper */
 .deeper { border-top: 2px solid color-mix(in srgb, var(--text) 16%, transparent); padding: 4px 0; margin-top: 14px; }

@@ -154,64 +154,57 @@
         <button class="x" type="button" id="btn-close-schedules" data-w-label="close"></button>
       </div>
       <div class="modal-body schedule-sections">
-        <section class="schedule-section" id="session-prompt-section" aria-labelledby="session-prompt-heading">
-          <div class="schedule-section-heading">
-            <div>
-              <h3 id="session-prompt-heading">Continue this exact live session</h3>
-              <p>Delivers only to the original, lifecycle-confirmed direct-agent PTY. It never launches or retargets work.</p>
-            </div>
-            <span class="schedule-operation-chip">Exact session</span>
-          </div>
-          <div class="plaintext-warning" id="session-prompt-plaintext-warning" role="note">
-            Prompt text is stored locally in plaintext. Never include passwords, tokens, credentials, or other secrets.
-          </div>
-          <div class="session-prompt-form">
-            <div class="session-prompt-target-row">
-              <div class="session-prompt-target" id="session-prompt-target">No target locked.</div>
-              <button class="btn quiet btn-sm" id="btn-use-active-session">Use active session</button>
-            </div>
-            <label class="agent-field session-prompt-text-field">
-              <span>Prompt</span>
-              <textarea id="session-prompt-text" rows="4" maxlength="16000" spellcheck="true"
-                        placeholder="Continue the current task safely…"></textarea>
-            </label>
-            <label class="agent-field">
-              <span>Local date and time</span>
-              <input id="session-prompt-datetime" type="datetime-local">
-            </label>
-            <div class="session-prompt-shortcuts" aria-label="Schedule shortcuts">
-              <button class="btn quiet btn-sm" data-session-prompt-shortcut="1">+1h</button>
-              <button class="btn quiet btn-sm" data-session-prompt-shortcut="5">+5h</button>
-              <button class="btn quiet btn-sm" data-session-prompt-shortcut="24">+24h</button>
-            </div>
-            <label class="agent-field">
-              <span>Repeat every (minutes, optional)</span>
-              <input id="session-prompt-repeat" type="number" min="1" max="525600" step="1" placeholder="One shot">
-            </label>
-            <div class="agent-form-error hidden" id="session-prompt-error" role="alert"></div>
-            <button class="btn" id="btn-create-session-prompt" disabled>Schedule exact-session prompt</button>
-          </div>
-          <div id="session-prompt-list" aria-live="polite">
-            <!-- Durable per-session schedules rendered by JS -->
-          </div>
+        <section class="schedule-section" id="workflow-schedule-section" aria-label="New work" data-w-label="sheet.schedules">
+          <div id="schedule-list"></div>
+          <p class="modal-hint" data-w="timetable.saved"></p>
+          <button class="btn" type="button" id="btn-add-time" data-w="timetable.add"></button>
         </section>
 
-        <section class="schedule-section" id="workflow-schedule-section" aria-labelledby="workflow-schedule-heading">
-          <div class="schedule-section-heading">
-            <div>
-              <h3 id="workflow-schedule-heading">Launch new work</h3>
-              <p>Runs a saved workflow and profile as a new operation after its Schedule block becomes due.</p>
+        <section class="schedule-section" id="session-prompt-section" aria-labelledby="session-prompt-heading">
+          <h3 id="session-prompt-heading" data-w="note.title"></h3>
+          <p data-w="note.what"></p>
+          <div id="session-prompt-list" aria-live="polite"></div>
+          <details class="deeper" id="session-prompt-write">
+            <summary data-w="note.write"></summary>
+            <div class="session-prompt-form">
+              <div class="agent-field">
+                <span data-w="note.to"></span>
+                <div class="session-prompt-target-row">
+                  <div class="session-prompt-target" id="session-prompt-target"></div>
+                  <button class="btn quiet btn-sm" type="button" id="btn-use-active-session" data-w="note.useActive"></button>
+                </div>
+              </div>
+              <label class="agent-field">
+                <span data-w="note.prompt"></span>
+                <textarea id="session-prompt-text" rows="4" maxlength="16000" spellcheck="true" aria-describedby="session-prompt-plaintext-warning" data-w-ph="note.promptPh"></textarea>
+              </label>
+              <p class="plaintext-warning" id="session-prompt-plaintext-warning" role="note" data-w="note.plain"></p>
+              <label class="agent-field">
+                <span data-w="note.when"></span>
+                <input id="session-prompt-datetime" type="datetime-local">
+              </label>
+              <div class="session-prompt-shortcuts" role="group" data-w-label="note.shortcuts">
+                <button class="btn quiet btn-sm" type="button" data-session-prompt-shortcut="1"></button>
+                <button class="btn quiet btn-sm" type="button" data-session-prompt-shortcut="5"></button>
+                <button class="btn quiet btn-sm" type="button" data-session-prompt-shortcut="24"></button>
+              </div>
+              <label class="agent-field">
+                <span data-w="note.repeat"></span>
+                <input id="session-prompt-repeat" type="number" min="1" max="525600" step="1" data-w-ph="note.repeatPh">
+              </label>
+              <div class="agent-form-error hidden" id="session-prompt-error" role="alert"></div>
+              <button class="btn" type="button" id="btn-create-session-prompt" data-w="note.create" disabled></button>
             </div>
-            <span class="schedule-operation-chip">New work</span>
-          </div>
-          <div id="schedule-list">
-            <!-- Scheduled workflow rows rendered by JS -->
-          </div>
+          </details>
+          <details class="deeper">
+            <summary data-w="note.exactTitle"></summary>
+            <p id="session-prompt-exact" data-w="note.exact"></p>
+          </details>
         </section>
       </div>
       <div class="modal-footer">
-        <span class="modal-hint">The app must remain running. Exact-session rows survive restart only as manageable, disabled evidence because PTYs do not.</span>
-        <button class="btn quiet btn-sm" id="btn-refresh-schedules" title="Reload from disk">Refresh</button>
+        <span class="modal-hint" data-w="timetable.stays"></span>
+        <button class="link" type="button" id="btn-refresh-schedules" data-w="timetable.refresh"></button>
       </div>
     </div>
   </aside>
@@ -373,7 +366,7 @@
         <!-- Template rows rendered by JS -->
       </div>
       <div class="modal-footer">
-        <span class="modal-hint">Pick a template to replace the current workflow with a pre-built starting point.</span>
+        <span class="modal-hint" data-w="readyMade.note"></span>
       </div>
     </div>
   </aside>
