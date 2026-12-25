@@ -7,6 +7,8 @@
 // untrusted-input warning (blocks.mjs): their exact text is a promise.
 // ============================================================
 
+import { SHEET_WORDS } from './words-sheets.mjs';
+
 export const LANGS = Object.freeze(['en', 'ja', 'zh-Hant']);
 export const LANG_NAMES = Object.freeze({ en: 'English', ja: '日本語', 'zh-Hant': '繁體中文' });
 
@@ -325,6 +327,8 @@ export const WORDS = {
     hints: { pattern: '可以留空', resultName: '可以留空，例如 research', text: '要打什麼字？', path: '選一個資料夾', command: '例如 npm test', message: '紀錄裡要寫什麼？', now: '現在', browse: '瀏覽', idleUnused: '收集答案時不會用到' },
   },
 };
+
+for (const lang of LANGS) Object.assign(WORDS[lang], SHEET_WORDS[lang]);
 
 let current = 'en';
 /** The language in use. '' or an unknown value follows the system's. */

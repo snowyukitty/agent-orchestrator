@@ -73,7 +73,7 @@ export class WindowView {
     options('language-select', [['', w.more_.languageAuto], ...LANGS.map(lang => [lang, LANG_NAMES[lang]])], this.settings.language);
     options('theme-selector', Object.entries(w.more_.terminals), $('theme-selector').value || 'ps');
     $('start-cards').innerHTML = START_TRIPS.map(id => `<button type="button" data-start="${id}">${tripPicture(id)}<b>${esc(w.starts[id])}</b></button>`).join('');
-    this.app.renderPalette?.(); this.app.sessions?.renderTabs();
+    this.app.renderPalette?.(); this.app.sessions?.renderTabs(); this.app.runs?.applyWords();
   }
 
   // ── Who is who ─────────────────────────────────────────────
@@ -231,7 +231,7 @@ export class WindowView {
     }
   }
   /** The answer as it was brought home, not the terminal it was typed in. */
-  readAnswer() { this.app.readRun(this.run?.runId, this.trip.answers); }
+  readAnswer() { this.app.runs.read(this.run?.runId, this.trip.answers); }
   /** Put the last run away and show the plan again. */
   backToPlan() { if (this.run && isLive(this.trip)) return; this.run = null; this.endNote = false; clearTimeout(this.stirTimer); this.trip = emptyTrip(); this.toast(); this.clock(); this.refresh(); }
   report() {

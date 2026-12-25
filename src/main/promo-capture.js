@@ -118,16 +118,22 @@ const FRAME_STEPS = Object.freeze([
     claim: 'journal-review-boundary',
     evidence: evidenceConfig({
       selectors: [
-        '#runs-list .run-row.selected',
-        '#run-detail .run-detail-head',
+        '#run-detail .trip-head',
+        '#run-detail .trip-story',
         '#run-detail .run-resume-evidence .run-resume-head'
       ],
-      boundary: '#runs-modal .run-journal-layout',
+      boundary: '#runs-body',
       paddingX: 8,
       paddingY: 4,
     }),
     script: `(() => {
       document.getElementById('btn-runs')?.click();
+      const open = (tries) => {
+        const row = document.querySelector('#runs-list .run-row');
+        if (row) row.click();
+        else if (tries > 0) setTimeout(open, 50, tries - 1);
+      };
+      open(12);
       return {
         modalOpen: !document.getElementById('runs-modal')?.classList.contains('hidden'),
         decision: 'required',
