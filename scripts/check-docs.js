@@ -23,6 +23,11 @@ for (const file of ['docs/.nojekyll', 'docs/README.md']) read(file);
 
 // ── Pictures and their receipts ──
 const readme = read('README.md');
+/** Width and height of a lossy WebP, plain or extended. */
+function webpSize(b) {
+  const kind = b.toString('latin1', 12, 16);
+  return kind === 'VP8X' ? [b.readUIntLE(24, 3) + 1, b.readUIntLE(27, 3) + 1] : kind === 'VP8 ' ? [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff] : [0, 0];
+}
 function receipts(folder, expected) {
   let manifest;
   try { manifest = JSON.parse(read(`${folder}/manifest.json`)); } catch { fail(`unreadable manifest: ${folder}`); return []; }
@@ -34,7 +39,8 @@ function receipts(folder, expected) {
     if (!fs.existsSync(at)) { fail(`missing picture: ${folder}/${one.file}`); continue; }
     const bytes = fs.readFileSync(at);
     if (crypto.createHash('sha256').update(bytes).digest('hex') !== one.sha256) fail(`picture is not the one that was taken: ${folder}/${one.file}`);
-    if (bytes.readUInt32BE(16) !== one.width || bytes.readUInt32BE(20) !== one.height) fail(`picture size does not match its receipt: ${folder}/${one.file}`);
+    const [width, height] = one.file.endsWith('.webp') ? webpSize(bytes) : [bytes.readUInt32BE(16), bytes.readUInt32BE(20)];
+    if (width !== one.width || height !== one.height) fail(`picture size does not match its receipt: ${folder}/${one.file}`);
   }
   return manifest.pictures || [];
 }
@@ -45,6 +51,10 @@ for (const one of receipts('docs/assets/readme', ['plan.png', 'waiting.png', 'an
 for (const one of receipts('site/cards', ['card-en.png', 'card-ja.png', 'card-zh-Hant.png', 'scene.png', 'poster.png'])) {
   if (one.file.startsWith('card-') && (one.width !== 1200 || one.height !== 630)) fail(`${one.file} must be 1200×630`);
 }
+
+// The real window, whole and as the part a phone shows, in the reader's language.
+const SHOTS = ['stop', 'runs', 'waiting', 'answer'];
+receipts('site/window', Object.keys(PAGES).flatMap(lang => SHOTS.flatMap(name => [`${lang}-${name}.webp`, `${lang}-${name}-part.webp`])));
 
 // ── The page, once per language ──
 const styles = read('docs/site/page.css');
@@ -69,6 +79,8 @@ for (const [lang, dir] of Object.entries(PAGES)) {
   if (html.includes('site/entry.js') !== (lang === 'en')) fail(`${name}: only the English page chooses a language on a first visit`);
   if (html.split('<details class="langs">').length !== 3) fail(`${name} must have the language menu at the top and at the foot`);
   must('class="skip"', 'keep its skip link');
+  for (const name of SHOTS) must(`site/window/${lang}-${name}.webp" width="1920"`, `show the real window (${name})`);
+  must('href="#now"', 'say near the top what a visitor can do today');
   must(`<link rel="canonical" href="${SITE}${dir}">`, 'keep its canonical address');
   for (const [other, at] of Object.entries(PAGES)) must(`hreflang="${other}" href="${SITE}${at}"`, `point at its ${other} version`);
   must(`<meta property="og:image" content="${SITE}site/card-${lang}.png">`, 'use its own card');

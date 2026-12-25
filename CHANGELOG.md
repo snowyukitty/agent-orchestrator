@@ -54,7 +54,8 @@ the product story; this file keeps the history.
   stage, trip rules and words, copied by `npm run site` and compared by
   `npm run check`, so it cannot drift from the window. English, Japanese and
   Traditional Chinese each have their own text. It loads nothing from
-  elsewhere, works by keyboard, and still tells the story without a script.
+  elsewhere, works by keyboard, and still tells the story without a script. The
+  real window stands beside the drawings, in the reader's language.
 - README pictures and link cards now come from the sample run
   (`npm run pictures`). The old promo capture mode is gone.
 - `npm run sample` opens the real app on made-up accounts and simulated
@@ -89,7 +90,7 @@ the product story; this file keeps the history.
   and enables `remote-start`, whose authorization must name this host and the
   exact request and expires within 60 seconds. `list` shows recent launches
   without content, and task windows open without taking focus under a
-  neutral title. Three rounds of independent Codex review via ATD found
+  neutral title. Three rounds of independent Codex review found
   fail-open session and power views, owner matching by name, a check
   surviving battery, and, repeatedly, unsound pid-and-time reasoning about
   which processes belonged to a task; that reasoning was replaced by
@@ -107,12 +108,12 @@ the product story; this file keeps the history.
   a task on another machine over Matrix's SSH route, sending the request once
   as a bounded private stdin body, with an authorization minted from the
   target's own clock, and reconciles a lost answer by reading status, never
-  by sending again (design settled with `codex:default` through ATD). It
+  by sending again (design settled with `codex:default`). It
   refuses locally, as never sent, when the local Matrix cannot carry a body
-  (`--stdin-file`, snowy-matrix 608e2be). Remote starts are enabled for
-  atlas → npc since 2026-11-08: npc qualified Codex 0.167.0 in a locked
+  (`--stdin-file`). Remote starts are enabled for
+  host-a → host-b since 2026-11-08: host-b qualified Codex 0.167.0 in a locked
   session, the first unattended start ran there to needs-review with its
-  host check passing, and Yukimado 0.18.4 and later watch npc's remote
+  host check passing, and a private controller view watches host-b's remote
   launches on the controller's Machines page.
 
 - **The task host runs real Codex tasks after a live qualification**:
@@ -127,7 +128,7 @@ the product story; this file keeps the history.
   damages printed frames; the host ends the provider before freezing
   evidence; and lifecycle receipts are correlated with the task's own input,
   because Codex's title-generation side turn completes first. An independent
-  Codex review via ATD then found that evidence could be frozen while the
+  Codex review then found that evidence could be frozen while the
   provider might still be writing; collection stability is now a
   qualification axis, and the receipt was re-earned on a seventh turn. No
   containment is claimed: the sandbox stays the account's own policy.

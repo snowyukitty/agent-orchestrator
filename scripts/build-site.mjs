@@ -22,6 +22,7 @@ const read = file => readFileSync(path.join(root, file));
 const text = file => read(file).toString('utf8').replace(/\r\n/g, '\n');
 const esc = value => String(value).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const LANGS = Object.values(COPY);
+const WINDOW = JSON.parse(text('site/window/manifest.json')).pictures;
 const CARD = lang => `site/card-${lang}.png`;
 
 /** Modules the page runs, exactly as the app has them. */
@@ -75,11 +76,16 @@ function page(c) {
   // What the app's own sign says when it stays, and when it went on without somebody.
   const missed = ['missing', 'done'].map(phase => signText(c.lang, { phase, ready: 2, late: 1, total: 3 }));
   const copy = { hero: h, miss: { ...c.miss, sign: missed }, five: c.five, little: c.little, corner: c.corner };
+  // A picture of the real window. A phone gets the part to look at; the link opens the whole one.
+  const shot = (name, [caption, alt], kind = '') => {
+    const file = `${up}site/window/${c.lang}-${name}`, { width, height } = WINDOW.find(one => one.file === `${c.lang}-${name}-part.webp`);
+    return `<figure class="shot ${kind}"><a href="${file}.webp"><picture><source media="(max-width: 640px)" srcset="${file}-part.webp" width="${width}" height="${height}"><img src="${file}.webp" width="1920" height="1200" loading="lazy" decoding="async" alt="${esc(plain(alt))}"></picture><span>${esc(c.real.whole)}</span></a><figcaption>${flow(caption)}</figcaption></figure>`;
+  };
   return `${head(c)}
 <body>
 <!-- Written by scripts/build-site.mjs from site/. Change it there. -->
-<a class="skip" href="#desk">${esc(c.skip)}</a>
-<header class="top"><a class="name" href="./">Agent Orchestrator</a>${langs}</header>
+<a class="skip" href="#real">${esc(c.skip)}</a>
+<header class="top"><div class="who"><a class="name" href="./">Agent Orchestrator</a><p class="tag">${flow(c.tag)}</p></div>${langs}</header>
 <main>
 <section class="hero" id="hero">
 <div class="scene"><svg id="stage" role="group" aria-label="${esc(h.sim)}" hidden></svg><svg class="still" viewBox="0 0 1440 620" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${pic.poster(c, { back, frog: 1.85 })}</svg><svg class="still phone" viewBox="0 0 640 1060" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${pic.poster(c, { back, w: 640, h: 1060, road: 930, bus: 1, frog: 1.7, frogX: 150, frogY: 628, k: 2.5 })}</svg></div>
@@ -93,14 +99,14 @@ function page(c) {
 </div>
 <div class="letter" id="letter" role="region" aria-label="${esc(h.letter[0])}" tabindex="-1" hidden><b>${esc(h.letter[0])}</b><p>${flow(h.letter[1])}</p><p>${flow(h.letter[2])}</p></div>
 </section>
-<div class="about"><p>${flow(h.lead)}</p></div>
+<section class="real" id="real"><div class="in"><h2>${flow(c.real.h)}</h2><div class="lead"><p>${flow(h.lead)}</p><p class="today">${flow(c.real.today)} <a href="#now">${flow(c.real.stand)}</a></p></div>${shot('stop', [c.real.cap, c.real.alt], 'big')}</div></section>
 ${section('desk', 0, `<h2>${flow(c.desk.h)}</h2><p>${flow(c.desk.p)}</p><div class="ttys">${pic.RIDERS.map((r, i) => `<div class="tty"><button type="button" aria-expanded="true">${pic.peek(r.kind)}<span class="bar">${esc(c.desk.names[i])}</span><span class="lines">${c.desk.lines.map(line => `<span>${esc(line)}</span>`).join('')}<i></i></span></button>${said(c.desk.say[i])}</div>`).join('')}</div><p class="after">${flow(c.desk.after)}</p>`)}
 ${section('ask', 1, `<div class="say-it"><h2>${flow(c.ask.h)}</h2><p>${flow(c.ask.p)}</p></div><div class="front"><label for="question">${esc(c.ask.field)}</label><input id="question" maxlength="60" autocomplete="off" value="${esc(c.ask.start)}"><p class="note">${flow(c.ask.note)}</p></div><div class="ears">${pic.listeners().map(one => `<div><p class="heard" aria-hidden="true">${esc(c.ask.start)}</p>${one}</div>`).join('')}</div>`)}
-${section('miss', 2, `<div class="text"><h2>${flow(c.miss.h)}</h2><p>${flow(c.miss.p)}</p><div class="pick" role="group" aria-label="${esc(c.miss.pick)}"><button type="button" data-miss="0" aria-pressed="true">${esc(c.miss.stay)}</button><button type="button" data-miss="1" aria-pressed="false">${esc(c.miss.go)}</button></div>${said(c.miss.say[0], 'id="miss-say" aria-live="polite"')}</div><div class="pic">${pic.miss(missed[0])}</div>`)}
-${section('parcel', 0, `<div class="pic">${pic.parcel(c)}</div><div class="text"><h2>${flow(c.parcel.h)}</h2><p>${flow(c.parcel.p)}</p><details class="open-it"><summary><span class="closed">${esc(c.parcel.open)}</span><span class="opened">${esc(c.parcel.close)}</span></summary><div class="paper"><b>${esc(c.parcel.from)}</b><p>${flow(c.parcel.body)}</p><p class="bad">${flow(c.parcel.bad)}</p></div><p class="after">${flow(c.parcel.after)}</p></details></div>`)}
+${section('miss', 2, `<div class="text"><h2>${flow(c.miss.h)}</h2><p>${flow(c.miss.p)}</p><div class="pick" role="group" aria-label="${esc(c.miss.pick)}"><button type="button" data-miss="0" aria-pressed="true">${esc(c.miss.stay)}</button><button type="button" data-miss="1" aria-pressed="false">${esc(c.miss.go)}</button></div>${said(c.miss.say[0], 'id="miss-say" aria-live="polite"')}</div><div class="pic">${pic.miss(missed[0])}</div>${shot('waiting', c.miss.shot)}`)}
+${section('parcel', 0, `<div class="pic">${pic.parcel(c)}</div><div class="text"><h2>${flow(c.parcel.h)}</h2><p>${flow(c.parcel.p)}</p><details class="open-it"><summary><span class="closed">${esc(c.parcel.open)}</span><span class="opened">${esc(c.parcel.close)}</span></summary><div class="paper"><b>${esc(c.parcel.from)}</b><p>${flow(c.parcel.body)}</p><p class="bad">${flow(c.parcel.bad)}</p></div><p class="after">${flow(c.parcel.after)}</p></details></div>${shot('answer', c.parcel.shot, 'turn')}`)}
 <section class="five" id="five">${pic.five()}<div class="in"><h2>${flow(c.five.h)}</h2><p>${flow(c.five.p)}</p><div class="clock"><output id="hour" for="time">05:00</output><input id="time" type="range" min="3" max="10" step="0.25" value="5" aria-label="${esc(c.five.time)}"><button type="button" id="awake" aria-pressed="true">${esc(c.five.awake)}</button></div>${said(c.five.say.go, 'id="five-say" aria-live="polite"')}<p class="note">${flow(c.five.note)}</p></div></section>
 ${section('little', 1, `<div class="text"><h2>${flow(c.little.h)}</h2><p>${flow(c.little.p)}</p><button class="btn" type="button" id="put">${esc(c.little.put)}</button><p class="said" id="little-say" aria-live="polite"></p></div><div class="pic">${pic.little(c)}</div>`)}
-${section('runs', 2, `<h2>${flow(c.runs.h)}</h2><p>${flow(c.runs.p)}</p><div class="days">${c.runs.days.map((day, i) => `<div class="day"><button type="button" aria-expanded="true"><b>${esc(day)}</b>${pic.dayBus(i === 1)}</button>${said(c.runs.say[i])}</div>`).join('')}</div>`)}
+${section('runs', 2, `<h2>${flow(c.runs.h)}</h2><p>${flow(c.runs.p)}</p><div class="days">${c.runs.days.map((day, i) => `<div class="day"><button type="button" aria-expanded="true"><b>${esc(day)}</b>${pic.dayBus(i === 1)}</button>${said(c.runs.say[i])}</div>`).join('')}</div>${shot('runs', c.runs.shot)}`)}
 ${section('driver', 0, `${pic.driver()}<div class="text"><h2>${flow(c.driver.h)}</h2><p>${flow(c.driver.p)}</p>${c.driver.qa.map(([q, a]) => `<details><summary>${flow(q)}</summary><p>${flow(fill(a))}</p></details>`).join('')}</div>`)}
 ${section('now', 1, `<h2>${flow(c.now.h)}</h2><p>${flow(c.now.p)}</p><p>${flow(c.now.p2)}</p><p><a class="btn" href="${REPO}">${esc(c.now.link)}</a></p><details class="source"><summary>${flow(c.now.source)}</summary><p>${flow(c.now.needs)}</p><pre tabindex="0">git clone ${REPO}.git
 cd agent-orchestrator
@@ -118,7 +124,7 @@ npm run sample</pre><p><a href="${REPO}/blob/main/docs/getting-started.md">${esc
 
 export function build() {
   const out = new Map();
-  for (const c of LANGS) out.set(path.join(c.dir, 'index.html'), Buffer.from(page(c)));
+  for (const c of LANGS) out.set(path.join(c.dir, 'index.html'), Buffer.from(page(c).replaceAll('url(#sp-hill)', 'url(#sp-still)')));
   for (const [from, to] of Object.entries(SHARED)) out.set(`site/${to}`, Buffer.from(text(`src/js/${from}`).replace(/(from '\.[^']*)\.mjs'/g, "$1.js'")));
   for (const [from, to] of [['page.js', 'page.js'], ['pictures.mjs', 'pictures.js'], ['marks.mjs', 'marks.js'], ['start.js', 'start.js'], ['entry.js', 'entry.js']]) out.set(`site/${to}`, Buffer.from(text(`site/${from}`).replaceAll('../src/js/', './').replace(/(from '\.[^']*)\.mjs'/g, "$1.js'")));
   // The colours and letters of the window come first; the page adds to them.
@@ -130,6 +136,7 @@ export function build() {
   const [en] = LANGS, icon = (file, size, extra = {}) => ({ src: `icons/${file}`, sizes: `${size}x${size}`, type: 'image/png', ...extra });
   out.set('site/app.webmanifest', Buffer.from(`${JSON.stringify({ name: 'Agent Orchestrator', short_name: 'Orchestrator', description: en.description, lang: 'en', start_url: '../', scope: '../', display: 'browser', theme_color: '#bfeadd', background_color: '#0c1c2c', icons: [icon('icon-192.png', 192), icon('icon-512.png', 512), icon('icon-512-maskable.png', 512, { purpose: 'maskable' })] }, null, 2)}\n`));
   out.set('404.html', Buffer.from(lost({ langs: LANGS, site: SITE, icon: text('site/icon/out/favicon.svg'), esc, flow, plain })));
+  for (const { file } of WINDOW) out.set(`site/window/${file}`, read(`site/window/${file}`));
   for (const c of LANGS) out.set(CARD(c.lang), read(`site/cards/card-${c.lang}.png`));
   return out;
 }

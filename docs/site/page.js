@@ -19,12 +19,16 @@ const wrap = text => { const out = document.createDocumentFragment(); phrases(te
 const write = (el, text) => { if (el.dataset.now !== text) { el.dataset.now = text; el.replaceChildren(wrap(text)); } };
 
 const paper = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-paper.setAttribute('class', 'paper-defs'); paper.setAttribute('aria-hidden', 'true'); paper.innerHTML = A.defs(); document.body.prepend(paper);
+paper.setAttribute('class', 'paper-defs'); paper.setAttribute('aria-hidden', 'true'); paper.innerHTML = A.defs().replace('id="sp-hill"', 'id="sp-still"'); // the stage moves its own hill paper; the stills keep theirs
+document.body.prepend(paper);
 
 // Every headline of the trip gets the room of the longest, so nothing jumps
 // when the words change, and no head or balloon ever reaches them.
 const sky = { head: 150, talk: 220 };
 function measure() {
+  const words = $('h1').parentElement; words.style.top = ''; const over = document.querySelector('.who').getBoundingClientRect().bottom + 8 - words.getBoundingClientRect().top; // large letters need more room up there
+  const scene = $('stage').parentElement; scene.style.height = '';
+  if (over > 0) { words.style.top = `${words.offsetTop + over}px`; scene.style.height = `${scene.offsetHeight + over * 1.6}px`; }
   const el = $('h1'), was = el.dataset.now ?? el.textContent; let low = -Infinity; // further down the page every place here is below zero
   for (const text of [h.short, h.full, h.out, h.late, h.home, h.write, h.done]) { write(el, text); low = Math.max(low, el.getBoundingClientRect().bottom); }
   write(el, was); const line = $('bubble').hidden ? 64 : $('bubble').offsetHeight + 22;
@@ -136,7 +140,7 @@ const watch = () => { stage.setAwake(seen.hero && seen.page); corner(); };
 new IntersectionObserver(([entry]) => { seen.hero = entry.isIntersecting; watch(); }, { threshold: .08 }).observe($('stage'));
 document.addEventListener('visibilitychange', () => { seen.page = !document.hidden; watch(); });
 const settle = () => { measure(); stage.size(); stage.snap(); stage.set({}); place(); };
-new ResizeObserver(settle).observe($('stage'));
+new ResizeObserver(() => requestAnimationFrame(settle)).observe($('stage'));
 document.fonts?.addEventListener('loadingdone', settle); // a font that comes late makes other lines
 const clock = () => { if (seen.hero && seen.page) { place(); stage.tick(); } setTimeout(clock, plan.bubble || !plan.trip ? 120 : 600); };
 function corner() {
@@ -192,6 +196,11 @@ function park() {
   small.timers.push(setTimeout(() => { pic.classList.add('left'); sayIt(4); }, 7200));
 }
 $('put').addEventListener('click', park);
+
+// Paper cannot be tapped: what is folded is printed open, and folded again.
+let unfolded = [];
+addEventListener('beforeprint', () => { unfolded = all('main details:not([open])'); for (const one of unfolded) one.open = true; });
+addEventListener('afterprint', () => { for (const one of unfolded) one.open = false; unfolded = []; });
 
 // Letters first: the stage measures names, and the wrong font would cut them.
 await document.fonts?.ready; headline(h.short); measure(); say(h.how); hour(); missing(0); show(); clock();

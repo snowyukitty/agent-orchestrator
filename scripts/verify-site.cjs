@@ -15,7 +15,7 @@ const path = require('node:path');
 
 const docs = path.resolve(process.argv.find(arg => arg.startsWith('--docs='))?.slice(7) || path.join(__dirname, '..', 'docs'));
 const SIZES = [[320, 640], [360, 740], [390, 844], [768, 1024], [1024, 768], [1440, 900]], LANGS = { en: '', ja: 'ja/', 'zh-Hant': 'zh-Hant/' };
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.woff2': 'font/woff2' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2' };
 const LIMIT_MS = 240_000;
 const home = path.join(os.tmpdir(), 'ao-site-check'); // its own and always the same one, so none pile up
 fs.mkdirSync(home, { recursive: true });
@@ -57,6 +57,14 @@ async function ride() {
   await until(() => !$('more').hidden, 'the call'); const late = $('h1').textContent, sign = document.querySelector('#stage .b-sign .roll').textContent; await rest(2600); $('go').click(); await rest(200); $('more').click();
   await until(() => $('go').classList.contains('done'), 'the end'); await rest(700); watching = false; look();
   $('more').click(); if ($('letter').hidden) say('the parcel does not open');
+
+  // What it is stands above the headline without touching it, names on the grass can be read, and the real window is as wide as the drawings.
+  if (hit(document.querySelector('.who').getBoundingClientRect(), $('h1').getBoundingClientRect())) say('the headline touches the line above it');
+  const onGrass = $('stage').clientWidth < 640, name = document.querySelector('.actor .q1'); if (onGrass && name && getComputedStyle(name).fill !== 'rgb(20, 61, 58)') say('a pale name on the grass', getComputedStyle(name).fill);
+  if (!document.querySelector('#stage .far path[fill="url(#sp-hill)"], #stage [fill="url(#sp-hill)"]') || document.querySelectorAll('#sp-hill').length !== 1) say('the hills of the stage take somebody else’s paper');
+  const shots = all('.shot img'); if (shots.length !== 4) say('not four pictures of the real window', shots.length);
+  for (const shot of shots) { shot.scrollIntoView(); await until(() => shot.complete && shot.naturalWidth, 'a picture of the real window'); }
+  if (shots[0].getBoundingClientRect().width < Math.min(innerWidth, 1440) * .82) say('the real window is smaller than the drawings', Math.round(shots[0].getBoundingClientRect().width));
 
   // Both language menus: open, on the screen, shut by Escape, and English is where the link says.
   const menus = all('.langs'); if (menus.length !== 2) say('the language menu is not at the top and at the foot', menus.length);

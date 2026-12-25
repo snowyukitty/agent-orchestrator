@@ -12,6 +12,8 @@ One page, three languages, no framework, and no request to any other site.
 | `entry.js` | Which language a first visit to the root address opens in |
 | `lost.mjs` | `404.html`: one file for any wrong address, at any depth, on both hosts; everything is inside it |
 | `icon/` | The app's snowflake redrawn as a vector, its IconFlow contract, review and case, and the built files in `out/` |
+| `window/` | The real window in each language, whole and as the part a phone shows, from `npm run pictures:window` |
+| `DESIGN.md` | Why the page looks like this, what it learned from, and its proof record |
 | `cards/` | Link cards per language, a scene without words, and the poster frame |
 | `fonts/` | Noto Sans TC and JP cut to the characters in use, with their licence |
 
@@ -48,5 +50,22 @@ The icons come from `icon/master.svg`. After changing it, review it again with I
   is unofficial.
 - A film needs its own review in each language before it is published.
 
-Pages serves `docs/`. A mirror exists at <https://agentorch.pages.dev/>.
-Publishing to either is the owner's decision.
+## Publishing
+
+Publishing to either host is the owner's decision. Nothing here uploads anything.
+
+`npm run publish-set` lists exactly what each host would serve, and fails on a
+file nobody decided to publish, a path from a computer, a private machine or
+project name, an address, a secret, or a second canonical address. `npm run
+check` runs it too. Add `-- --names` for the list.
+
+1. **GitHub Pages** serves all of `docs/` from `main`, the Markdown guides
+   included, so **pushing `main` publishes**. The page tells people to clone and
+   run `npm run sample`, so the app and the page have to reach `main` together.
+2. **Mirror**, afterwards: `npm run publish-set -- --out <new folder>` writes the
+   page alone (no guides, no Functions). Upload that folder to the existing Pages
+   project, production branch. Static files only: a request costs nothing there,
+   and `/cdn-cgi/trace` belongs to the host.
+3. The GitHub address is the canonical one on both. Then look at `/`, `/ja/`,
+   `/zh-Hant/`, a wrong address, and the language a first visit gets on the
+   mirror; the live hosts are not part of any check here.

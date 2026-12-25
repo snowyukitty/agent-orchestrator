@@ -21,6 +21,7 @@ export const COPY = {
     title: 'Agent Orchestrator: hold on, we’re one frog short',
     description: 'Give several AI agents the same question and go make tea. A Windows app that waits at the stop until everyone is back. Try the simulation in your browser.',
     skip: 'Skip to what it does', langs: 'Language',
+    tag: 'A Windows app that waits for all your AI agents. No download yet.',
     hero: {
       short: 'Hold on. We’re one frog short.', // at the stop
       late: 'Hold on. We’re one frog short.', // sent out, not back; the same words are true
@@ -47,6 +48,13 @@ export const COPY = {
       read: 'Open the parcel', again: 'Again', stop: 'Stop',
     },
     corner: 'Back to the bus',
+    // The real window, as large as the drawings (site/window, npm run pictures:window).
+    real: {
+      h: 'And this is the real window.',
+      today: 'You can’t download it yet. Today you can play at the stop above, read the code, or run it from source and let pretend agents take the bus.', stand: 'Where things stand',
+      cap: 'The real window, with made-up accounts and pretend terminals. Nobody’s agent was running.', whole: 'See the whole window',
+      alt: 'The app’s window: five accounts wait at a bus stop beside an empty bus, with four ready-made trips below.',
+    },
     desk: {
       h: 'Three terminals are open. Which one is finished?',
       p: 'Go on, pick one. You asked three agents before lunch, and now all three look like this.',
@@ -61,12 +69,14 @@ export const COPY = {
       field: 'Ask them something', start: 'Why is the photo page slow?', note: 'It stays on this page. Nobody is really listening, sorry.',
     },
     miss: {
+      shot: ['The same moment in the real window. One is back with a parcel, one is still working, and the bus hasn’t moved.', 'The app’s window during a trip: the sign on the bus says 1 of 2 back, and a frog is still writing at a tree stump.'],
       h: 'And if the frog never comes back?',
       p: 'You decide that before you leave.',
       stay: 'Stay put', go: 'Go anyway', pick: 'If someone is missing',
       say: ['Nothing goes on without the frog. The answers that did come back are kept.', 'The bus drives on with two answers, and says so. The frog has been informed.'],
     },
     parcel: {
+      shot: ['The write-up, opened in the real window. The warning stands above the words.', 'The app’s window with the records open at a write-up, under a line in red that calls it untrusted input.'],
       h: 'Every parcel has a tag.',
       p: 'Answers come from machines that read the whole internet. So they travel marked as untrusted, and you look inside before anybody with sharp tools does.',
       tag: ['Untrusted', 'Look inside first'], open: 'Open it', close: 'Close it again',
@@ -89,6 +99,7 @@ export const COPY = {
       say: ['', 'Parked. Carry on with your list.', 'One’s back.', 'Two.', 'All three. It has driven off, and left you a parcel.'],
     },
     runs: {
+      shot: ['The real window on a bad day. The trip broke off at “Wait for everyone”, and it says so, with who was aboard.', 'The app’s window with the records open: a trip called Release check broke off at the step Wait for everyone, with its three passengers listed.'],
       h: 'What went wrong on Wednesday?',
       p: 'Every trip stays on record as the bus that made it. The dark window is where to look. Answers are encrypted on your PC and opened only when you ask.',
       days: ['Tuesday', 'Wednesday', 'Thursday'],
@@ -125,6 +136,7 @@ export const COPY = {
     title: 'Agent Orchestrator：ちょっと待って、カエルがまだ',
     description: '同じ質問をいくつかの AI エージェントに投げたら、お茶でもどうぞ。全員が戻るまで発車しない Windows アプリです。ブラウザーでお試し運行できます。',
     skip: '本文へ進む', langs: '言語',
+    tag: 'AI エージェントの帰りを待つ Windows アプリ。まだ配布前です。',
     hero: {
       short: 'ちょっと|待って。カエルが|まだ。',
       late: 'ちょっと|待って。カエルが|戻りません。',
@@ -151,6 +163,13 @@ export const COPY = {
       read: '荷物を開ける', again: 'もう一回', stop: '停止',
     },
     corner: 'バスに戻る',
+    // The real window, as large as the drawings (site/window, npm run pictures:window).
+    real: {
+      h: '本物の|ウィンドウは、|こちらです。',
+      today: 'ダウンロードはまだできません。今日できるのは、上のバス停で遊ぶこと、コードを読むこと、そしてソースから起動して、見せかけのエージェントをバスに乗せてみることです。', stand: 'いま、どこまで来たか',
+      cap: '本物のウィンドウです。アカウントは架空、端末は見せかけ。だれのエージェントも動いていません。', whole: 'ウィンドウ全体を見る',
+      alt: 'アプリのウィンドウ。空のバスの横で五つのアカウントが待ち、下には用意された路線が四つ並んでいます。',
+    },
     desk: {
       h: '端末が|三つ。終わったのは、どれ？',
       p: 'ひとつ選んでみてください。昼前に3人へ頼んで、戻ってきたら全部この画面です。',
@@ -165,12 +184,14 @@ export const COPY = {
       field: '聞いてみたいこと', start: '写真のページが遅いのはなぜ？', note: '書いた内容はこのページから出ません。本当はだれも聞いていないんです。すみません。',
     },
     miss: {
+      shot: ['本物のウィンドウでの、同じ瞬間。ひとりは荷物を持って戻り、もうひとりは仕事中。バスは動いていません。', '運行中のウィンドウ。バスの表示は「あと1人」。カエルが切り株でまだ書いています。'],
       h: 'カエルが、戻って|こなかったら？',
       p: 'それは出かける前に決めておきます。',
       stay: '出ないで待つ', go: 'かまわず出る', pick: 'だれか戻らないとき',
       say: ['カエル抜きでは先へ進みません。戻ってきた答えは、ちゃんと取ってあります。', '答えふたつで先へ進み、欠けていることも伝えます。カエルにも伝えました。'],
     },
     parcel: {
+      shot: ['本物のウィンドウで開いた、まとめ。注意書きは、本文より上にあります。見本の答えは英語です。', 'ウィンドウで記録を開いたところ。まとめの上に、信頼できない入力だと赤い字で書いてあります。'],
       h: '荷物には、かならず|荷札を。',
       p: '答えを書くのは、インターネットじゅうを読む機械です。だから「信頼できない入力」の札を付けて運びます。だれかが刃物を握る前に、まず中身を見てください。',
       tag: ['信頼できない入力', '先に中身を確認'], open: '開けてみる', close: '閉じる',
@@ -193,6 +214,7 @@ export const COPY = {
       say: ['', '停まりました。買い物メモの続きをどうぞ。', 'ひとり戻りました。', 'ふたり。', '全員です。荷物を置いて、走っていきました。'],
     },
     runs: {
+      shot: ['うまくいかなかった日の、本物のウィンドウ。どこで止まったか、だれが乗っていたかが残っています。', 'ウィンドウで記録を開いたところ。「Release check」が途中で止まったことと、乗っていた三人が出ています。'],
       h: '水曜日に、何があった？',
       p: '運行は一回ずつ、そのときのバスの姿で残ります。暗い窓があれば、そこが見どころ。答えはこのパソコンの中で暗号化され、開くのはあなたが頼んだときだけです。',
       days: ['火曜日', '水曜日', '木曜日'],
@@ -229,6 +251,7 @@ export const COPY = {
     title: 'Agent Orchestrator：等一下，青蛙還沒回來',
     description: '把同一個問題丟給幾個 AI agent，你就去泡杯茶吧。這個 Windows app 會等到大家都回來才開車。在瀏覽器裡就能試開一趟。',
     skip: '跳到內容', langs: '語言',
+    tag: '等每個 AI agent 都回來的 Windows app。還不能下載。',
     hero: {
       short: '等一下，青蛙還沒來。',
       late: '等一下，青蛙還沒回來。',
@@ -255,6 +278,13 @@ export const COPY = {
       read: '打開包裹', again: '再一趟', stop: '停車',
     },
     corner: '回到車上',
+    // The real window, as large as the drawings (site/window, npm run pictures:window).
+    real: {
+      h: '真的視窗，|長這樣。',
+      today: '現在還不能下載。今天你可以在上面的站牌玩一趟、讀程式碼，或是從原始碼啟動，請幾個假的 agent 上車試試。', stand: '目前開到哪裡了',
+      cap: '這是真的視窗。帳號是編的，終端機是假的，沒有任何人的 agent 在跑。', whole: '看整個視窗',
+      alt: 'app 的視窗：五個帳號在空車旁邊等著，下面有四條現成的路線。',
+    },
     desk: {
       h: '開了|三個終端機，哪一個|做完了？',
       p: '猜一個。中午前請了三個 agent 幫忙，回來一看，三個都長這樣。',
@@ -269,12 +299,14 @@ export const COPY = {
       field: '問大家一件事', start: '照片頁為什麼這麼慢？', note: '你寫的字不會離開這一頁。其實沒有人在聽，抱歉。',
     },
     miss: {
+      shot: ['真的視窗裡，同一個時刻。一位帶著包裹回來了，一位還在忙，車沒有動。', '行車中的視窗：車上的牌子寫著「還差1位」，青蛙還趴在樹樁上寫。'],
       h: '那要是|青蛙|沒回來呢？',
       p: '出發前，你先決定。',
       stay: '不開車', go: '照樣開', pick: '有人沒回來的時候',
       say: ['少了青蛙，後面就不會繼續。已經回來的答案都幫你留著。', '車帶著兩份答案往前開，也會說明少了一份。已經通知青蛙了。'],
     },
     parcel: {
+      shot: ['在真的視窗裡打開整理好的答案。警告就在內文上面。範例的答案是英文。', '視窗裡打開了執行紀錄：整理好的答案上方，用紅字標明這是不受信任的輸入。'],
       h: '每個包裹|都有牌子。',
       p: '寫答案的機器，讀的是整個網路。所以每一份都標著「不受信任」，在別人拿起利器之前，請你先打開看看。',
       tag: ['不受信任', '請先看過內容'], open: '打開看看', close: '關起來',
@@ -297,6 +329,7 @@ export const COPY = {
       say: ['', '停好了，你繼續寫。', '回來一位。', '兩位。', '三位都到了。車開走了，留了一個包裹給你。'],
     },
     runs: {
+      shot: ['出狀況那天的真視窗。停在哪一步、車上有誰，都記著。', '視窗裡打開的執行紀錄：Release check 這一趟中途停下，下面列著車上的三位。'],
       h: '星期三|到底|怎麼了？',
       p: '每一趟都會留下當時那台車的樣子。哪扇窗是暗的，就從那裡看起。答案在你的電腦上加密，你要看的時候才會打開。',
       days: ['星期二', '星期三', '星期四'],
