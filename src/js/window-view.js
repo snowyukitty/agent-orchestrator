@@ -110,7 +110,7 @@ export class WindowView {
       hello: empty && this.planning ? (everyone || !this.accountsKnown ? { big: everyone ? w.whos : '', small: everyone ? w.whosHow : w.looking } : { big: w.nobody, small: w.nobodyHow }) : null,
       writer: this.writerShown()?.key || null,
       sign: this.signNow({ crew, ready, late, total }),
-      stop: this.planning || index < 0 ? null : { index, type: trip.kind || stops[index].blocks[0].type, title: this.stopTitle(stops[index]), step: w.step(index + 1, stops.length), line: now ? this.lastLine.get(this.app.engine.currentProcessId) || '' : '' },
+      stop: this.planning || index < 0 || trip.phase === 'done' ? null : { index, type: trip.kind || stops[index].blocks[0].type, title: this.stopTitle(stops[index]), step: w.step(index + 1, stops.length), line: now ? this.lastLine.get(this.app.engine.currentProcessId) || '' : '' },
       sky: this.planning ? 0 : trip.phase === 'done' ? 1 : total ? ready / total : .3,
       moodOf: (id, at) => this.mood(id, at),
     });
@@ -390,6 +390,8 @@ export class WindowView {
     const mine = new Set(stop?.blocks.map(b => b.id));
     for (const el of document.querySelectorAll('#block-list .workflow-block')) {
       el.classList.toggle('elsewhere', one && !mine.has(el.dataset.blockId));
+      el.classList.toggle('lead', one && el.dataset.blockId === stop.blocks[0].id);
+      el.classList.toggle('solo', one && stop.blocks.length === 1);
       const block = this.app.workflow.blocks.find(b => b.id === el.dataset.blockId), icon = el.querySelector('.block-header .sign');
       if (block?.type === 'agentStart' && icon) { const p = this.who(block.params.profileId); if (p.kind) icon.outerHTML = face(p.kind, tint(p.tint), 44); }
     }

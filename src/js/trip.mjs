@@ -10,6 +10,8 @@
 /** Output within this many ms counts as writing. */
 export const WRITING_MS = 3000;
 const CAME = new Set(['match', 'idle']);
+/** Somebody pressed Stop. That says nothing about the lane. */
+const CALLED_OFF = new Set(['cancelled', 'canceled', 'aborted', 'stopped']);
 
 export const emptyTrip = () => ({
   phase: 'plan',        // plan | riding | waiting | missing | done | failed | stopped
@@ -74,10 +76,10 @@ export function reduceTrip(trip, event) {
       return target ? patch(trip, target, { seen: event.at }) : trip;
     }
     case 'join': {
-      if (!event.sessionId) return trip;
+      if (!event.sessionId || CALLED_OFF.has(event.reason)) return trip;
       const target = lane(trip, item => item.sessionId === event.sessionId);
       if (!target) return trip;
-      const came = CAME.has(event.reason);
+      const came = event.came ?? CAME.has(event.reason);
       const next = patch(trip, target, {
         state: came ? 'back' : 'late', reason: event.reason, since: event.at, parcel: came && trip.carries,
       });
@@ -85,7 +87,7 @@ export function reduceTrip(trip, event) {
     }
     case 'waited': {
       const target = lane(trip, item => item.sessionId === event.sessionId);
-      if (!target) return trip;
+      if (!target || CALLED_OFF.has(event.reason)) return trip;
       return patch(trip, target, { state: CAME.has(event.reason) ? 'back' : 'late', reason: event.reason, since: event.at });
     }
     case 'exit': {

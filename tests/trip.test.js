@@ -63,6 +63,18 @@ test('missing, failed and stopped are three different endings', async () => {
   assert.equal(play(trip, [...OUT.slice(0, 1), { type: 'complete', status: 'failed' }]).phase, 'failed');
 });
 
+test('pressing Stop does not turn working agents into missing ones', async () => {
+  const trip = await load();
+  const end = play(trip, [...OUT, { type: 'join', sessionId: 's1', reason: 'cancelled', came: false, at: 2 }, { type: 'complete', status: 'stopped' }]);
+  assert.deepEqual(end.lanes.map(l => l.state), ['out', 'out']);
+  assert.equal(trip.laneMood(end.lanes[0], 5, trip.isLive(end)).mood, 'unwatched');
+});
+
+test('an answer that broke off is not a parcel, whatever ended the wait', async () => {
+  const trip = await load();
+  assert.equal(play(trip, [...OUT, { type: 'join', sessionId: 's1', reason: 'idle', came: false, at: 2 }]).lanes[0].state, 'late');
+});
+
 test('a terminal that closes early has left; one that closes after answering has not', async () => {
   const trip = await load();
   const end = play(trip, [...OUT, { type: 'join', sessionId: 's1', reason: 'match', at: 2 }, { type: 'exit', sessionId: 's1', at: 3 }, { type: 'exit', sessionId: 's2', at: 3 }]);

@@ -16,7 +16,7 @@ const busAt = document.getElementById('bus');
 const parcelAt = document.getElementById('parcel');
 stage.insertAdjacentHTML('afterbegin', A.defs(['ink', 'plum', 'plumL', 'creamUp']));
 
-const bus = new Bus(busAt, { names: false });
+const bus = new Bus(busAt, { names: false, oneDeck: DRAWN_SEATS });
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const slide = A.spring(0, 60, 13);
 let progress = null;

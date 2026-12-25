@@ -169,7 +169,7 @@ const busLength = (n) => TAIL + Math.max(n, 0) * WIN + DOOR + CAB;
 const wheel = (x) => `<g transform="translate(${x} -29)"><g class="wheel">${el(0, 0, 29, 29, '#2c2140', 'creamUp')}${el(0, 0, 15, 15, P.cream, 'plum')}${el(0, -8, 2.4, 2.4, INK)}${el(7, 4, 2.4, 2.4, INK)}${el(-7, 4, 2.4, 2.4, INK)}</g></g>`;
 // A long team gets an upper deck instead of a longer bus. `up` is how far the
 // roof has risen: 0 for one deck, DECK for two.
-const DECK = 132;
+const DECK = 146;
 function busBody(len, up = 0) {
   const d = DOOR + CAB, x = len - d;                    // where the door begins
   const f = len;                                       // nose
@@ -178,9 +178,9 @@ function busBody(len, up = 0) {
   return pa(shell, P.bus, 'plumL') + pa(skirt, 'var(--skirt,#fff8e6)', null) +
     ln(`M 2 -112 H ${x + 58} C ${x + 100} -112 ${x + 112} -84 ${f} -84`, INK, 4) +
     // the upper deck's name board, front window and floor
-    (up > 60 ? pa(`M 3 -240 H ${f - 82} V -198 H 3 Z`, 'var(--skirt,#fff8e6)', null)
-      + pa(`M ${x + 14} ${-190 - up} H ${f - 108} Q ${f - 92} ${-190 - up} ${f - 90} ${-176 - up} V -254 H ${x + 14} Z`, 'var(--glass)', 'creamUp')
-      + ln(`M 3 -240 H ${f - 82} M 3 -198 H ${f - 80}`, INK, 3.5) : '') +
+    (up > 60 ? pa(`M 3 ${-108 - up} H ${f - 82} V -198 H 3 Z`, 'var(--skirt,#fff8e6)', null)
+      + pa(`M ${x + 14} ${-190 - up} H ${f - 108} Q ${f - 92} ${-190 - up} ${f - 90} ${-176 - up} V ${-122 - up} H ${x + 14} Z`, 'var(--glass)', 'creamUp')
+      + ln(`M 3 ${-108 - up} H ${f - 82} M 3 -198 H ${f - 80}`, INK, 3.5) : '') +
     // roof rack and hood
     ln(`M 30 ${-230 - up} H ${x + 18} M 40 ${-230 - up} V ${-222 - up} M ${x + 6} ${-230 - up} V ${-222 - up}`, INK, 4) +
     ln(`M ${f - 52} -110 L ${f - 14} -106`, P.busDeep, 4) +

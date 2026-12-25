@@ -1181,8 +1181,8 @@ class App {
       }
     };
 
-    engine.onAgentJoinProgress = ({ blockId, index, ready, total, session, reason }) => {
-      view.event({ type: 'join', sessionId: session?.id, reason });
+    engine.onAgentJoinProgress = ({ blockId, index, ready, total, session, reason, came }) => {
+      view.event({ type: 'join', sessionId: session?.id, reason, came });
       if (!this._visualizedRunId || this.workflow?.id !== this._visualizedRunId) return;
       const el = blockId ? this._blockElById(blockId) : this._blockElAt(index);
       const header = el?.querySelector('.block-header');

@@ -823,6 +823,7 @@ export class ExecutionEngine {
             total,
             session: { id: session.id, label: session.label },
             reason,
+            came: laneReady,
           });
           return { session, result, ready: laneReady, reason };
         } catch (error) {

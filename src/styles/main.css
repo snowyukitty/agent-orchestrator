@@ -29,7 +29,10 @@ code { font: 500 .93em/1.4 var(--mono); }
 .bd text { fill: #143d3a; } .bd .b1 { font-size: 27px; } .bd .b2 { font: 600 16px var(--sans); } .bd .b3 { font: 500 15px var(--mono); fill: #d6ecc0; }
 
 /* ── Header ── */
-.top { position: fixed; inset: 0 0 auto; height: 72px; padding: 0 24px 0 28px; display: flex; align-items: center; gap: 8px; z-index: 3; pointer-events: none; }
+.top { position: fixed; inset: 0 0 auto; height: 72px; padding: 0 24px 0 28px; display: flex; align-items: center; gap: 8px; z-index: 3; pointer-events: none; container-type: inline-size; }
+.sheet-open .top { right: var(--sheet); padding-right: 14px; }
+/* Beside a sheet the menu stays only where it fits; Escape closes the sheet. */
+@container (max-width: 840px) { .sheet-open nav { display: none; } }
 .top > * { pointer-events: auto; }
 .workflow-info { display: flex; align-items: center; gap: 4px; margin-right: auto; min-width: 0; }
 .workflow-name { border: 0; background: none; padding: 2px 6px; font: 800 34px/1.15 var(--cond); max-width: min(46vw, 640px); min-width: 60px; field-sizing: content; text-overflow: ellipsis; border-radius: 10px; }
@@ -131,11 +134,11 @@ nav small { font-weight: 500; font-size: 15px; margin-left: 6px; } nav small:emp
 
 /* fields */
 .block-param, .agent-field { display: grid; gap: 5px; margin: 0 0 15px; } .block-param > span:first-child:not(.pair), .agent-field > span:first-child, .agents-entrypoint-setting > label { font-weight: 600; }
-.sheet :is(input:not([type="checkbox"]), select, textarea):not(.quick-input, .quick-target) { border: 2px solid var(--text); border-radius: 12px; background: transparent; padding: 8px 12px; min-height: 46px; width: 100%; min-width: 0; }
+.sheet :where(input:not([type="checkbox"]), select, textarea):not(.quick-input, .quick-target) { border: 2px solid var(--text); border-radius: 12px; background: transparent; padding: 8px 12px; min-height: 46px; width: 100%; min-width: 0; }
 .sheet select option, .band select option { background: var(--field); color: var(--text); }
 .sheet textarea { resize: vertical; min-height: 96px; line-height: 1.42; }
 .sheet .short :is(input, select) { width: 160px; }
-.pair { display: flex; gap: 10px; align-items: center; } .sheet .pair .human { width: 116px; flex: none; } .sheet .pair .human-unit { width: 130px; } .pair .btn { flex: none; }
+.pair { display: flex; gap: 10px; align-items: center; } .sheet .pair .human { width: 116px; flex: none; } .sheet .pair .human-unit { width: auto; min-width: 130px; flex: none; } .pair .btn { flex: none; }
 .check { display: flex; gap: 11px; align-items: flex-start; } .check > span { font-weight: 500 !important; }
 input[type="checkbox"] { width: 22px; height: 22px; margin-top: 1px; accent-color: #c93a1c; flex: none; }
 .param-security-warning { color: var(--warn); font-weight: 600; font-size: 14.5px; line-height: 1.35; } .param-security-warning[data-idle] { font-weight: 500; }
@@ -150,6 +153,7 @@ input[type="checkbox"] { width: 22px; height: 22px; margin-top: 1px; accent-colo
 .block-actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 14px; }
 .block-connector { display: none; } .elsewhere { display: none; }
 .one-stop .block-actions, .one-stop .drag-handle, .one-stop .block-step-number, .one-stop #steps-note { display: none; }
+.one-stop .solo .block-header { display: none; } .one-stop .workflow-block.lead { border-top: 0; padding-top: 4px; } .one-stop .workflow-block.nested { margin-left: 0; padding-left: 0; box-shadow: none; }
 #editor-panel:not(.one-stop) #btn-steps { display: none; }
 .workflow-block.executing { box-shadow: inset 6px 0 0 var(--hot); padding-left: 16px; } .workflow-block.done { box-shadow: inset 6px 0 0 var(--text); padding-left: 16px; } .workflow-block.error { box-shadow: inset 6px 0 0 var(--mark); padding-left: 16px; }
 .workflow-block.unmatched .block-type-label { color: var(--warn); }

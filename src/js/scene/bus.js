@@ -12,7 +12,7 @@ const { P, INK, pa, el, ln } = A;
 export const ONE_DECK = 6;
 export const SEATS = 12;
 /** Windows along one side for so many passengers. */
-export const columnsFor = (n) => (n > ONE_DECK ? Math.ceil(Math.min(n, SEATS) / 2) : Math.max(n, 0));
+export const columnsFor = (n, one = ONE_DECK) => (n > one ? Math.ceil(Math.min(n, SEATS) / 2) : Math.max(n, 0));
 
 let uid = 0;
 const cap = `<g>${pa('M -23 -100 C -22 -116 22 -116 23 -100 Q 0 -107 -23 -100 Z', INK)}${pa('M -25 -101 Q 0 -112 25 -101 Q 30 -96 24 -95 Q 0 -103 -24 -95 Q -30 -96 -25 -101 Z', '#0d2a28')}${el(0, -108, 4, 4, P.apricot)}</g>`;
@@ -20,7 +20,7 @@ const GLASS = 'x="5" y="-194" width="84" height="74" rx="12"';
 
 export class Bus {
   constructor(g, o = {}) {
-    this.g = g; this.o = o; this.id = ++uid; this.seats = []; this.ghost = false; this.wheelAngle = 0; this.signText = null; this.key = null;
+    this.g = g; this.o = o; this.one = o.oneDeck || ONE_DECK; this.id = ++uid; this.seats = []; this.ghost = false; this.wheelAngle = 0; this.signText = null; this.key = null;
     this.len = A.spring(A.busLength(0), 70, 12); this.up = A.spring(0, 70, 13); this.door = A.spring(0, 90, 16); this.kneel = A.spring(0, 80, 14);
     g.innerHTML = '<g class="b-body"></g>' + `<g class="b-driver" ${o.driver ? 'role="button" tabindex="0"' : ''}></g>` + '<g class="b-seats"></g><g class="b-door"></g><g class="b-w1"></g><g class="b-w2"></g><g class="b-parcels"></g><g class="b-sign"></g>';
     for (const k of ['body', 'driver', 'seats', 'door', 'w1', 'w2', 'parcels', 'sign']) this[`$${k}`] = g.querySelector(`.b-${k}`);
@@ -64,7 +64,7 @@ export class Bus {
     this.$ghost = this.$seats.querySelector('.ghost');
   }
   get count() { return this.seats.length + (this.ghost ? 1 : 0); }
-  fit() { this.len.to = A.busLength(columnsFor(this.count)); this.up.to = this.count > ONE_DECK ? A.DECK : 0; }
+  fit() { this.len.to = A.busLength(columnsFor(this.count, this.one)); this.up.to = this.count > this.one ? A.DECK : 0; }
   /** How tall it stands with its sign, once it has settled. */
   get height() { return 294 + this.up.to; }
   text() {
@@ -92,7 +92,7 @@ export class Bus {
   snap() { this.len.snap(); this.up.snap(); this.door.snap(); this.kneel.snap(); this.seats.forEach((s) => { s.inK.snap(); s.box.snap(); }); }
   /** Which window a passenger has: the upper deck fills first. */
   place(i, n) {
-    const cols = Math.max(1, columnsFor(n)), two = n > ONE_DECK;
+    const cols = Math.max(1, columnsFor(n, this.one)), two = n > this.one;
     return { col: two && i >= cols ? i - cols : i, upper: two && i < cols, cols };
   }
   draw() {
@@ -103,7 +103,7 @@ export class Bus {
     this.$driver.setAttribute('transform', `translate(${x} 0)`);
     this.$w1.setAttribute('transform', 'translate(74 0)'); this.$w2.setAttribute('transform', `translate(${L - 66} 0)`);
     if (this.wheelAngle !== this.lastW) { for (const w of [this.$w1, this.$w2]) w.querySelector('.wheel').setAttribute('transform', `rotate(${this.wheelAngle})`); this.lastW = this.wheelAngle; }
-    const n = this.count, room = (x - A.TAIL) / Math.max(1, columnsFor(n)), k = A.clamp(room / A.WIN, 0.05, 1), deck = A.clamp(up / A.DECK);
+    const n = this.count, room = (x - A.TAIL) / Math.max(1, columnsFor(n, this.one)), k = A.clamp(room / A.WIN, 0.05, 1), deck = A.clamp(up / A.DECK);
     this.seats.forEach((s, i) => {
       const at = this.place(i, n), sx = A.TAIL + at.col * room, y = at.upper ? -up : 0; s.x = sx + room / 2; s.y = -232 - up;
       s.el.setAttribute('transform', `translate(${sx} ${y}) scale(${k} ${at.upper ? Math.max(0.05, deck) : 1})`);
@@ -114,7 +114,7 @@ export class Bus {
     });
     this.$ghost.setAttribute('visibility', this.ghost ? 'visible' : 'hidden');
     if (this.ghost) { const at = this.place(this.seats.length, n); this.$ghost.setAttribute('transform', `translate(${A.TAIL + at.col * room} ${at.upper ? -up : 0}) scale(${k} 1)`); }
-    const sx = columnsFor(n) > 1 ? x + 40 : Math.max((this.signW || 0) / 2 + 6, L * 0.46);
+    const sx = columnsFor(n, this.one) > 1 ? x + 40 : Math.max((this.signW || 0) / 2 + 6, L * 0.46);
     this.$sign.setAttribute('transform', `translate(${Math.min(sx, L - (this.signW || 0) / 2 + 30)} ${-up})`);
   }
 }
