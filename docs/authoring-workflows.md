@@ -153,7 +153,7 @@ Then check the two things the document cannot promise:
 ## Worked example
 
 Two accounts pre-warmed on the same clock minute — the shape the
-**Usage-window pre-warm (two accounts)** template loads:
+**Start the 5-hour window early** trip loads:
 
 ```json
 {

@@ -20,7 +20,7 @@ chance to record completion. Retrying that visit automatically could submit a
 prompt twice, run a command twice, or arm hibernate twice.
 
 The current build therefore starts with a conservative, metadata-only evidence
-assessment. When that gate is not blocked, **📖 Runs** exposes **Inspect
+assessment. When that gate is not blocked, **Runs** exposes **Inspect
 protected evidence**: an explicit, revision-bound main-process preflight that
 decrypts locally and returns redacted facts. It deliberately exposes no Resume
 button and always reports `executionAvailable: false`.

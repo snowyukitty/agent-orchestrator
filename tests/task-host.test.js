@@ -862,7 +862,7 @@ test('the host policy is exact, and only its profile sets the limits', (t) => {
   const file = path.join(dir, 'policy.json');
   assert.equal(readPolicy(file).status, 'absent');
   const valid = {
-    schema: 1, kind: POLICY_KIND, revision: 3, hostId: 'snowy-npc', profile: 'light', ownerSid: TEST_SID, remoteStarts: 'enabled',
+    schema: 1, kind: POLICY_KIND, revision: 3, hostId: 'host-b', profile: 'light', ownerSid: TEST_SID, remoteStarts: 'enabled',
   };
   fs.writeFileSync(file, JSON.stringify(valid));
   const policy = readPolicy(file);
@@ -871,7 +871,7 @@ test('the host policy is exact, and only its profile sets the limits', (t) => {
   for (const bad of [
     { ...valid, profile: 'unlimited' },
     { ...valid, remoteStarts: true },
-    { ...valid, hostId: 'Snowy NPC' },
+    { ...valid, hostId: 'Host B' },
     { ...valid, maxActiveTasks: 9 },
     { ...valid, revision: 0 },
     { ...valid, ownerSid: 'snowy' },

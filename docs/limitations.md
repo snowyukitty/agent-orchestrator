@@ -110,7 +110,7 @@ does not have. Everything below is current for v0.4.0.
   host-run checks execute the repository's scripts unsandboxed. Codex needs a
   per-workspace `codexProjectTrust` opt-in, which also lets it load that
   repository's project settings. The host is off by default. Remote starts
-  are enabled only for atlas → npc ([policy](w2b-unattended-policy.md)), over
+  are enabled only for host-a → host-b ([policy](w2b-unattended-policy.md)), over
   Matrix's SSH route, and need a Matrix with `remote exec --stdin-file`. The
   target's host needs the owner logged on: it starts at that logon if
   `scripts/task-host-logon.ps1` is registered, and nothing can start it, or

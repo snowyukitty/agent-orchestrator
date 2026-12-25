@@ -100,7 +100,7 @@ timetable at the top of the same sheet. See the
 - **Parallel research → synthesis** — fan one question out to two accounts,
   collect one explicit framed result from each with a named **Join Agents**,
   and hand the complete bundle to a synthesis prompt. Template of the same
-  name; results are journaled and inspectable under **📖 Runs**.
+  name; results are journaled and inspectable under **Runs**.
 
 ## Where things live
 
@@ -110,7 +110,7 @@ timetable at the top of the same sheet. See the
   `%APPDATA%/agent-orchestrator/session-prompt-schedules.json` (bounded,
   atomic, local plaintext; never store secrets).
 - Run journal: encrypted with the OS keychain via Electron `safeStorage`,
-  inspectable in-app under **📖 Runs**. History loads in stable cursor pages.
+  inspectable in-app under **Runs**. History loads in stable cursor pages.
   Retention by terminal-run count and/or age is previewed before confirmation;
   it never runs automatically and never deletes an active run. Interrupted-run
   detail reports whether evidence is blocked, ambiguous, or a recorded boundary.

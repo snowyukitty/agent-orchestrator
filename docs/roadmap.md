@@ -5,7 +5,7 @@ purpose — items land when they are verified, not when a calendar says so.
 
 ## Now (v0.4.x polish)
 
-- **Truncation visibility** — the 📖 Runs view surfaces a journal-truncated
+- **Truncation visibility** — the Runs view surfaces a journal-truncated
   run with the exhausted budget named (shipped).
 - **Public page** — a trip you can play, on GitHub Pages at
   <https://snowyukitty.github.io/agent-orchestrator/>, mirrored on Cloudflare

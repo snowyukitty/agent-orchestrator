@@ -1,6 +1,6 @@
 # Unattended remote starts (W2b policy)
 
-Status: **enabled for atlas → npc since 2026-11-08** (npc's `policy.json` revision 2); every other direction is off.
+Status: **enabled for host-a → host-b since 2026-11-08** (host-b's `policy.json` revision 2); every other direction is off. A
 task host may start a task requested from another of the owner's machines,
 with nobody at the target. It extends the [task host](task-host.md) contract;
 nothing here is enabled until the gates in [Before the first unattended start](#before-the-first-unattended-start)
@@ -8,21 +8,19 @@ are demonstrated. [Progress](#progress) says which are.
 
 ## Owner decisions (2026-10-30)
 
-- **Machines.** `snowy-atlas` and `snowy-npc` are twin primary workstations.
-  `snowy-legacy` is a third work machine with lower privileges.
-  `snowy-campus` is a laptop with similar privileges to legacy but weak
-  hardware, for simple work only.
+- **Machines.** Two primary workstations, called `host-a` and `host-b` here, a
+  secondary machine with lower privileges, and a laptop for simple work.
 - **Providers.** A target accepts Codex and Antigravity first, then Grok and
   Claude. Each needs its own adapter qualification on each target.
 - **No target confirmation.** The controller's request is the authorization;
   the owner is often away, so a start never waits for a person at the target.
 - **The session-state policy** below was delegated to the implementer and
-  settled with an independent analysis by `codex:default` through ATD
+  settled with an independent analysis by `codex:default`
   (advisory, 2026-10-30), adopted except where [Deviations](#deviations-from-the-advice)
   says otherwise.
 
-The first direction is **atlas → npc**. npc → atlas is a separate enrollment on
-atlas under the same rules.
+The first direction is **host-a → host-b**. host-b → host-a is a separate enrollment on
+host-a under the same rules.
 
 ## Session states
 
@@ -61,7 +59,7 @@ session is treated as locked.
 | On battery | `battery-disallowed` | Stop, then evidence collection without host checks |
 | Power state unknown | `power-state-unknown` | Stop |
 
-There is no battery opt-in in the first version; the campus laptop simply
+There is no battery opt-in in the first version; the laptop simply
 works when plugged in.
 
 ## Per-host profiles
@@ -71,7 +69,7 @@ holds the enrolled owner, the machine profile, the provider/route/workspace
 allowlists, and the limits. A request can never select or weaken a profile,
 and the hostname never implies one.
 
-| Setting | atlas, npc | legacy | campus |
+| Setting | primary (host-a, host-b) | secondary | light (laptop) |
 |---|---|---|---|
 | Remote starts on a fresh install | off | off | off |
 | Concurrent tasks (one per repository) | 2 | 1 | 1 |
@@ -114,26 +112,26 @@ Implemented in the task host (2026-10-31), with the exact codes and formats in
 
 | Gate | State |
 |---|---|
-| 1. Fresh, target-bound requests | Host side done: `remote-start`, `policy.json` with `hostId`, `ownerSid` and `remoteStarts`, 60 s validity with no future skew, retry-safe. Relay built (2026-11-06): `scripts/task-host-remote.mjs` mints the authorization from a fresh sample of the target's clock, checkpoints the attempt, sends the body once over Matrix's bounded `--stdin-file`, and reconciles an uncertain answer by status only ([task-host.md](task-host.md#the-relay-over-matrix)). Bridge checked live atlas → npc the same day, with no task host running there: the SSH logon is the owner account and its `%APPDATA%` is the owner's, exact bytes reach the target client through Matrix's stdin carrier, a malformed body is refused before the ingress, and a start against the absent host stops at preflight with nothing sent. The same day npc's host was started remotely in the owner's session (tray only, loopback ingress, session 1) and the relay read its task list; a start was refused at preflight with `remote-starts-disabled`, which stays set until the locked qualification passes. |
+| 1. Fresh, target-bound requests | Host side done: `remote-start`, `policy.json` with `hostId`, `ownerSid` and `remoteStarts`, 60 s validity with no future skew, retry-safe. Relay built (2026-11-06): `scripts/task-host-remote.mjs` mints the authorization from a fresh sample of the target's clock, checkpoints the attempt, sends the body once over Matrix's bounded `--stdin-file`, and reconciles an uncertain answer by status only ([task-host.md](task-host.md#the-relay-over-matrix)). Bridge checked live host-a → host-b the same day, with no task host running there: the SSH logon is the owner account and its `%APPDATA%` is the owner's, exact bytes reach the target client through Matrix's stdin carrier, a malformed body is refused before the ingress, and a start against the absent host stops at preflight with nothing sent. The same day host-b's host was started remotely in the owner's session (tray only, loopback ingress, session 1) and the relay read its task list; a start was refused at preflight with `remote-starts-disabled`, which stays set until the locked qualification passes. |
 | 2. Process ownership | **Met where the router runs on the MSI PowerShell 7.** The provider and each host check run in a kill-on-close Job Object, strays are adopted, and the job must be empty (proven with a fixture that leaves a detached process behind, and on live Codex turns). PowerShell 7 from the Microsoft Store is an MSIX package whose children break away from every job, so Codex started outside the job and was only adopted afterwards. The owner installed the MSI build (2026-11-01); the host now starts routed sessions through `%ProgramFiles%\PowerShell\7\pwsh.exe` whatever PATH finds first, and the next live Codex turn needed no late adoption at all (six processes in the job, none outside, none surviving). The job is still joined just after spawn (see Deviations). `remote-start` is refused with `process-ownership-unavailable` when no ownership helper is available or no MSI PowerShell 7 is installed, so a host still on the Store build cannot accept one. |
-| 3. Session observation | Done: read from Windows (WTS) through a helper, stale answers refused; `provider-session-unqualified` without a locked qualification. A locked qualification requires the lock to hold throughout: every poll locked and the host's count of departures from the locked state (Electron's unlock event and the WTS observer) unchanged; a receipt names only the session actually observed. Qualifications are per target. npc: Codex 0.166.0 unlocked (2026-11-06) and **Codex 0.167.0 locked (2026-11-08, locked from admission to collection, seven processes in the job, none outside or surviving)**, both run remotely in npc's session. atlas's own qualifications matter only when atlas is a target. |
+| 3. Session observation | Done: read from Windows (WTS) through a helper, stale answers refused; `provider-session-unqualified` without a locked qualification. A locked qualification requires the lock to hold throughout: every poll locked and the host's count of departures from the locked state (Electron's unlock event and the WTS observer) unchanged; a receipt names only the session actually observed. Qualifications are per target. host-b: Codex 0.166.0 unlocked (2026-11-06) and **Codex 0.167.0 locked (2026-11-08, locked from admission to collection, seven processes in the job, none outside or surviving)**, both run remotely in host-b's session. host-a's own qualifications matter only when host-a is a target. |
 | 4. Power | Done: AC only (an unknown AC status is not AC), `prevent-app-suspension` while any task is active, stop on battery or unknown power and cancel a running host check, `host-suspending`. |
-| 5. Owner-visible activity | Host side done: `list`, and the target client's public task-list projection (phases, no content, bounded). Yukimado's Machines page watches it every 30 s, keeping a failed read as last known (since Yukimado 0.18.4; on Yukimado main since 2026-11-09, and watching npc from atlas). |
+| 5. Owner-visible activity | Host side done: `list`, and the target client's public task-list projection (phases, no content, bounded). A private controller view watches it every 30 s, keeping a failed read as last known (watching host-b from host-a). |
 | 6. Quiet windows | Done: task windows never take focus on open; title and state line carry no route alias or instruction. |
 
 Per-host profiles are implemented as `primary`, `secondary` and `light`.
 
-**First unattended start (2026-11-08).** With npc locked, on AC, and nobody
-at it, atlas sent one harmless task through the relay into a disposable
-repository registered on npc: accepted, running, then needs-review with a
+**First unattended start (2026-11-08).** With host-b locked, on AC, and nobody
+at it, host-a sent one harmless task through the relay into a disposable
+repository registered on host-b: accepted, running, then needs-review with a
 turn-complete receipt; admission recorded `session=locked`, `origin=remote`;
 the provider's job held six processes at the boundary, none outside, none
 surviving; the host's own `npm test` check passed; the diff was one new
-one-line file, complete, with no commit. npc's host was started (and later
+one-line file, complete, with no commit. host-b's host was started (and later
 restarted with `--quit` to read the new receipt) remotely in the owner's
 session, tray only.
 
-**Operating state (2026-11-09).** npc's host now starts at the owner's logon:
+**Operating state (2026-11-09).** host-b's host now starts at the owner's logon:
 the task `Agent Orchestrator Task Host`, registered by
 `scripts/task-host-logon.ps1` from the checkout at 85fda53, with a logon trigger
 scoped to that account, an interactive logon and a limited token. Started
@@ -141,16 +139,16 @@ through that task the same day, it ran tray only in the owner's session and
 answered with remote starts enabled and Codex 0.167.0 admitted for a locked
 session. The trigger has not yet been seen to fire at a real logon, which needs
 the next one. Nothing starts the host before someone logs on; a host that is
-down reads as `host-unavailable` to the relay and to Yukimado, and no start is
-sent. The transport prerequisite is on snowy-matrix main since d8466e9.
+down reads as `host-unavailable` to the relay and to the controller view, and no start is
+sent. The transport prerequisite is on Matrix's main branch.
 
 The task-host fixture's intermittent 30 of 31 is explained and fixed. node-pty
 killed a root's pid 5 seconds after failing to list its console, and the next
 task's root had been given that pid; a control run observed the signal at
 5022 ms. `src/main/pty-console-guard.js` stops it, and three rounds of Codex
-review through ATD (advisory) shaped its final form.
+review (advisory) shaped its final form.
 
-An independent review by `codex:default` through ATD (advisory,
+An independent review by `codex:default` (advisory,
 2026-10-31, `REQUEST_CHANGES`) found six defects in the first implementation,
 all fixed with a regression test each: an exited root's pid could be
 signalled after reuse, and children of a process that reused an anchor pid

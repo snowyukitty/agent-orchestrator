@@ -34,7 +34,7 @@ Tune the ping time to your own burn rate:
 
 ## Setting it up
 
-1. Open **🧩 Templates** and load **Usage-window pre-warm**.
+1. Open **All ready-made trips** and pick **Start the 5-hour window early, one account**.
 2. Set the **Schedule** block's time to your chosen ping time and leave mode
    as **cron** (repeats daily at that clock time).
 3. Point the **Command** block at the agent you want to pre-warm (the default
@@ -49,8 +49,8 @@ While any future run is pending, the app holds off system sleep for you, and
 releases that hold as soon as nothing is scheduled. The display is still
 allowed to turn off. What it does **not** do is register a wake timer, start
 itself, or survive a reboot: it cannot bring back a machine you put to sleep by
-hand, and after a restart you have to open it again. (The **Nightly run +
-hibernate** template shows the reverse trick: work, then power down.)
+hand, and after a restart you have to open it again. (**Every night, then
+hibernate** shows the reverse trick: work, then power down.)
 
 ## Pre-warming several accounts at once
 
@@ -58,17 +58,17 @@ Each account meters its own window, so pre-warm them in **one** workflow rather
 than one workflow per account: only a single workflow runs at a time, and two
 schedules set to the same minute would queue behind each other.
 
-Open **🧩 Templates** and load **Usage-window pre-warm (two accounts)**. It is
+Open **All ready-made trips** and pick **Start the 5-hour window early**. It is
 the shape above with a second lane:
 
 ```text
-⏰ Schedule        05:15 · cron
-📁 Directory       a folder the agent is already trusted in
-🤖 Agent Session   account A
-🤖 Agent Session   account B
-📨 Send to Agent   All workflow agents · "ping. reply ok only."
-◇ Join Agents      continue on incomplete
-📨 Send to Agent   All workflow agents · "/exit"
+Schedule        05:15 · cron
+Directory       a folder the agent is already trusted in
+Agent Session   account A
+Agent Session   account B
+Send to Agent   All workflow agents · "ping. reply ok only."
+Join Agents      continue on incomplete
+Send to Agent   All workflow agents · "/exit"
 ```
 
 Add a lane per extra account. Every account's window then rolls over on the

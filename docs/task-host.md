@@ -475,7 +475,7 @@ The host side is implemented. `remote-start` carries the request, its digest,
 and an authorization:
 
 ```json
-{ "destination": "snowy-npc", "requestDigest": "<sha256>",
+{ "destination": "host-b", "requestDigest": "<sha256>",
   "issuedAt": "2026-10-30T12:00:00.000Z", "expiresAt": "2026-10-30T12:00:30.000Z" }
 ```
 
@@ -493,7 +493,7 @@ and the owner-only ingress token); the relay below carries it over Matrix.
 
 ```json
 { "schema": 1, "kind": "agent-orchestrator.remote-task-policy", "revision": 1,
-  "hostId": "snowy-npc", "profile": "primary", "ownerSid": "<S-1-5-21-…>",
+  "hostId": "host-b", "profile": "primary", "ownerSid": "<S-1-5-21-…>",
   "remoteStarts": "enabled" }
 ```
 
@@ -551,7 +551,7 @@ Each step is one `matrix remote exec … --json --timeout 20` running
 `node scripts/task-host-client.mjs` in that checkout on the target:
 
 0. **The local Matrix must carry a body.** Its own `remote exec --help` must
-   list `--stdin-file` (snowy-matrix 608e2be or later). An older Matrix would
+   list `--stdin-file` (an older build does not). An older Matrix would
    reject the option before SSH starts, which its observation could not tell
    apart from a lost answer, so the start is refused locally as `not-sent`
    with `matrix-lacks-body-input`. Nothing reaches the target.
