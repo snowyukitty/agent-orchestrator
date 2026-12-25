@@ -15,14 +15,15 @@ import { here, openSample, sleep, until } from './sample-window.mjs';
 
 const OUT = path.join(here, 'site/window'), SCALE = 1.5, pictures = [];
 const VIEW = { width: 1280, height: 800, deviceScaleFactor: SCALE, mobile: false };
+const SMALL = { width: 1000, height: 600, deviceScaleFactor: 2, mobile: false }; // the smallest window the app opens
 let page, send;
 const wait = async (test, what, ms) => { if (!await until(() => page(test), ms)) throw new Error(`did not see: ${what}`); };
-async function shoot(file, [x, y, width, height], says) {
+async function shoot(file, [x, y, width, height], says, view = VIEW) {
   // A window behind others may draw no frame to photograph; sizing it again asks for one.
   const photo = () => send('Page.captureScreenshot', { format: 'webp', quality: 82, clip: { x, y, width, height, scale: 1 } });
-  const { data } = await photo().catch(async () => { await send('Emulation.setDeviceMetricsOverride', { ...VIEW, width: 1279 }); await sleep(500); await send('Emulation.setDeviceMetricsOverride', VIEW); await sleep(900); return photo(); }), bytes = Buffer.from(data, 'base64');
+  const { data } = await photo().catch(async () => { await send('Emulation.setDeviceMetricsOverride', { ...view, width: view.width + 1 }); await sleep(500); await send('Emulation.setDeviceMetricsOverride', view); await sleep(900); return photo(); }), bytes = Buffer.from(data, 'base64');
   writeFileSync(path.join(OUT, file), bytes); console.log(file, bytes.length);
-  pictures.push({ file, width: width * SCALE, height: height * SCALE, sha256: createHash('sha256').update(bytes).digest('hex'), says });
+  pictures.push({ file, width: width * view.deviceScaleFactor, height: height * view.deviceScaleFactor, sha256: createHash('sha256').update(bytes).digest('hex'), says });
 }
 async function picture(name, part, says) { await sleep(900); await shoot(`${name}.webp`, [0, 0, 1280, 800], says); await shoot(`${name}-part.webp`, part, `${says}; a part of it`); }
 
@@ -43,7 +44,13 @@ try {
       await page(() => { app.applyTemplateById('tpl-multi-account'); app.view.board('codex:studio'); app.view.board('grok-field'); }); await sleep(2500);
       await page(() => { document.getElementById('btn-run').click(); });
       await wait(() => { const { lanes } = app.view.trip; return lanes.filter(l => l.state === 'back').length === 1 && lanes.some(l => l.state === 'out') && app.view.stage.desks.size === 1 && !app.view.stage.actors.size; }, 'one back, one out', 60_000);
-      await picture(`${lang}-waiting`, [476, 166, 764, 420], 'One is back with a parcel, one is still working, and the bus stays');
+      const says = 'One is back with a parcel, one is still working, and the bus stays'; await sleep(900);
+      await shoot(`${lang}-waiting.webp`, [0, 0, 1280, 800], says);
+      // In the smallest window the bus stands right above its step, so a phone can read both.
+      await send('Emulation.setDeviceMetricsOverride', SMALL); await sleep(1500);
+      await shoot(`${lang}-waiting-part.webp`, [404, 70, 462, 444], `${says}; a part of the same moment in the smallest window`, SMALL);
+      if (!await page(() => app.view.trip.lanes.some(l => l.state === 'out'))) throw new Error('the last one came back too early');
+      await send('Emulation.setDeviceMetricsOverride', VIEW);
       await wait(() => app.view.trip.phase === 'done', 'the end of the run', 90_000); await sleep(1500);
       await page(() => { document.querySelector('#toast .btn').click(); }); await sleep(1500);
       await picture(`${lang}-answer`, [760, 0, 520, 700], 'The write-up opened, with the warning above it');

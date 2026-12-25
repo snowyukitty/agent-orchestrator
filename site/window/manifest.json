@@ -6,7 +6,7 @@
       "file": "en-stop.webp",
       "width": 1920,
       "height": 1200,
-      "sha256": "52de3588a736522e287d77b5c1b51cee38531d8ceddbe8baafc59611512ff7f6",
+      "sha256": "a88bf2a0e88974df1f515fe7fd16a0c070237e67075537cefc93de22b4855f78",
       "says": "The stop: five accounts wait beside an empty bus"
     },
     {
@@ -20,154 +20,154 @@
       "file": "en-runs.webp",
       "width": 1920,
       "height": 1200,
-      "sha256": "449096230faff711106d84cb2027c4242497170165ec764c72ee3b0682ea2fcd",
+      "sha256": "6b432dde806c91f287a29a2636a828f156aef7614086dff7c269a26286e997a0",
       "says": "A trip that stopped halfway, opened in the records"
     },
     {
       "file": "en-runs-part.webp",
       "width": 780,
       "height": 975,
-      "sha256": "d4c6962ec9910d468b69f94b999c6d3c1646891232617f6c60726aaab3c1e3de",
+      "sha256": "0c9bc0f94e3f7c297097d6c11f4f67c8833bc43bc04c27e305934630b5a9ba2f",
       "says": "A trip that stopped halfway, opened in the records; a part of it"
     },
     {
       "file": "en-waiting.webp",
       "width": 1920,
       "height": 1200,
-      "sha256": "bc116d9cd9c6dacd25eb8635cf6d24c39bba36b2fa1c6259ef8676fc3fc23b7e",
+      "sha256": "ea20aac74de1eac08ae9bfb8dedc265fdfb992414627735a7c71936102e6b485",
       "says": "One is back with a parcel, one is still working, and the bus stays"
     },
     {
       "file": "en-waiting-part.webp",
-      "width": 1146,
-      "height": 630,
-      "sha256": "98ca116d5b07b1734e5605c60e3b0cad92529509f225cb5dd6fa8596e8c5727f",
-      "says": "One is back with a parcel, one is still working, and the bus stays; a part of it"
+      "width": 924,
+      "height": 888,
+      "sha256": "cb2d35be8e1e70af77177903e5d870488e5f89072054594c2bc5b560dda0d5f2",
+      "says": "One is back with a parcel, one is still working, and the bus stays; a part of the same moment in the smallest window"
     },
     {
       "file": "en-answer.webp",
       "width": 1920,
       "height": 1200,
-      "sha256": "ebb4b7e6ace6cb3ebbf42d0a28fd59a46dad301371c66be0880a6ca3433d8a8d",
+      "sha256": "6724f7cdb50e0b4ce73a12bc36df9df03dd042b070c5aba52487b41673c60711",
       "says": "The write-up opened, with the warning above it"
     },
     {
       "file": "en-answer-part.webp",
       "width": 780,
       "height": 1050,
-      "sha256": "eebf47e1e8e7b122d37bcdbd746c72273bf71a3ce1f975c71d4d5b1510c7aea7",
+      "sha256": "65bd1d2fa02ba4472733f41d1585d9d26724ce4662b8319e3c60d1c5c3eaf793",
       "says": "The write-up opened, with the warning above it; a part of it"
     },
     {
       "file": "ja-stop.webp",
       "width": 1920,
       "height": 1200,
-      "sha256": "2cb4febd6e731c4c269e9dfb8f0539abcbd8d1237d7098971e4431d0761ebda2",
+      "sha256": "7a60144a3f3553b55128e018da0a9f37abea9ac264a3d33b72706b0ba90e5a7f",
       "says": "The stop: five accounts wait beside an empty bus"
     },
     {
       "file": "ja-stop-part.webp",
       "width": 1104,
       "height": 828,
-      "sha256": "8e178084f4425a7d9485feb22c04ce8611a78d3d91c701a20074b2b8b66ee268",
+      "sha256": "157e927eda6249428186aabdc7fe6080be8215a4cac615d127b4cf2c98c4e622",
       "says": "The stop: five accounts wait beside an empty bus; a part of it"
     },
     {
       "file": "ja-runs.webp",
       "width": 1920,
       "height": 1200,
-      "sha256": "6653188358fc9b2f8521f62dfe04b4e240a248214e214b3ad5e54bf17a3e27ec",
+      "sha256": "14f8bf44ee0f432870c56835ef471c4d30b77a8085c89a2df59ef257d7da6d33",
       "says": "A trip that stopped halfway, opened in the records"
     },
     {
       "file": "ja-runs-part.webp",
       "width": 780,
       "height": 975,
-      "sha256": "41f9ad710a4f3287532ba1c14f72ac290b57b86af60cab716f971a8b2bec107e",
+      "sha256": "896c470624f17fa6ce0a9becb4dcc5334bff7795d623c7912def64a11384ee74",
       "says": "A trip that stopped halfway, opened in the records; a part of it"
     },
     {
       "file": "ja-waiting.webp",
       "width": 1920,
       "height": 1200,
-      "sha256": "6a9ecee637a42af9986ae1fb6692982753ccd02979bf832c977e7da6e77a461e",
+      "sha256": "8836bf7f5bcfe89f0c6a010f2f017de7ff265a2e9da55832b177c54959fa802b",
       "says": "One is back with a parcel, one is still working, and the bus stays"
     },
     {
       "file": "ja-waiting-part.webp",
-      "width": 1146,
-      "height": 630,
-      "sha256": "d902611fa1a82fb35c088d45562ada2fb077934b3d7cbdbcd9c29762337edb17",
-      "says": "One is back with a parcel, one is still working, and the bus stays; a part of it"
+      "width": 924,
+      "height": 888,
+      "sha256": "ff6dab44ad80daff618ddddcfdc199ed61b308853a8d343b58091cf4b1994f85",
+      "says": "One is back with a parcel, one is still working, and the bus stays; a part of the same moment in the smallest window"
     },
     {
       "file": "ja-answer.webp",
       "width": 1920,
       "height": 1200,
-      "sha256": "5a7fdaf4efcbb700e80ea32fe9b456a3960f6d37a7d390e72c626901a1593ce4",
+      "sha256": "135adb810eed013713051c294c19987e23440faff276f9a81802c212e7e6bcad",
       "says": "The write-up opened, with the warning above it"
     },
     {
       "file": "ja-answer-part.webp",
       "width": 780,
       "height": 1050,
-      "sha256": "b13fc7ba8e0f4adba58c91b67941c89b4b84a5125d27bd51aef21581b448b1dc",
+      "sha256": "b814feda7f4ebbbd8e22ed300532f27019992a35764872c1cbc0fbcfd2c63758",
       "says": "The write-up opened, with the warning above it; a part of it"
     },
     {
       "file": "zh-Hant-stop.webp",
       "width": 1920,
       "height": 1200,
-      "sha256": "ab211804a3d207d55d772a5c2a95125f221376c919c74a307853b98d38453218",
+      "sha256": "5b99e7df79c80830f4001dff983e74b2285c4fe472f06985a5bd7e7e26316027",
       "says": "The stop: five accounts wait beside an empty bus"
     },
     {
       "file": "zh-Hant-stop-part.webp",
       "width": 1104,
       "height": 828,
-      "sha256": "dce670c14a0edbf4cba59f768ea9ceb38a2439bf68457c78fcbbfc320117d604",
+      "sha256": "7ab7767917e790269207c1724e138985fcc56cb556ab65fea86fbea35ac8527e",
       "says": "The stop: five accounts wait beside an empty bus; a part of it"
     },
     {
       "file": "zh-Hant-runs.webp",
       "width": 1920,
       "height": 1200,
-      "sha256": "b6084c3baf850d262142cc82f36e12359944eb3242b61f7e75b092102247a109",
+      "sha256": "1fa855ca009f7d145873d2caae7a8fd5cef42f2580d8af73288d4c80c46e6dd6",
       "says": "A trip that stopped halfway, opened in the records"
     },
     {
       "file": "zh-Hant-runs-part.webp",
       "width": 780,
       "height": 975,
-      "sha256": "c4442065222491a674c6b9e91e32080d610f16d02e8cf16a8bbd02f230c94c86",
+      "sha256": "2a339529001d3c23336ade5526f1cb873ad8ef6d9bb84e2ef6e7a01c8c33ebb2",
       "says": "A trip that stopped halfway, opened in the records; a part of it"
     },
     {
       "file": "zh-Hant-waiting.webp",
       "width": 1920,
       "height": 1200,
-      "sha256": "fa24ea534119c02169c85fcdfbdcd4140c922d1a8423940c1590cb9433ad1930",
+      "sha256": "2fabd01b937f9a39da01fb8be76d1075661148fc3361e51a31fc8e9f00839302",
       "says": "One is back with a parcel, one is still working, and the bus stays"
     },
     {
       "file": "zh-Hant-waiting-part.webp",
-      "width": 1146,
-      "height": 630,
-      "sha256": "6606233cd33d67b3acd7012d95f628c210176cb2233efc5c44b775f694203ea2",
-      "says": "One is back with a parcel, one is still working, and the bus stays; a part of it"
+      "width": 924,
+      "height": 888,
+      "sha256": "ad1024c69cf104b367475880a693d7c4e9e9070c55b7c7d2691cbf70a0ee5acd",
+      "says": "One is back with a parcel, one is still working, and the bus stays; a part of the same moment in the smallest window"
     },
     {
       "file": "zh-Hant-answer.webp",
       "width": 1920,
       "height": 1200,
-      "sha256": "d1fd274f543abc79a776b1625a4ccf6470f74c5db35cc502d649e6ed0ff702cf",
+      "sha256": "48e32eb5cb4d2909cb5b62951989c06eff25385761873d018711dcc759136c3e",
       "says": "The write-up opened, with the warning above it"
     },
     {
       "file": "zh-Hant-answer-part.webp",
       "width": 780,
       "height": 1050,
-      "sha256": "8e8b06a08a4bb59f8e78ce92578e6fddd6d7d3d97eb93047bd4cf18044109aa0",
+      "sha256": "b581fd318a0829a0ec9d6fbe10f824b25c56c69ba9d408de21b66e64e0ff8a39",
       "says": "The write-up opened, with the warning above it; a part of it"
     }
   ]

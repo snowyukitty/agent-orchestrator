@@ -21,7 +21,7 @@ export const COPY = {
     title: 'Agent Orchestrator: hold on, we’re one frog short',
     description: 'Give several AI agents the same question and go make tea. A Windows app that waits at the stop until everyone is back. Try the simulation in your browser.',
     skip: 'Skip to what it does', langs: 'Language',
-    tag: 'A Windows app that waits for all your AI agents. No download yet.',
+    tag: 'A Windows app. No download yet.',
     hero: {
       short: 'Hold on. We’re one frog short.', // at the stop
       late: 'Hold on. We’re one frog short.', // sent out, not back; the same words are true
@@ -30,6 +30,7 @@ export const COPY = {
       home: 'There’s the frog. On we go.',
       write: 'The sheep is writing it up.',
       done: 'Everyone’s back. Here’s your answer.',
+      job: 'Ask several AI agents at once, and wait for them all. Then one of them gets every answer.',
       lead: 'Give several AI agents the same question, then go and make tea. Agent Orchestrator is a Windows app that keeps the bus at the stop until the last one is back, and takes all the answers to whoever writes them up.',
       sim: 'A simulation. No agent is running.',
       how: 'Put the frog on the bus. Drag it, or tap it.',
@@ -51,7 +52,7 @@ export const COPY = {
     // The real window, as large as the drawings (site/window, npm run pictures:window).
     real: {
       h: 'And this is the real window.',
-      today: 'You can’t download it yet. Today you can play at the stop above, read the code, or run it from source and let pretend agents take the bus.', stand: 'Where things stand',
+      today: ['You can’t download it yet. Today you can play at the stop above, run it from source and let pretend agents take the bus, or ', 'read the code on GitHub', '. One thing before you borrow any of it: there’s no licence yet, so all rights are reserved.'], stand: 'Where things stand',
       cap: 'The real window, with made-up accounts and pretend terminals. Nobody’s agent was running.', whole: 'See the whole window',
       alt: 'The app’s window: five accounts wait at a bus stop beside an empty bus, with four ready-made trips below.',
     },
@@ -136,7 +137,7 @@ export const COPY = {
     title: 'Agent Orchestrator：ちょっと待って、カエルがまだ',
     description: '同じ質問をいくつかの AI エージェントに投げたら、お茶でもどうぞ。全員が戻るまで発車しない Windows アプリです。ブラウザーでお試し運行できます。',
     skip: '本文へ進む', langs: '言語',
-    tag: 'AI エージェントの帰りを待つ Windows アプリ。まだ配布前です。',
+    tag: 'Windows アプリ。まだ配布前です。',
     hero: {
       short: 'ちょっと|待って。カエルが|まだ。',
       late: 'ちょっと|待って。カエルが|戻りません。',
@@ -145,6 +146,7 @@ export const COPY = {
       home: 'カエル、間に合った。発車します。',
       write: 'ヒツジが|まとめています。',
       done: '全員そろって、答えも|ひとつに。',
+      job: '複数の AI に一度に聞いて、全員を待つ。答えはぜんぶ、その中のひとりに渡します。',
       lead: '同じ質問をいくつかの AI エージェントに投げたら、あとはお茶の時間です。最後のひとりが戻るまでバスは出ません。そろったら、みんなの答えをまとめ役へ届けます。Agent Orchestrator は、そんな Windows アプリです。',
       sim: 'これはシミュレーションです。エージェントは動いていません。',
       how: 'カエルをバスに乗せてください。ドラッグでも、タップでも。',
@@ -166,7 +168,7 @@ export const COPY = {
     // The real window, as large as the drawings (site/window, npm run pictures:window).
     real: {
       h: '本物の|ウィンドウは、|こちらです。',
-      today: 'ダウンロードはまだできません。今日できるのは、上のバス停で遊ぶこと、コードを読むこと、そしてソースから起動して、見せかけのエージェントをバスに乗せてみることです。', stand: 'いま、どこまで来たか',
+      today: ['ダウンロードはまだできません。上のバス停で遊んだり、ソースから起動して、見せかけのエージェントをバスに乗せたりはできます。', 'コードは GitHub で読めます', '。ただ、ライセンスはまだ決まっていません。いまはすべての権利を留保しているので、転用はまだご遠慮ください。'], stand: 'いま、どこまで来たか',
       cap: '本物のウィンドウです。アカウントは架空、端末は見せかけ。だれのエージェントも動いていません。', whole: 'ウィンドウ全体を見る',
       alt: 'アプリのウィンドウ。空のバスの横で五つのアカウントが待ち、下には用意された路線が四つ並んでいます。',
     },
@@ -251,7 +253,7 @@ export const COPY = {
     title: 'Agent Orchestrator：等一下，青蛙還沒回來',
     description: '把同一個問題丟給幾個 AI agent，你就去泡杯茶吧。這個 Windows app 會等到大家都回來才開車。在瀏覽器裡就能試開一趟。',
     skip: '跳到內容', langs: '語言',
-    tag: '等每個 AI agent 都回來的 Windows app。還不能下載。',
+    tag: 'Windows app，還不能下載。',
     hero: {
       short: '等一下，青蛙還沒來。',
       late: '等一下，青蛙還沒回來。',
@@ -260,6 +262,7 @@ export const COPY = {
       home: '青蛙|回來了，開車！',
       write: '綿羊|正在整理。',
       done: '都回來了，答案|在這裡。',
+      job: '一次問好幾個 AI agent，等大家都回來，再把每一份答案都交給其中一位。',
       lead: '把同一個問題丟給幾個 AI agent，你就去泡杯茶吧。Agent Orchestrator 是一個 Windows app：最後一位沒回來，車就不開；等到齊了，再把每一份答案載去給負責整理的那位。',
       sim: '這是模擬，沒有 agent 真的在跑。',
       how: '先讓青蛙上車。用拖的，或點牠一下。',
@@ -281,7 +284,7 @@ export const COPY = {
     // The real window, as large as the drawings (site/window, npm run pictures:window).
     real: {
       h: '真的視窗，|長這樣。',
-      today: '現在還不能下載。今天你可以在上面的站牌玩一趟、讀程式碼，或是從原始碼啟動，請幾個假的 agent 上車試試。', stand: '目前開到哪裡了',
+      today: ['現在還不能下載。你可以先在上面的站牌玩一趟，或是從原始碼啟動，請幾個假的 agent 上車試試。也歡迎', '到 GitHub 讀程式碼', '，只是授權方式還沒決定，目前保留所有權利，想拿去用的話請先等等。'], stand: '目前開到哪裡了',
       cap: '這是真的視窗。帳號是編的，終端機是假的，沒有任何人的 agent 在跑。', whole: '看整個視窗',
       alt: 'app 的視窗：五個帳號在空車旁邊等著，下面有四條現成的路線。',
     },

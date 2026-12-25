@@ -31,7 +31,7 @@ async function ride() {
   // A line box is taller than its letters. Trim the air above and below.
   const letters = (el) => { const size = parseFloat(getComputedStyle(el).fontSize); return lines(el).map((r) => { const mid = r.top + r.height / 2; return { left: r.left, right: r.right, width: r.width, top: mid - size * .46, bottom: mid + size * .46 }; }); };
   const look = () => {
-    const head = letters($('h1')), text = $('h1').textContent, stage = $('stage'); seen.add(text);
+    const head = [...letters($('h1')), ...letters(document.querySelector('.job'))], text = $('h1').textContent, stage = $('stage'); seen.add(text);
     const figures = [...all('.actor .bod, .spot .bod, .pole circle, .b-sign rect, .b-parcels g', stage).filter(n => n.getClientRects().length && getComputedStyle(n).display !== 'none' && !(n.closest('.b-parcels') && Number(n.closest('.b-parcels > g')?.getAttribute('opacity') ?? 1) < .1)), $('bubble')];
     for (const figure of figures) { const box = figure.getBoundingClientRect(); if (head.some(line => hit(line, box))) say(`something touches the headline “${text}”`, `${figure.closest('[data-id]')?.dataset.id || figure.id || figure.parentNode.getAttribute('class')} by ${Math.round(Math.max(...head.map(l => l.bottom)) - box.top)} px`); }
     for (const actor of all('.actor', stage)) {
@@ -51,6 +51,9 @@ async function ride() {
   const frog = () => document.querySelector('#stage .actor .bod').getBoundingClientRect().height, tall = frog(); if (tall < 56) say('the frog is too small to see', Math.round(tall));
   scrollTo(0, document.documentElement.scrollHeight); await rest(250); document.fonts.dispatchEvent(new Event('loadingdone')); await rest(250); scrollTo(0, 0); await rest(400);
   if (Math.abs(frog() - tall) > tall * .15 || $('bubble').getBoundingClientRect().top > $('stage').getBoundingClientRect().bottom) say('the scene falls apart when letters arrive further down', `${Math.round(tall)} to ${Math.round(frog())}`);
+  // Letters twice as large push the scene down; they do not run over it.
+  const root = document.documentElement.style; root.fontSize = '200%'; await rest(700); look(); if (frog() < 56) say('large letters leave no room for the frog', Math.round(frog())); root.fontSize = ''; await rest(700);
+  if (Math.abs(frog() - tall) > tall * .15) say('the scene does not come back from large letters', Math.round(frog()));
   watch();
   const tap = node => { const at = node.getBoundingClientRect(), o = { bubbles: true, pointerId: 1, button: 0, clientX: at.x + at.width / 2, clientY: at.y + at.height / 2 }; $('stage').setPointerCapture = () => {}; node.dispatchEvent(new PointerEvent('pointerdown', o)); $('stage').dispatchEvent(new PointerEvent('pointerup', o)); };
   const start = $('h1').textContent; tap(document.querySelector('#stage .actor')); await rest(1500); $('go').click();

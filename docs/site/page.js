@@ -23,16 +23,18 @@ paper.setAttribute('class', 'paper-defs'); paper.setAttribute('aria-hidden', 'tr
 document.body.prepend(paper);
 
 // Every headline of the trip gets the room of the longest, so nothing jumps
-// when the words change, and no head or balloon ever reaches them.
+// when the words change, the line below stays put, and no head or balloon ever reaches them.
 const sky = { head: 150, talk: 220 };
 function measure() {
   const words = $('h1').parentElement; words.style.top = ''; const over = document.querySelector('.who').getBoundingClientRect().bottom + 8 - words.getBoundingClientRect().top; // large letters need more room up there
   const scene = $('stage').parentElement; scene.style.height = '';
-  if (over > 0) { words.style.top = `${words.offsetTop + over}px`; scene.style.height = `${scene.offsetHeight + over * 1.6}px`; }
-  const el = $('h1'), was = el.dataset.now ?? el.textContent; let low = -Infinity; // further down the page every place here is below zero
-  for (const text of [h.short, h.full, h.out, h.late, h.home, h.write, h.done]) { write(el, text); low = Math.max(low, el.getBoundingClientRect().bottom); }
-  write(el, was); const line = $('bubble').hidden ? 64 : $('bubble').offsetHeight + 22;
-  sky.head = low - $('stage').getBoundingClientRect().top + 6; sky.talk = sky.head + line;
+  if (over > 0) words.style.top = `${words.offsetTop + over}px`;
+  const el = $('h1'), was = el.dataset.now ?? el.textContent; let tall = 0; el.style.minHeight = '';
+  for (const text of [h.short, h.full, h.out, h.late, h.home, h.write, h.done]) { write(el, text); tall = Math.max(tall, el.offsetHeight); }
+  write(el, was); el.style.minHeight = `${tall}px`; const low = words.getBoundingClientRect().bottom, line = $('bubble').hidden ? 64 : $('bubble').offsetHeight + 22;
+  sky.head = low - $('stage').getBoundingClientRect().top + 6;
+  const need = sky.head + line + (innerWidth <= 640 ? 420 : 240); if (need > scene.offsetHeight) scene.style.height = `${need}px`; // the frog and the bus keep their size below the words
+  sky.talk = sky.head + line;
 }
 
 // ── The trip ───────────────────────────────────────────────
@@ -140,7 +142,7 @@ const watch = () => { stage.setAwake(seen.hero && seen.page); corner(); };
 new IntersectionObserver(([entry]) => { seen.hero = entry.isIntersecting; watch(); }, { threshold: .08 }).observe($('stage'));
 document.addEventListener('visibilitychange', () => { seen.page = !document.hidden; watch(); });
 const settle = () => { measure(); stage.size(); stage.snap(); stage.set({}); place(); };
-new ResizeObserver(() => requestAnimationFrame(settle)).observe($('stage'));
+const sizes = new ResizeObserver(() => requestAnimationFrame(settle)); for (const el of [$('stage'), $('h1').parentElement, document.querySelector('.who')]) sizes.observe(el); // a window, or letters made larger
 document.fonts?.addEventListener('loadingdone', settle); // a font that comes late makes other lines
 const clock = () => { if (seen.hero && seen.page) { place(); stage.tick(); } setTimeout(clock, plan.bubble || !plan.trip ? 120 : 600); };
 function corner() {

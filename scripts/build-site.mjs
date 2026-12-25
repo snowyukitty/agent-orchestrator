@@ -89,7 +89,7 @@ function page(c) {
 <main>
 <section class="hero" id="hero">
 <div class="scene"><svg id="stage" role="group" aria-label="${esc(h.sim)}" hidden></svg><svg class="still" viewBox="0 0 1440 620" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${pic.poster(c, { back, frog: 1.85 })}</svg><svg class="still phone" viewBox="0 0 640 1060" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${pic.poster(c, { back, w: 640, h: 1060, road: 930, bus: 1, frog: 1.7, frogX: 150, frogY: 628, k: 2.5 })}</svg></div>
-<div class="words"><h1 id="h1">${flow(h.late)}</h1></div>
+<div class="words"><h1 id="h1">${flow(h.late)}</h1><p class="job">${flow(h.job)}</p></div>
 <div class="bubble" id="bubble" aria-hidden="true" hidden></div>
 <div class="band" id="band">
 <ol class="road">${[['ask', h.road[0], `“${h.question}”`], ['join', h.road[1], h.stay], ['hand', h.road[2], h.hand]].map(([id, title, line]) => `<li data-stop="${id}"><b>${flow(title)}</b><span>${flow(c.lang === 'en' ? line : line.replace(/[“”]/g, m => (m === '“' ? '「' : '」')))}</span></li>`).join('')}</ol>
@@ -99,7 +99,7 @@ function page(c) {
 </div>
 <div class="letter" id="letter" role="region" aria-label="${esc(h.letter[0])}" tabindex="-1" hidden><b>${esc(h.letter[0])}</b><p>${flow(h.letter[1])}</p><p>${flow(h.letter[2])}</p></div>
 </section>
-<section class="real" id="real"><div class="in"><h2>${flow(c.real.h)}</h2><div class="lead"><p>${flow(h.lead)}</p><p class="today">${flow(c.real.today)} <a href="#now">${flow(c.real.stand)}</a></p></div>${shot('stop', [c.real.cap, c.real.alt], 'big')}</div></section>
+<section class="real" id="real"><div class="in"><h2>${flow(c.real.h)}</h2><div class="lead"><p>${flow(h.lead)}</p><p class="today">${flow(c.real.today[0])}<a href="${REPO}">${flow(c.real.today[1])}</a>${flow(c.real.today[2])} <a href="#now">${flow(c.real.stand)}</a></p></div>${shot('stop', [c.real.cap, c.real.alt], 'big')}</div></section>
 ${section('desk', 0, `<h2>${flow(c.desk.h)}</h2><p>${flow(c.desk.p)}</p><div class="ttys">${pic.RIDERS.map((r, i) => `<div class="tty"><button type="button" aria-expanded="true">${pic.peek(r.kind)}<span class="bar">${esc(c.desk.names[i])}</span><span class="lines">${c.desk.lines.map(line => `<span>${esc(line)}</span>`).join('')}<i></i></span></button>${said(c.desk.say[i])}</div>`).join('')}</div><p class="after">${flow(c.desk.after)}</p>`)}
 ${section('ask', 1, `<div class="say-it"><h2>${flow(c.ask.h)}</h2><p>${flow(c.ask.p)}</p></div><div class="front"><label for="question">${esc(c.ask.field)}</label><input id="question" maxlength="60" autocomplete="off" value="${esc(c.ask.start)}"><p class="note">${flow(c.ask.note)}</p></div><div class="ears">${pic.listeners().map(one => `<div><p class="heard" aria-hidden="true">${esc(c.ask.start)}</p>${one}</div>`).join('')}</div>`)}
 ${section('miss', 2, `<div class="text"><h2>${flow(c.miss.h)}</h2><p>${flow(c.miss.p)}</p><div class="pick" role="group" aria-label="${esc(c.miss.pick)}"><button type="button" data-miss="0" aria-pressed="true">${esc(c.miss.stay)}</button><button type="button" data-miss="1" aria-pressed="false">${esc(c.miss.go)}</button></div>${said(c.miss.say[0], 'id="miss-say" aria-live="polite"')}</div><div class="pic">${pic.miss(missed[0])}</div>${shot('waiting', c.miss.shot)}`)}
