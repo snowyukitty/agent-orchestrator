@@ -20,21 +20,28 @@ npm ci
 npm start
 ```
 
-The app starts into a block editor on the left, terminal tabs on the right,
-and lives in the system tray — closing the window hides it; quit from the
-tray icon.
+The app opens at a bus stop: your accounts are waiting, and the bus is empty.
+It lives in the system tray — closing the window hides it; quit from the tray
+icon. To look around first without any account, run `npm run sample`: made-up
+accounts and simulated terminals in a throwaway data folder.
 
 ## Your first workflow (2 minutes)
 
-1. Click **🧩 Templates** and pick **Claude Auto Session**.
-2. Press **▶ Run**. Watch the terminal: the workflow opens Claude, waits for
-   the prompt to be ready, types a ping, waits for the reply, and exits.
-3. Open the **Log** pane to see the same run as a step-by-step timeline.
+1. Open **All ready-made trips** and pick **Claude Auto Session**.
+2. Press **Go**. The bus shows the step it is on; open **Terminals** to watch
+   the workflow open Claude, wait for the prompt to be ready, type a ping,
+   wait for the reply, and exit.
+3. **What happened** shows the same run as a step-by-step timeline.
 
-Every template is an ordinary editable workflow — drag blocks from the
-palette, reorder them by their handles, and tweak parameters in place.
+With two or more accounts, drag them onto the bus instead, write the question
+under **Ask**, and press **Go**.
+
+Every trip is an ordinary editable workflow — click a stop for its settings,
+or open **More → See every step** for the whole list of blocks.
 
 ## The blocks in one paragraph
+
+These are the names used in workflow files and beside each step number.
 
 **Schedule** makes the workflow fire at a time (once, or daily with `cron`).
 **Directory** sets the working directory. **Command** launches anything in the
@@ -48,7 +55,7 @@ section. **Sleep** hibernates the PC.
 
 ## Adding accounts
 
-Open the **Agents** panel:
+Open **Agents**:
 
 - **Local profiles (L2)** — for Claude Code, Grok, Gemini: create a profile
   that points the CLI at its own state directory (e.g. `CLAUDE_CONFIG_DIR`).
@@ -63,7 +70,7 @@ Open the **Agents** panel:
   exact-session scheduled prompt after a turn completes.
 
 Each session gets its own tab; all sessions keep running and buffering while
-hidden. The **quick-send bar** under the terminal broadcasts an ad-hoc prompt
+hidden. The **quick-send bar** under the road and the terminal broadcasts an ad-hoc prompt
 to the current session, one agent's sessions, or everything at once.
 
 ## Continue one session later
@@ -72,7 +79,7 @@ to the current session, one agent's sessions, or everything at once.
 2. Complete one harmless turn. The app waits for a capability-validated Codex
    turn-complete notification and protected-paste mode before treating the
    session as schedulable.
-3. Open **⏱ Schedules**, use **Continue this exact live session**, and choose a
+3. Open **Schedules**, use **Continue this exact live session**, and choose a
    future local time or **+1h**, **+5h**, or **+24h**. Add an interval only if
    the prompt should repeat.
 4. Keep the app and that exact session running. At delivery time, it must still

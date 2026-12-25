@@ -5,6 +5,32 @@ the product story; this file keeps the history.
 
 ## Unreleased (Journal v2 + Evidence-First Field Guide)
 
+- **The window is a road now.** Your accounts wait at a bus stop as animals,
+  one kind per agent and one scarf per account. Drag or tap them aboard, and
+  the workflow becomes a few stops: ask everyone, wait for everyone, hand the
+  answers on. During a run they get off and work on the hill, come back with a
+  parcel when the engine has really collected their answer, and a silent one
+  says how long it has been quiet. The bus only moves on when the run does.
+  It is a view: workflow files, accounts, schedules and the journal are the
+  same, and every block is still there under **More → See every step**.
+- **The little bus.** Hide the window during a run and a small bus parks at the
+  bottom right of the screen with the count. It lets clicks through everywhere
+  but on itself, never takes focus, and is told only counts, agent kinds and
+  states. Turn it off under **More**.
+- **English, Japanese and Traditional Chinese**, a day and a night look, a
+  still picture, and Windows' reduced motion and high contrast. Runs, Schedules
+  and account details stay in English for now.
+- The app opens on “Who's coming?” with four ready-made trips, instead of
+  loading a demo. Waiting times are shown in seconds and minutes and saved as
+  the exact milliseconds.
+- **A team without a question no longer starts.** Pressing Go with an empty
+  message to every agent now asks for the message first.
+- Fixed: a value containing a double quote opened cut short, and the next Save
+  kept it that way. Line breaks in a prompt were dropped the same way.
+  A form now writes back only the fields somebody changed.
+- `npm run sample` opens the real app on made-up accounts and simulated
+  terminals in a throwaway data folder. No agent is started.
+
 - **Ending a terminal can no longer kill an unrelated process.** node-pty's
   Windows `kill()` falls back, 5 seconds later, to killing the root's pid when
   it cannot list the console, which is the usual case once the tree is already

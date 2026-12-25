@@ -72,6 +72,8 @@ src/main/            Main-process modules, CommonJS, unit-tested with node --tes
   session-prompt-*.js  durable exact-session schedules, IPC, and scheduler
   scheduled-prompt-delivery.js guarded main-owned PTY prompt delivery
   settings.js          persisted preferences
+  little-bus.js        the desktop bus window: placement, shape, what it may know
+  sample-data.js       made-up accounts and terminals for `npm run sample`
   store.js             atomic JSON read/write
   validate.js          IPC payload validation
   promo-capture.js     inert real-renderer capture fixture + hashed receipts
@@ -84,6 +86,11 @@ preload-task.js      task-window bridge; main binds each call to its window
 src/task-window.html one task's terminal, state, and Stop
 src/js/              Renderer, ES modules, tested by the Electron self-test
   app.js               wiring: editor, toolbar, scheduler, workflow storage
+  window-view.js       the picture: road, side sheets, run state, language, look
+  stops.mjs            pure: groups blocks into stops and back, without rewriting
+  trip.mjs             pure: what a run looks like, from engine events only
+  words.mjs            every new interface string in en, ja and zh-Hant
+  scene/               drawing kit, bus, stage; stops its loop when nothing moves
   sessions.js          SessionManager: one xterm per session, tabs, quick-send
   agents-ui.js         agent account lists and the profile editor
   session-prompt-schedules.js exact-session schedule management UI
@@ -103,6 +110,7 @@ tests/               node --test suites for src/main/
 npm run check       # syntax-check every JS file under the source roots
 npm test            # test:unit (node --test) + test:app (Electron self-test)
 npm run smoke       # Electron startup/shutdown cleanup path
+npm run sample      # the real app on made-up accounts and simulated terminals
 npm run verify:task-host   # task host end to end with the fixture provider only
 npm run qualify:task-host -- --confirm-live   # live Codex qualification; owner-authorized only, never in tests
 npm run verify      # complete checkpoint gate: check, tests, audit, build/package verification
@@ -133,6 +141,20 @@ Manual checks that the suites cannot cover:
   up onto a trust, login, or quota screen is alive, quiet, and did no work.
   Block-error detail lives in an encrypted journal proof and is readable only
   through protected-evidence inspection in the app.
+
+## The picture
+
+- It is never ahead of the facts. `trip.mjs` is the only thing the stage and
+  the little bus read: "back" needs the engine to say the lane is ready,
+  "writing" needs output arriving now, and a silent lane is quiet, not
+  finished and not failed. Stopping a run does not make anybody missing.
+- The road is a view over the block list. `tests/stops.test.js` proves that
+  joining the stops gives back the same block objects in the same order.
+- The little bus gets counts, agent kinds and states through one validated
+  channel. No name, prompt, path or run id goes there.
+- Hidden, minimised or in the tray, the stage draws nothing.
+- Untrusted answers keep the exact warning in `blocks.mjs`, and the words
+  behind L0/L1/L2 stay English in every language.
 
 ## Desktop task host
 

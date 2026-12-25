@@ -39,7 +39,7 @@ code { font: 500 .93em/1.4 var(--mono); }
 .workflow-name { border: 0; background: none; padding: 2px 6px; font: 800 34px/1.15 var(--cond); max-width: min(46vw, 640px); min-width: 60px; field-sizing: content; text-overflow: ellipsis; border-radius: 10px; }
 .workflow-name:hover:not(:read-only) { background: color-mix(in srgb, var(--field) 40%, transparent); }
 .workflow-name:focus { background: var(--field); }
-.chevron { flex: none; width: 40px; height: 44px; border: 0; background: none; border-radius: 12px; position: relative; }
+.chevron { flex: none; margin-left: -8px; width: 40px; height: 44px; border: 0; background: none; border-radius: 12px; position: relative; }
 .chevron::after { content: ""; position: absolute; left: 14px; top: 14px; width: 10px; height: 10px; border: solid; border-width: 0 3px 3px 0; transform: rotate(45deg); }
 .save { flex: none; font: 700 15px var(--sans); border-radius: 99px; background: var(--text); color: var(--bg); min-height: 34px; padding: 0 16px; border: 0; margin-left: 6px; }
 .dirty-dot { display: inline-block; width: 8px; height: 8px; margin: 0 7px 1px 0; border-radius: 50%; background: var(--dash); }
@@ -101,7 +101,7 @@ nav small { font-weight: 500; font-size: 15px; margin-left: 6px; } nav small:emp
 .quick-target, .quick-input { height: 50px; border: 0; border-radius: 15px; background: var(--field); padding: 0 14px; }
 .quick-target { font-weight: 600; width: 180px; flex: 0 1 auto; min-width: 90px; } .quick-input { flex: 1; min-width: 0; font-size: 17px; }
 .quick-send .btn { height: 50px; border-radius: 15px; padding: 0 22px; }
-::placeholder { color: inherit; opacity: .8; }
+::placeholder { color: inherit; opacity: .9; }
 
 .band h2 { margin: 0 32px 10px; font: 700 23px var(--cond); display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
 .links { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }

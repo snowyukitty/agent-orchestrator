@@ -22,7 +22,7 @@
 :root:lang(ja) { --cjk: "Yu Gothic UI", "Meiryo UI"; }
 :root[data-theme="night"] {
   color-scheme: dark;
-  --text: #fff1d8; --bg: #1c4a4d; --field: #2d6664; --soft: #285c5b; --rail: #7fb8a4; --warn: #ffc9a3; --mark: #ffab7a;
+  --text: #fff1d8; --bg: #1c4a4d; --field: #2d6664; --soft: #285c5b; --rail: #7fb8a4; --warn: #ffd2b0; --mark: #ffab7a;
   --far: #6c4b9a; --mid: #286159; --road: #2a1d4b; --pave: #4a3c74; --dash: #c99a6a;
   --glass: #ffdc8c; --glass-off: #281b3d; --seat: #5b4590; --skirt: #f2e2c1; --tree: #2f8068; --tree2: #3b8a5f; --cloud: #8a5d92;
 }

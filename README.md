@@ -23,6 +23,11 @@ hand the collected results to the next stage explicitly.
 > recorded in [`docs/assets/promo/manifest.json`](docs/assets/promo/manifest.json)
 > and re-verified by `npm run check`.
 
+> [!NOTE]
+> The pictures on this page still show the previous window. The new one, a bus
+> trip with your agents aboard, is described in
+> [Features](docs/features.md); new pictures come with the next page update.
+
 ## Fan out first, join once
 
 Drag blocks to build the workflow: pick a directory, open an agent session per
@@ -168,6 +173,8 @@ npm test            # main-process unit tests + headless renderer self-test
 npm run smoke       # Electron startup/shutdown cleanup path
 npm run verify:task-host  # task host end to end: real ingress, windows, PTYs; fixture provider only
 npm run qualify:task-host -- --confirm-live  # owner-authorized live Codex turn; writes the qualification receipt
+npm run sample      # the real app on made-up accounts and simulated terminals
+npm run verify:little-bus # the desktop bus on this computer's real displays
 npm run visual      # normal UI with disposable resume-evidence scenarios
 npm run promo:capture   # reproduce twice, verify, then atomically refresh the frames
 npm run icons       # regenerate icon.png + icon.ico from src/assets/icon-source.png
