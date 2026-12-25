@@ -301,7 +301,7 @@ function createSamplePty({ speed = 1 } = {}) {
 /** Modes that act on this computer, or make a folder of their own. */
 const NOT_WITH_SAMPLE = [
   '--task-host-fixture', '--task-host-qualify', '--confirm-live', '--little-bus-fixture',
-  '--smoke-test', '--self-test', '--visual-test', '--promo-capture',
+  '--smoke-test', '--self-test', '--visual-test',
 ];
 const sampleConflicts = argv => (argv.includes('--sample-data') ? NOT_WITH_SAMPLE.filter(flag => argv.includes(flag)) : []);
 /** The window looks for this code and says it in the person's language. */

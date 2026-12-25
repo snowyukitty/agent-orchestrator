@@ -1,0 +1,41 @@
+{
+  "made": "npm run pictures",
+  "disclosure": "Sample data: made-up accounts and simulated terminals. No agent, account or file of anybody was used.",
+  "pictures": [
+    {
+      "file": "card-en.png",
+      "width": 1200,
+      "height": 630,
+      "sha256": "9c56f7702b02dad151f17ce8e19a5a5485a1125d162b549fd57c593d197ea97e",
+      "says": "Link preview: two are back, the frog is not"
+    },
+    {
+      "file": "card-ja.png",
+      "width": 1200,
+      "height": 630,
+      "sha256": "304e4433f4ab428c5f368a963c5dacde0cf2aa617a7aaf87290451ea579c99df",
+      "says": "Link preview: two are back, the frog is not"
+    },
+    {
+      "file": "card-zh-Hant.png",
+      "width": 1200,
+      "height": 630,
+      "sha256": "934c9f4ef8d7fda3abf5854d55a0d71b331d6f643cf6a191b79d9780ed869064",
+      "says": "Link preview: two are back, the frog is not"
+    },
+    {
+      "file": "scene.png",
+      "width": 2400,
+      "height": 1260,
+      "sha256": "98f92e84a829990ea678c21259e065a228dee494404d295aa4d1d847ea65d082",
+      "says": "The same scene without a headline"
+    },
+    {
+      "file": "poster.png",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "c16e70518f48d45e72c27690be80c76b5b6c46da57626ebc628ab787f71e67a7",
+      "says": "The poster frame"
+    }
+  ]
+}

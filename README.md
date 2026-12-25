@@ -1,65 +1,57 @@
 # Agent Orchestrator
 
-Run several CLI AI agents at once — one terminal per account — from a desktop
-workflow editor. Fan one prompt out to every agent, wait at a single join, then
-hand the collected results to the next stage explicitly.
+**Hold on. We're one frog short.**
 
-**[Field guide](https://snowyukitty.github.io/agent-orchestrator/)** ·
+Give several AI agents the same question, then go and make tea. Agent
+Orchestrator is a Windows app that keeps the bus at the stop until the last one
+is back, and takes all the answers to whoever writes them up. Each agent runs
+in its own terminal, with the command-line tool and the account you already use.
+
+**[Try the simulation in your browser](https://snowyukitty.github.io/agent-orchestrator/)** ·
 [Getting started](docs/getting-started.md) ·
 [Features](docs/features.md) ·
 [Authoring workflows](docs/authoring-workflows.md) ·
 [Changelog](CHANGELOG.md) ·
 [Roadmap](docs/roadmap.md)
 
-![The Agent Orchestrator editor running a parallel research workflow: three agent lanes have been prompted concurrently and downstream work is stopped at a Join Agents barrier showing 2 / 3 ready.](docs/assets/promo/01-workflow-editor.png)
+![The window during a trip. The beaver is back with a parcel on the roof, the frog is still working at its desk on the hill, and the sign on the bus reads 1 of 2 back.](docs/assets/readme/waiting.png)
 
-> Every screenshot on this page is the real renderer captured with inert
-> fixture data — `npm run promo:capture` launches no account, agent, or PTY and
-> reads no production journal. Two isolated runs must produce identical hashes
-> before the asset set is promoted. Frames are captured at 2x with the UI
-> enlarged, and each claim below is shown as a lossless semantic crop, because
-> a full 1600px window scaled into this column drops 9px labels under 6px.
-> Crop geometry, dimensions, state receipts, and SHA-256 hashes are
-> recorded in [`docs/assets/promo/manifest.json`](docs/assets/promo/manifest.json)
-> and re-verified by `npm run check`.
+> The pictures on this page are the real window during a sample run
+> (`npm run sample`): made-up accounts, simulated terminals, no agent started.
+> `npm run pictures` takes them again.
 
-> [!NOTE]
-> The pictures on this page still show the previous window. The new one, a bus
-> trip with your agents aboard, is described in
-> [Features](docs/features.md); new pictures come with the next page update.
+## Everyone on the bus
 
-## Fan out first, join once
+![Before the trip. Two animals are aboard, three wait at the stop, and the workflow lies below as Start, Ask both of them, Wait for everyone and Hand it all to.](docs/assets/readme/plan.png)
 
-Drag blocks to build the workflow: pick a directory, open an agent session per
-account, send one prompt to *all* of them, and put a single **Join Agents**
-barrier after the fan-out. The join tracks every workflow-owned session prompted
-since the previous wait and reports live `N / M ready`. A timeout or a session
-exiting early stops downstream blocks by default instead of silently continuing
-with partial work.
+Every account you have waits at the stop as an animal, one kind per agent. Drag
+or tap them aboard, write the question once, and press Go. The trip under the
+bus is an ordinary workflow: **More → See every step** shows every block.
 
-![Close-up of the Join Agents block holding at 2 / 3 ready while the rest of the workflow waits.](docs/assets/promo/01-workflow-editor-detail.png)
+The bus waits at one **Join Agents** barrier for every session the workflow
+prompted since the previous wait. If somebody runs out of time or closes early,
+the trip stops there by default instead of going on with half the answers.
 
-Results are explicit, not scraped. A send block can issue a bounded result
-contract to each lane; the join captures the complete framed payloads in stable
-lane order; a later send may attach that bundle as clearly labelled *untrusted*
-reference data. Partial, empty, or truncated bundles never reach a downstream
-agent by default.
+## Quiet isn't finished
 
-![Close-up of the join at 3 / 3 ready, saving its result as "research", with the next stage synthesising the attached bundle.](docs/assets/promo/02-join-and-handoff-detail.png)
+A silent terminal may be done, thinking, or waiting for you to say yes. When
+nothing but silence ended the wait, the window says “went quiet” and leaves the
+judgement to you. Only an explicit result or a matched text counts as an answer.
 
-Every run is journaled: immutable workflow identity, trigger, ordered block
-visits, terminal status, and result metadata. Snapshots and result bodies are
-encrypted with Electron `safeStorage` and decrypted only on request; raw
-terminal history is never journaled. Interrupted runs can be *inspected* —
-never replayed. See [`docs/resume-design.md`](docs/resume-design.md) for why
-that line is drawn where it is.
+## Every parcel has a tag
 
-![Close-up of the Run Journal: an interrupted run marked decision required, with an explicit protected-evidence inspection that never replays the workflow.](docs/assets/promo/03-run-journal-detail.png)
+![The write-up opened after the trip, with the line Untrusted input: agents wrote this. Check it before you act on it.](docs/assets/readme/answer.png)
 
-Full-window frames behind each crop:
-[editor](docs/assets/promo/01-workflow-editor.png) ·
-[join and handoff](docs/assets/promo/02-join-and-handoff.png) ·
-[run journal](docs/assets/promo/03-run-journal.png).
+Answers travel as labelled, bounded *untrusted* data. A send block can ask for
+an explicit result, the join collects the complete ones in a stable order, and a
+later send may attach them. Partial, empty or truncated bundles never reach
+another agent by default. The label is a reminder, not a lock.
+
+Every trip is journaled: what ran, what started it, each step and how it ended.
+Snapshots and answers are encrypted with Electron `safeStorage` and decrypted
+only when you open one; raw terminal history is never journaled. An interrupted
+run can be *inspected*, never replayed. [`docs/resume-design.md`](docs/resume-design.md)
+says why.
 
 ## Why schedule an agent? The 5-hour-window trick
 
@@ -126,7 +118,8 @@ installed and logged in.
 git clone https://github.com/snowyukitty/agent-orchestrator.git
 cd agent-orchestrator
 npm install
-npm start                # run from source
+npm run sample           # look around first: made-up accounts, simulated terminals
+npm start                # run from source, with your own accounts
 npm run build            # package to dist/ and verify package privacy
 ```
 
@@ -151,7 +144,7 @@ The full list, with the reasoning, is in
 
 | Page | What it covers |
 |---|---|
-| [Field guide (live)](https://snowyukitty.github.io/agent-orchestrator/) | Interactive walkthrough of accounts, fan-out, join, and integrity |
+| [The page](https://snowyukitty.github.io/agent-orchestrator/) | A trip you can play, in English, Japanese and Traditional Chinese |
 | [Getting started](docs/getting-started.md) | First run, first workflow, first scheduled job |
 | [Feature reference](docs/features.md) | Everything that ships, and why it is built that way |
 | [Architecture and safety model](docs/architecture.md) | Process boundaries, assurance levels, persistence |
@@ -162,13 +155,13 @@ The full list, with the reasoning, is in
 | [Unattended remote starts (W2b)](docs/w2b-unattended-policy.md) | Starting tasks with nobody at the target: session and power admission, per-host profiles, target-bound `remote-start`, process ownership; host side implemented, relay not yet |
 | [Five-hour window](docs/five-hour-window.md) | The scheduling trick, tuned |
 | [Limits and unfinished work](docs/limitations.md) | Stated boundaries |
-| [Promo standard](docs/promo-creative-brief.md) · [Website plan](docs/website-plan.md) | How the outward face is allowed to be made |
+| [Public page and pictures](site/README.md) | How the outward face is made, and what it may claim |
 | [Security policy](SECURITY.md) · [Contributing](CONTRIBUTING.md) | Reporting and verification |
 
 ## Development
 
 ```bash
-npm run check       # syntax-check every JS file, then validate the static guide
+npm run check       # syntax-check every JS file, then the public page and its pictures
 npm test            # main-process unit tests, headless renderer self-test, then verify:window
 npm run verify:window # drive the real window on sample data: which plan runs, Undo, one run after another
 npm run smoke       # Electron startup/shutdown cleanup path
@@ -177,7 +170,8 @@ npm run qualify:task-host -- --confirm-live  # owner-authorized live Codex turn;
 npm run sample      # the real app on made-up accounts and simulated terminals
 npm run verify:little-bus # the desktop bus on this computer's real displays
 npm run visual      # normal UI with disposable resume-evidence scenarios
-npm run promo:capture   # reproduce twice, verify, then atomically refresh the frames
+npm run pictures    # take the README pictures and the page's cards again, from the sample run
+npm run site        # write docs/index.html and its two translations from site/
 npm run icons       # regenerate icon.png + icon.ico from src/assets/icon-source.png
 npm run verify      # the complete checkpoint gate used by CI
 npm run verify:routed -- --confirm-live   # opt-in gate: two real routed accounts
@@ -200,3 +194,6 @@ Pre-1.0 and unreleased: no tagged release, no published binary, and no license
 chosen yet, so all rights are reserved for now. Read the code, run it from
 source, and open an issue — but do not assume redistribution rights until a
 license file lands.
+
+Agent Orchestrator is unofficial. It is not affiliated with, or endorsed by, the
+companies whose agents it can start. Their product names belong to them.

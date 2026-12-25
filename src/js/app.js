@@ -47,7 +47,6 @@ class App {
   constructor() {
     const query = new URLSearchParams(location.search);
     this._isSelfTest = query.get('selftest') === '1';
-    this._isPromoCapture = query.get('promoCapture') === '1';
     this._defaultDirectory = '.';
     /** @type {{ id: string, name: string, defaultDirectory: string, blocks: Array }} */
     this.workflow = this._normalizeWorkflow({
@@ -73,7 +72,7 @@ class App {
     }
 
     this._init();
-    if (!this._isPromoCapture) this._loadDefaultDirectory();
+    this._loadDefaultDirectory();
   }
 
   // ── Self-Test (headless regression) ────────────────────────
@@ -423,11 +422,6 @@ class App {
    * plus this app's own env-only profiles. Starting one opens a session tab.
    */
   _initAgents() {
-    if (this._isPromoCapture) {
-      const badge = document.getElementById('agents-badge');
-      if (badge) badge.textContent = '0';
-      return;
-    }
     this.agents = new AgentsUI({
       pickFolder: () => this._pickFolder(),
       onLog: (msg, type) => this._termLog(msg, type),
@@ -1341,10 +1335,8 @@ class App {
 
     this._initQuickSend();
 
-    // Start a plain shell so the terminal is interactive on load. Authentic
-    // promo capture is deliberately inert: it renders the real components
-    // without launching a PTY or reading any account source.
-    if (!this._isPromoCapture) this._spawnDefaultShell();
+    // Start a plain shell so the terminal is interactive on load.
+    this._spawnDefaultShell();
   }
 
   /** Whose terminal this is, and how sure the app is of the account. */

@@ -76,7 +76,6 @@ src/main/            Main-process modules, CommonJS, unit-tested with node --tes
   sample-data.js       made-up accounts and terminals for `npm run sample`
   store.js             atomic JSON read/write
   validate.js          IPC payload validation
-  promo-capture.js     inert real-renderer capture fixture + hashed receipts
   user-data.js         canonical/legacy user-data location and one-time migration
   task-host/           W2a desktop task host (docs/task-host.md): strict request
                        and loopback ingress, host lifecycle, adapters, worktree,
@@ -105,6 +104,10 @@ src/js/              Renderer, ES modules, tested by the Electron self-test
   selftest.js          the renderer regression suite
 scripts/
   workflow-tool.mjs    headless workflow authoring: validate, resolve accounts, install
+  sample-window.mjs    opens the sample window for verify-window and the pictures
+  build-site.mjs       writes the public page into docs/ (never edit docs/site or
+                       the three index.html files by hand)
+site/                the page's own words, drawings and cards; see site/README.md
 tests/               node --test suites for src/main/
 ```
 
@@ -115,6 +118,8 @@ npm run check       # syntax-check every JS file under the source roots
 npm test            # test:unit (node --test) + test:app (Electron self-test)
 npm run smoke       # Electron startup/shutdown cleanup path
 npm run sample      # the real app on made-up accounts and simulated terminals
+npm run site        # rebuild the public page after changing site/, src/js/scene, trip, words or cast
+npm run pictures    # README pictures and link cards from the sample run
 npm run verify:task-host   # task host end to end with the fixture provider only
 npm run qualify:task-host -- --confirm-live   # live Codex qualification; owner-authorized only, never in tests
 npm run verify      # complete checkpoint gate: check, tests, audit, build/package verification

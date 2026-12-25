@@ -49,6 +49,14 @@ the product story; this file keeps the history.
 - Fixed: a value containing a double quote opened cut short, and the next Save
   kept it that way. Line breaks in a prompt were dropped the same way.
   A form now writes back only the fields somebody changed.
+- **A new public page, and it can be played.** Put the frog on the bus, press
+  Go, and see whether the driver leaves without it. The page runs the app's own
+  stage, trip rules and words, copied by `npm run site` and compared by
+  `npm run check`, so it cannot drift from the window. English, Japanese and
+  Traditional Chinese each have their own text. It loads nothing from
+  elsewhere, works by keyboard, and still tells the story without a script.
+- README pictures and link cards now come from the sample run
+  (`npm run pictures`). The old promo capture mode is gone.
 - `npm run sample` opens the real app on made-up accounts and simulated
   terminals in a throwaway data folder. No agent is started.
 

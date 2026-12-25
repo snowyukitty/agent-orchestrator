@@ -40,14 +40,8 @@ const { RoutedDiscoveryCache } = require('./src/main/routed-cache');
 const { ShutdownCoordinator } = require('./src/main/shutdown');
 const { RunJournal } = require('./src/main/run-journal');
 const {
-  PROMO_CAPTURE_TIME,
-  createVisualUuidSource,
   seedVisualRunJournal,
 } = require('./src/main/visual-fixtures');
-const {
-  capturePromoFrames,
-  parsePromoCaptureOptions,
-} = require('./src/main/promo-capture');
 const {
   RendererDocumentLifecycle,
   RendererContainmentCoordinator,
@@ -93,15 +87,6 @@ if (sampleClash.length) {
   console.error(`--sample-data cannot be combined with ${sampleClash.join(', ')}. Nothing was started.`);
   process.exit(2);
 }
-const promoCapture = parsePromoCaptureOptions(process.argv, __dirname);
-if (promoCapture) {
-  // Capture receipts are portable only when the output pixel ratio is fixed
-  // here rather than inherited from whatever display runs the capture. Scale 1
-  // maps one CSS pixel to one output pixel; a higher scale keeps the same
-  // layout and multiplies resolution. The switch is scoped to the disposable
-  // promo process and must be set before Electron creates a BrowserWindow.
-  app.commandLine.appendSwitch('force-device-scale-factor', String(promoCapture.scale ?? 1));
-}
 app.setName('Agent Orchestrator');
 const userDataState = prepareUserData({
   appDataRoot: app.getPath('appData'),
@@ -109,7 +94,7 @@ const userDataState = prepareUserData({
   // Visual QA uses the normal renderer while remaining unable to read or
   // mutate production settings, workflows, local profiles, or Run Journal files.
   testMode: isSmokeTest || isSelfTest || isVisualTest || isTaskHostFixture || isTaskHostQualify
-    || isLittleBusFixture || isSampleData || Boolean(promoCapture),
+    || isLittleBusFixture || isSampleData,
 });
 app.setPath('userData', userDataState.path);
 const sessionDataPath = path.join(userDataState.path, 'session');
@@ -352,13 +337,8 @@ function runJournalDir() {
 }
 
 function createRunJournal() {
-  const promoUuidSource = promoCapture ? createVisualUuidSource() : undefined;
   return new RunJournal({
     dir: runJournalDir(),
-    ...(promoCapture ? {
-      now: () => new Date(PROMO_CAPTURE_TIME),
-      randomUUID: promoUuidSource,
-    } : {}),
     encryption: {
       isAvailable: () => safeStorage.isEncryptionAvailable(),
       encrypt: (plaintext) => (
@@ -469,10 +449,9 @@ function createWindow() {
     : stored.windowBounds;
 
   mainWindow = new BrowserWindow({
-    width: promoCapture?.width ?? bounds?.width ?? 1440,
-    height: promoCapture?.height ?? bounds?.height ?? 920,
-    useContentSize: Boolean(promoCapture),
-    ...(!promoCapture && bounds && bounds.x !== undefined && bounds.y !== undefined
+    width: bounds?.width ?? 1440,
+    height: bounds?.height ?? 920,
+    ...(bounds && bounds.x !== undefined && bounds.y !== undefined
       ? { x: bounds.x, y: bounds.y }
       : { center: true }),
     minWidth: 1000,
@@ -576,12 +555,11 @@ function createWindow() {
     RENDERER_ENTRY_FILE,
     isSelfTest
       ? { query: { selftest: '1' } }
-      : (promoCapture ? { query: { promoCapture: '1' } } : undefined)
+      : undefined
   );
 
   // Show window only after content is fully rendered
   mainWindow.once('ready-to-show', () => {
-    if (promoCapture) return;
     if (startInBackground) {
       console.log('[Main] Started in the background; the tray opens the window');
       return;
@@ -601,7 +579,7 @@ function createWindow() {
     if (!app.isQuitting) {
       // The disposable visual-QA mode has no reason to linger in the tray;
       // closing it should exercise the same sequenced cleanup as tray Quit.
-      if (isVisualTest || isSampleData || promoCapture) {
+      if (isVisualTest || isSampleData) {
         e.preventDefault();
         app.isQuitting = true;
         app.quit();
@@ -623,8 +601,7 @@ function createWindow() {
   // Hidden, minimised or in the tray: the picture stops, the little bus starts.
   const seen = () => {
     if (app.isQuitting || !mainWindow || mainWindow.isDestroyed()) return;
-    // A capture run photographs a hidden window, so its picture has to be drawn.
-    sendToRenderer('window-seen', Boolean(promoCapture) || (mainWindow.isVisible() && !mainWindow.isMinimized()));
+    sendToRenderer('window-seen', mainWindow.isVisible() && !mainWindow.isMinimized());
     littleBus?.sync();
   };
   for (const name of ['show', 'hide', 'minimize', 'restore']) mainWindow.on(name, seen);
@@ -664,21 +641,6 @@ function createWindow() {
         console.error('[Main] Self-test timed out without a result');
         finishSelfTest(false);
       }, 15000);
-    }
-    if (promoCapture) {
-      console.log('[Main] Promo capture loaded; creating isolated product frames...');
-      capturePromoFrames(mainWindow, promoCapture)
-        .then((manifest) => {
-          console.log(`[Main] Promo capture PASSED — ${manifest.frames.length} frame(s)`);
-          app.isQuitting = true;
-          app.quit();
-        })
-        .catch((error) => {
-          console.error(`[Main] Promo capture failed: ${error.message}`);
-          process.exitCode = 1;
-          app.isQuitting = true;
-          app.quit();
-        });
     }
   });
 
@@ -889,13 +851,13 @@ if (!gotSingleInstanceLock) {
         await sampleData.seedSampleRuns(runJournal);
         console.log('[Main] Sample data: made-up accounts, simulated terminals, throwaway folder');
       }
-      if (!rendererContainment.failed && (isVisualTest || promoCapture)) {
+      if (!rendererContainment.failed && isVisualTest) {
         const fixture = await seedVisualRunJournal(runJournal);
         console.log(`[Journal] prepared ${fixture.recoveredCount} visual resume scenario(s)`);
       }
     }
     createWindow();
-    if (!isSmokeTest && !isSelfTest && !promoCapture) {
+    if (!isSmokeTest && !isSelfTest) {
       littleBus = require('./src/main/little-bus').createLittleBus({
         BrowserWindow, ipcMain, screen,
         entryFile: LITTLE_BUS_ENTRY_FILE,
@@ -910,11 +872,9 @@ if (!gotSingleInstanceLock) {
       });
       littleBus.setEnabled(loadSettings(settingsFile()).littleBus);
     }
-    if (!promoCapture) {
-      createTray();
-      startSchedulerHeartbeat();
-    }
-    if (!isSmokeTest && !isSelfTest && !isVisualTest && !isSampleData && !promoCapture && loadSettings(settingsFile()).taskHostEnabled) {
+    createTray();
+    startSchedulerHeartbeat();
+    if (!isSmokeTest && !isSelfTest && !isVisualTest && !isSampleData && loadSettings(settingsFile()).taskHostEnabled) {
       startTaskHost().catch((error) => {
         console.warn(`[TaskHost] unavailable (${error.code || 'error'})`);
       });

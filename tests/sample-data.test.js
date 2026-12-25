@@ -32,7 +32,7 @@ test('sample workflows open in the real loader without repairs', async () => {
 });
 
 test('sample data refuses to share a process with anything that acts for real', () => {
-  const flags = ['--task-host-fixture', '--task-host-qualify', '--confirm-live', '--little-bus-fixture', '--smoke-test', '--self-test', '--visual-test', '--promo-capture'];
+  const flags = ['--task-host-fixture', '--task-host-qualify', '--confirm-live', '--little-bus-fixture', '--smoke-test', '--self-test', '--visual-test'];
   for (const flag of flags) {
     assert.deepEqual(sample.sampleConflicts(['electron', '.', '--sample-data', flag]), [flag]);
     assert.deepEqual(sample.sampleConflicts(['electron', '.', flag]), [], 'each stays usable alone');

@@ -14,7 +14,7 @@ const path = require('path');
 const ROOT = path.join(__dirname, '..');
 
 // Directories walked recursively, plus individual entrypoints at the root.
-const DIRS = ['src/js', 'src/main', 'scripts', 'tests', 'docs'];
+const DIRS = ['src/js', 'src/main', 'scripts', 'tests', 'docs', 'site'];
 const FILES = ['main.js', 'preload.js', 'preload-task.js', 'preload-bus.js'];
 const SKIP_DIRS = new Set(['node_modules', 'dist', 'mcps', '.git']);
 
