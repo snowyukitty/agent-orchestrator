@@ -407,18 +407,20 @@ async function testTemplates(eq) {
   eq('multi-account-template-research-publishes',
     [sends[0].params.expectResult, sends[0].params.handoffFrom],
     [true, '']);
-  eq('multi-account-template-shared-join',
-    multi.blocks.filter(b => b.type === 'agentJoin').length, 1);
+  // One barrier for the team, one for the explicit write-up. A silence could
+  // not tell a finished write-up from a pause.
+  eq('multi-account-template-joins-name-their-results',
+    multi.blocks.filter(b => b.type === 'agentJoin').map(b => b.params.resultName), ['research', 'write-up']);
   const resultJoin = multi.blocks.find(b => b.type === 'agentJoin');
   eq('multi-account-template-named-result',
     [resultJoin.id, resultJoin.params.resultName],
     ['parallel-research-results', 'research']);
   eq('multi-account-template-synthesis-handoff',
     [sends[1].params.handoffFrom, sends[1].params.expectResult],
-    [resultJoin.id, false]);
+    [resultJoin.id, true]);
   eq('multi-account-template-stage-order',
     multi.blocks.map(b => b.type),
-    ['directory', 'agentStart', 'agentStart', 'agentSend', 'agentJoin', 'agentSend', 'agentWait']);
+    ['directory', 'agentStart', 'agentStart', 'agentSend', 'agentJoin', 'agentSend', 'agentJoin']);
   eq('multi-account-template-result-reference-valid',
     loadWorkflowDocument({
       formatVersion: WORKFLOW_FORMAT_VERSION,
