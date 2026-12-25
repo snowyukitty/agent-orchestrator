@@ -1,16 +1,19 @@
 // ============================================================
 // Agent Accounts UI (renderer)
 //
+// The people you can put on the bus. Each one shows a face with its scarf, what
+// is known about being signed in, and how strongly this app can vouch for it.
 // Two lists with deliberately different framing:
 //
-//   • routed accounts — discovered from ai-agent-entrypoint, read-only here.
+//   • routed accounts: discovered from ai-agent-entrypoint, read-only here.
 //     This app cannot create, edit, or delete them; that repository owns the
 //     account manifest.
-//   • local profiles  — env-only profiles this app does own, for CLIs the
+//   • local profiles: env-only profiles this app does own, for CLIs the
 //     entrypoint does not manage yet.
 //
 // The assurance chip on every row states which is which, so a weaker
-// env-only profile is never mistaken for a routed account.
+// env-only profile is never mistaken for a routed account. Only a routed
+// account reports whether it is signed in; for the others we say so.
 // ============================================================
 
 import { words } from './words.js';
@@ -35,9 +38,11 @@ export class AgentsUI {
    * @param {object} opts
    * @param {function} opts.onStartSession (profileId, { sessionMode }) => void
    * @param {function} opts.onLog          (message, type) => void
+   * @param {function} opts.aboard         profileId => has it a seat in the plan
    * @param {object} [opts.api]
    */
-  constructor({ onStartSession, onLog, onGetOn, onLoaded, faceOf, api } = {}) {
+  constructor({ onStartSession, onLog, onGetOn, onLoaded, faceOf, aboard, api } = {}) {
+    this._aboard = aboard || (() => false);
     this._onGetOn = onGetOn || (() => {});
     this._onLoaded = onLoaded || (() => {});
     this._faceOf = faceOf || (() => '');
@@ -132,11 +137,6 @@ export class AgentsUI {
         await this._delete(del.dataset.deleteProfile, del.dataset.name);
         return;
       }
-      const row = e.target.closest('[data-profile-id]');
-      if (row && e.target.closest('.agent-name') && !row.classList.contains('unavailable')) {
-        document.getElementById('agents-modal')?.classList.add('hidden');
-        this._onStartSession(row.dataset.profileId, { sessionMode: 'account-shell' });
-      }
     });
   }
 
@@ -161,7 +161,7 @@ export class AgentsUI {
       input.value = settings?.entrypointPath || '';
       this._setEntrypointStatus(null);
     } catch (err) {
-      this._setEntrypointStatus(`Could not load the saved path: ${err.message}`, true);
+      this._setEntrypointStatus(words().people.sourceUnread(err.message), true);
     }
   }
 
@@ -172,16 +172,16 @@ export class AgentsUI {
 
     const entrypointPath = input.value.trim();
     button.disabled = true;
-    this._setEntrypointStatus('Saving and refreshing routed accounts…');
+    this._setEntrypointStatus(words().people.sourceSaving);
     try {
       await this._api.updateSettings({ entrypointPath });
       await this.refresh({ force: true });
       this._setEntrypointStatus(entrypointPath
-        ? 'Saved. Routed account discovery now uses this folder.'
-        : 'Saved. Routed account discovery now uses sibling auto-detection.');
+        ? words().people.sourceSaved
+        : words().people.sourceAuto);
       this._onLog('🤖 Updated the routed account source', 'system');
     } catch (err) {
-      this._setEntrypointStatus(`Could not save the path: ${err.message}`, true);
+      this._setEntrypointStatus(words().people.sourceFailed(err.message), true);
     } finally {
       button.disabled = false;
     }
@@ -190,7 +190,7 @@ export class AgentsUI {
   _setEntrypointStatus(message, isError = false) {
     const status = document.getElementById('agents-entrypoint-status');
     if (!status) return;
-    status.textContent = message || 'Leave blank to auto-detect a sibling checkout. This stores a machine-local path only.';
+    status.textContent = message || words().people.sourceHow;
     status.classList.toggle('error', isError);
   }
 
@@ -209,82 +209,68 @@ export class AgentsUI {
     this._renderLocal();
   }
 
+  /** Language, plan or theme changed: the same people, said again. */
+  applyWords() { this._setEntrypointStatus(null); this.render(); }
+
   _renderRouted() {
     const list = document.getElementById('agents-routed-list');
     if (!list) return;
-
-    const { routed, routedError, entrypointFound } = this._state;
+    const { routed, routedError, entrypointFound } = this._state, w = words().people;
 
     if (routedError || !entrypointFound) {
       // Fail closed and say why: a routed account must never quietly become
       // a native login just because discovery failed.
-      list.innerHTML = `
-        <div class="agents-empty error">
-          <div>Routed accounts unavailable.</div>
-          <div class="agents-empty-detail">${esc(routedError || 'ai-agent-entrypoint was not found next to this app.')}</div>
-          <div class="agents-empty-detail">Codex accounts stay hidden rather than falling back to the native login.</div>
-        </div>`;
+      list.innerHTML = `<div class="people-none" role="status"><b class="warn">${esc(w.unavailable)}</b><p>${esc(routedError || w.notFound)}</p><p>${esc(w.closed)}</p></div>`;
       return;
     }
+    if (routed.length === 0) { list.innerHTML = `<p class="people-none">${esc(w.noRouted)}</p>`; return; }
 
-    if (routed.length === 0) {
-      list.innerHTML = `<div class="agents-empty">No Codex aliases in the entrypoint manifest.</div>`;
-      return;
-    }
-
-    list.innerHTML = routed.map(p => {
+    this._list(list, routed.map((p) => {
       const bad = p.status === 'error';
-      const health = bad
-        ? `⚠ ${esc(p.errors[0] || 'account has an error')}`
-        : (p.authenticated ? 'signed in' : 'not signed in — run /login inside the session');
-      return `
-        <div class="agent-row ${bad ? 'unavailable' : ''}" data-profile-id="${esc(p.id)}"
-             title="${bad ? 'Fix this account with ai-agent-entrypoint doctor' : 'Start a session'}">
-          ${this._faceOf(p, 52)}
-          <div class="agent-main">
-            <div class="agent-name"><b>${esc(p.displayName)}</b> <span class="agent-alias">${esc(p.id)}</span></div>
-            <div class="agent-sub">${esc(health)}</div>
-          </div>
-          <span class="assurance-chip ${esc(p.assurance)}">${esc(ASSURANCE_CHIP[p.assurance] || p.assurance)}</span>
-          <span class="agent-actions">
-            ${bad ? '' : `<button class="btn btn-sm" data-get-on="${esc(p.id)}">${esc(words().sheet.getOn)}</button>`}
-            <button class="btn quiet btn-sm" data-start-shell="${esc(p.id)}" title="Open a long-lived account shell">Account shell</button>
-            <button class="btn quiet btn-sm" data-start-direct="${esc(p.id)}" title="Launch Codex directly; scheduled continuation becomes available after a confirmed turn">Direct agent</button>
-          </span>
-        </div>`;
-    }).join('');
+      const state = bad ? w.trouble : p.authenticated ? w.signedIn : w.notSigned;
+      return this._person(p, {
+        bad, state, tone: bad ? 'bad' : p.authenticated ? 'in' : 'out',
+        note: bad ? (p.errors?.join(' ') || w.trouble) : p.authenticated ? '' : w.notSignedHow,
+        facts: (p.warnings || []).map(text => `<p class="warn">${esc(text)}</p>`).join('') + `<p>${esc(w.routedNote)}</p>`,
+        acts: `<button class="btn quiet btn-sm" type="button" data-start-shell="${esc(p.id)}">${esc(w.terminal)}</button>`
+          + `<button class="btn quiet btn-sm" type="button" data-start-direct="${esc(p.id)}">${esc(w.direct)}</button><small>${esc(w.directHow)}</small>`,
+      });
+    }));
   }
 
   _renderLocal() {
     const list = document.getElementById('agents-local-list');
     if (!list) return;
+    const w = words().people;
+    if (this._state.local.length === 0) { list.innerHTML = `<p class="people-none">${esc(w.noneHere)}</p>`; return; }
 
-    if (this._state.local.length === 0) {
-      list.innerHTML = `<div class="agents-empty">No local profiles yet. Add one per account — e.g. “Claude · work” and “Claude · personal”, each with its own state directory.</div>`;
-      return;
-    }
-
-    list.innerHTML = this._state.local.map(p => {
+    this._list(list, this._state.local.map(p => this._person(p, {
+      // Nothing here can see a local login, so none is claimed.
+      state: p.envKeys.length ? w.ownFolder : w.defaultLogin, tone: 'own',
       // Show which variable is set, never its value: it is a machine-local path.
-      const envSummary = p.envKeys.length
-        ? p.envKeys.join(', ')
-        : 'no state directory set — uses the agent’s default login';
-      return `
-        <div class="agent-row" data-profile-id="${esc(p.id)}" title="Start a session">
-          ${this._faceOf(p, 52)}
-          <div class="agent-main">
-            <div class="agent-name"><b>${esc(p.displayName)}</b> <span class="agent-alias">${esc(p.id)}</span></div>
-            <div class="agent-sub">${esc(p.agentLabel)} · ${esc(envSummary)}</div>
-          </div>
-          <span class="assurance-chip ${esc(p.assurance)}">${esc(ASSURANCE_CHIP[p.assurance] || p.assurance)}</span>
-          <span class="agent-actions">
-            <button class="btn btn-sm" data-get-on="${esc(p.id)}">${esc(words().sheet.getOn)}</button>
-            <button class="btn quiet btn-sm" data-start-shell="${esc(p.id)}" title="Start this account shell">Start shell</button>
-            <button class="btn quiet btn-sm" data-edit-profile="${esc(p.id)}">Edit</button>
-            <button class="btn quiet btn-sm" data-delete-profile="${esc(p.id)}" data-name="${esc(p.displayName)}">Delete</button>
-          </span>
-        </div>`;
-    }).join('');
+      facts: `<p>${esc(w.sets)}: ${p.envKeys.length ? `<code>${esc(p.envKeys.join(', '))}</code>` : esc(w.setsNothing)}</p><p>${esc(w.ownNote)}</p>`,
+      acts: `<button class="btn quiet btn-sm" type="button" data-start-shell="${esc(p.id)}">${esc(w.terminal)}</button>`
+        + `<button class="btn quiet btn-sm" type="button" data-edit-profile="${esc(p.id)}">${esc(w.edit)}</button>`
+        + `<button class="btn danger btn-sm" type="button" data-delete-profile="${esc(p.id)}" data-name="${esc(p.displayName)}">${esc(w.remove)}</button>`,
+    })));
+  }
+
+  /** Draw a list again without closing what somebody has open. */
+  _list(list, people) {
+    const open = new Set([...list.querySelectorAll('details[open]')].map(el => el.closest('[data-profile-id]').dataset.profileId));
+    list.innerHTML = people.join('');
+    for (const el of list.querySelectorAll('.person')) if (open.has(el.dataset.profileId)) el.querySelector('details').open = true;
+  }
+
+  _person(p, { state, tone, note = '', facts, acts, bad = false }) {
+    const w = words().people, on = !bad && this._aboard(p.id);
+    return `<article class="person ${tone}" data-profile-id="${esc(p.id)}">${this._faceOf(p, 84)}`
+      + `<div class="person-main"><h4>${esc(p.displayName)}</h4><p>${esc(p.agentLabel)} · <span class="person-state">${esc(state)}</span></p>`
+      + `<p class="person-more"><span class="assurance-chip ${esc(p.assurance)}">${esc(ASSURANCE_CHIP[p.assurance] || p.assurance)}</span>${on ? `<span>${esc(w.onBus)}</span>` : ''}</p></div>`
+      + (bad ? '' : `<button class="btn ${on ? 'quiet' : ''}" type="button" data-get-on="${esc(p.id)}" aria-label="${esc(`${w.getOn}: ${p.displayName}`)}">${esc(w.getOn)}</button>`)
+      + (note ? `<p class="person-note ${bad ? 'warn' : ''}">${esc(note)}</p>` : '')
+      + `<details class="deeper"><summary>${esc(w.details)}</summary><p>${esc(w.guarantee)}: <b>${esc(ASSURANCE_CHIP[p.assurance] || p.assurance)}</b>, ${esc(p.assuranceLabel)}</p>`
+      + `<p>${esc(w.id)}: <code>${esc(p.id)}</code></p>${facts}<div class="acts">${acts}</div></details></article>`;
   }
 
   // ── Editor ───────────────────────────────────────────────
@@ -299,7 +285,7 @@ export class AgentsUI {
       kindSelect.value = profile?.agent || 'claude';
     }
 
-    document.getElementById('agent-edit-title').textContent = profile ? 'Edit profile' : 'New profile';
+    document.getElementById('agent-edit-title').textContent = profile ? words().profile.edit : words().profile.new;
     document.getElementById('agent-field-name').value = profile?.displayName || '';
     document.getElementById('agent-field-id').value = profile?.id || '';
     document.getElementById('agent-field-id').disabled = !!profile;
@@ -309,10 +295,12 @@ export class AgentsUI {
     // starts this field blank; leaving it blank keeps the stored value.
     document.getElementById('agent-field-home').value = '';
     document.getElementById('agent-field-home').placeholder = profile?.envKeys?.length
-      ? `unchanged (${profile.envKeys.join(', ')} is set)`
-      : 'Pick a folder for this account…';
+      ? words().profile.homeKept(profile.envKeys.join(', '))
+      : words().profile.homePh;
 
     this._updateHomeHint(kindSelect?.value || 'claude');
+    // The id is made from the name unless somebody wants to choose it.
+    document.getElementById('agent-more').open = false;
     this._showFormError(null);
     document.getElementById('agent-edit-modal')?.classList.remove('hidden');
     document.getElementById('agent-field-name')?.focus();
@@ -323,8 +311,8 @@ export class AgentsUI {
     if (!hint) return;
     const variable = HOME_ENV_HINT[agentKey];
     hint.textContent = variable
-      ? `Sets ${variable} for this session only. Give each account its own folder, then log in inside the session.`
-      : 'This agent has no state-directory variable; the session runs with the inherited environment.';
+      ? words().profile.homeHow(variable)
+      : words().profile.homeNone;
   }
 
   async _save() {
@@ -357,7 +345,7 @@ export class AgentsUI {
   }
 
   async _delete(id, name) {
-    if (!confirm(`Delete the profile "${name}"?\n\nThis only removes the profile from this app. The agent's state directory and its login are left untouched.`)) return;
+    if (!confirm(words().people.deleteAsk(name))) return;
     try {
       await this._api.deleteAgentProfile(id);
       this._onLog(`🗑️ Deleted agent profile: ${name}`, 'system');

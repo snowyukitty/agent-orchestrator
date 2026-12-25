@@ -263,118 +263,100 @@
     </div>
   </aside>
 
-  <!-- ═══ Agents Modal ═══ -->
+  <!-- ═══ Agents: the people you can put on the bus ═══ -->
   <aside class="modal-overlay sheet hidden" id="agents-modal" role="dialog">
     <div class="modal-card modal-wide">
       <div class="modal-header">
-        <h2 tabindex="-1" data-w="sheet.agents">Agent Accounts</h2>
+        <h2 tabindex="-1" data-w="sheet.agents">Agents</h2>
         <button class="x" type="button" id="btn-close-agents" data-w-label="close"></button>
       </div>
 
       <div class="modal-body" id="agents-body">
         <!-- Routed accounts (owned by ai-agent-entrypoint) -->
-        <div class="agents-section">
-          <div class="agents-section-head">
-            <h3>Routed accounts</h3>
-            <span class="assurance-chip L1-routed">L1 · routed</span>
-          </div>
-          <p class="agents-section-note">
-            Codex accounts resolved by <strong>ai-agent-entrypoint</strong>, which owns the
-            account manifest and builds each child environment. This app only launches them.
-          </p>
-          <div class="agents-entrypoint-setting">
-            <label for="agents-entrypoint-path">Routed account source</label>
-            <div class="agents-entrypoint-row">
-              <input type="text" id="agents-entrypoint-path"
-                     placeholder="Auto-detect a sibling ai-agent-entrypoint checkout"
-                     spellcheck="false">
-              <button class="btn quiet btn-sm" id="btn-browse-entrypoint"
-                      type="button" title="Choose ai-agent-entrypoint folder">Browse</button>
-              <button class="btn quiet btn-sm" id="btn-save-entrypoint"
-                      type="button">Save</button>
-            </div>
-            <small id="agents-entrypoint-status">
-              Leave blank to auto-detect a sibling checkout. This stores a machine-local path only.
-            </small>
-          </div>
+        <section class="people">
+          <h3 data-w="people.routed"></h3>
           <div id="agents-routed-list"></div>
-        </div>
+          <details class="deeper" id="agents-source">
+            <summary data-w="people.source"></summary>
+            <p data-w="people.routedNote"></p>
+            <label for="agents-entrypoint-path" data-w="people.sourceLabel"></label>
+            <div class="agents-entrypoint-row">
+              <input type="text" id="agents-entrypoint-path" data-w-ph="people.sourcePh" spellcheck="false">
+              <button class="btn quiet btn-sm" id="btn-browse-entrypoint" type="button" data-w="people.browse"></button>
+              <button class="btn btn-sm" id="btn-save-entrypoint" type="button" data-w="people.save"></button>
+            </div>
+            <small id="agents-entrypoint-status" role="status"></small>
+          </details>
+        </section>
 
         <!-- Local env-only profiles -->
-        <div class="agents-section">
-          <div class="agents-section-head">
-            <h3>Local profiles</h3>
-            <span class="assurance-chip L2-env">L2 · env-only</span>
-          </div>
-          <p class="agents-section-note">
-            For CLIs ai-agent-entrypoint does not manage yet. A profile points the agent at its own
-            state directory (for example <code>CLAUDE_CONFIG_DIR</code>) for that child process only,
-            then you log in inside the session. This is a weaker guarantee than a routed account
-            — and <strong>never put an API key or token here</strong>; the app rejects them.
-          </p>
+        <section class="people">
+          <h3 data-w="people.own"></h3>
           <div id="agents-local-list"></div>
-        </div>
+        </section>
       </div>
 
       <div class="modal-footer">
-        <span class="modal-hint" id="agents-hint">Click an account to start a session.</span>
-        <div class="modal-footer-actions">
-          <button class="btn quiet btn-sm" id="btn-refresh-agents" title="Re-run account discovery">Refresh</button>
-          <button class="btn btn-sm" id="btn-new-agent" title="Add a local profile">New profile</button>
+        <div class="acts">
+          <button class="btn" type="button" id="btn-new-agent" data-w="people.add"></button>
+          <button class="btn quiet" type="button" id="btn-refresh-agents" data-w="people.again"></button>
         </div>
       </div>
     </div>
   </aside>
 
-  <!-- ═══ Agent Profile Editor Modal ═══ -->
+  <!-- ═══ One account ═══ -->
   <aside class="modal-overlay sheet hidden" id="agent-edit-modal" role="dialog">
     <div class="modal-card">
       <div class="modal-header">
-        <h2 id="agent-edit-title" tabindex="-1">New profile</h2>
+        <h2 id="agent-edit-title" tabindex="-1"></h2>
         <button class="x" type="button" id="btn-close-agent-edit" data-w-label="close"></button>
       </div>
       <div class="modal-body">
         <form class="agent-form" id="agent-form" autocomplete="off">
           <label class="agent-field">
-            <span>Agent</span>
+            <span data-w="profile.kind"></span>
             <select id="agent-field-kind"></select>
           </label>
           <label class="agent-field">
-            <span>Account name</span>
-            <input type="text" id="agent-field-name" placeholder="e.g. Claude · work" spellcheck="false" required>
+            <span data-w="profile.name"></span>
+            <input type="text" id="agent-field-name" data-w-ph="profile.namePh" spellcheck="false" required>
           </label>
-          <label class="agent-field">
-            <span>Profile id</span>
-            <input type="text" id="agent-field-id" placeholder="claude-work" spellcheck="false" required>
-            <small>Referenced by workflows. Letters, digits, <code>_ : . -</code></small>
-          </label>
-          <label class="agent-field">
-            <span>State directory</span>
+          <div class="agent-field">
+            <label for="agent-field-home" data-w="profile.home"></label>
             <span class="agent-dir-row">
-              <input type="text" id="agent-field-home" placeholder="Pick a folder for this account…" spellcheck="false">
-              <button class="btn quiet btn-sm" id="btn-browse-home" type="button" title="Browse">Browse</button>
+              <input type="text" id="agent-field-home" aria-describedby="agent-field-home-hint" spellcheck="false">
+              <button class="btn quiet btn-sm" id="btn-browse-home" type="button" data-w="people.browse"></button>
             </span>
-            <small id="agent-field-home-hint">Sets the agent's config/state directory for this session only.</small>
-          </label>
-          <label class="agent-field">
-            <span>Launch command</span>
-            <input type="text" id="agent-field-command" placeholder="claude" spellcheck="false">
-          </label>
-          <label class="agent-field">
-            <span>Working directory</span>
-            <span class="agent-dir-row">
-              <input type="text" id="agent-field-cwd" placeholder="(workflow default)" spellcheck="false">
-              <button class="btn quiet btn-sm" id="btn-browse-cwd" type="button" title="Browse">Browse</button>
-            </span>
-          </label>
-          <div class="agent-form-error hidden" id="agent-form-error"></div>
+            <small id="agent-field-home-hint"></small>
+          </div>
+          <p class="warn" data-w="profile.secrets"></p>
+          <details class="deeper" id="agent-more">
+            <summary data-w="profile.more"></summary>
+            <label class="agent-field">
+              <span data-w="profile.id"></span>
+              <input type="text" id="agent-field-id" placeholder="claude-work" spellcheck="false">
+              <small data-w="profile.idHow"></small>
+            </label>
+            <label class="agent-field">
+              <span data-w="profile.command"></span>
+              <input type="text" id="agent-field-command" placeholder="claude" spellcheck="false">
+            </label>
+            <div class="agent-field">
+              <label for="agent-field-cwd" data-w="profile.cwd"></label>
+              <span class="agent-dir-row">
+                <input type="text" id="agent-field-cwd" data-w-ph="profile.cwdPh" spellcheck="false">
+                <button class="btn quiet btn-sm" id="btn-browse-cwd" type="button" data-w="people.browse"></button>
+              </span>
+            </div>
+          </details>
+          <div class="agent-form-error hidden" id="agent-form-error" role="alert"></div>
         </form>
       </div>
       <div class="modal-footer">
-        <span class="modal-hint">Paths and flags only. Credentials stay in the agent's own state directory.</span>
-        <div class="modal-footer-actions">
-          <button class="btn quiet btn-sm" id="btn-cancel-agent">Cancel</button>
-          <button class="btn btn-sm" id="btn-save-agent">Save profile</button>
+        <div class="acts">
+          <button class="btn" type="button" id="btn-save-agent" data-w="profile.save"></button>
+          <button class="btn quiet" type="button" id="btn-cancel-agent" data-w="profile.cancel"></button>
         </div>
       </div>
     </div>

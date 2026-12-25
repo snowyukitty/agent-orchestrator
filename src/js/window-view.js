@@ -73,7 +73,7 @@ export class WindowView {
     options('language-select', [['', w.more_.languageAuto], ...LANGS.map(lang => [lang, LANG_NAMES[lang]])], this.settings.language);
     options('theme-selector', Object.entries(w.more_.terminals), $('theme-selector').value || 'ps');
     $('start-cards').innerHTML = START_TRIPS.map(id => `<button type="button" data-start="${id}">${tripPicture(id)}<b>${esc(w.starts[id])}</b></button>`).join('');
-    this.app.renderPalette?.(); this.app.sessions?.renderTabs(); this.app.runs?.applyWords();
+    this.app.renderPalette?.(); this.app.sessions?.renderTabs(); this.app.runs?.applyWords(); this.app.agents?.applyWords();
   }
 
   // ── Who is who ─────────────────────────────────────────────
@@ -242,6 +242,13 @@ export class WindowView {
   }
 
   // ── Getting on and off ─────────────────────────────────────
+  isAboard(profileId) { return crewOf(this.app.workflow?.blocks || []).some(b => b.params.profileId === profileId); }
+  /** Asked from a sheet, where the bus may be out or just back. */
+  getOn(profileId) {
+    if (isLive(this.trip)) { this.toast(words().toast.alreadyOut, null, null, 5000); return; }
+    if (!this.planning) this.backToPlan();
+    this.close(); this.board(profileId);
+  }
   board(profileId) {
     if (!this.planning) return null;
     if (!this.app.workflow.blocks.length) this.app.replaceBlocks(this.blankPlan(), { quiet: true });

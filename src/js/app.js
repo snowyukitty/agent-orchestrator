@@ -415,7 +415,8 @@ class App {
         });
         if (id) this.view.openTerminal(id);
       },
-      onGetOn: profileId => { this.view.close(); this.view.board(profileId); },
+      onGetOn: profileId => this.view.getOn(profileId),
+      aboard: profileId => this.view.isAboard(profileId),
       onLoaded: () => { this.view.accountsLoaded(); this.sessions.renderTabs(); },
       faceOf: (profile, size) => this.view.faceOf({ profileId: profile.id, agent: profile.agent }, size),
     });
