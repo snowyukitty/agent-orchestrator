@@ -7,6 +7,8 @@
 // release and no licence yet, so nothing here may offer a download or call the
 // app free or open source.
 //
+// In Chinese and Japanese headings a “|” is where a line may end (marks.mjs).
+//
 // Animals are named by what they are. Product names come from
 // src/js/cast.mjs, the one place that holds them.
 // ============================================================
@@ -20,7 +22,8 @@ export const COPY = {
     description: 'Give several AI agents the same question and go make tea. A Windows app that waits at the stop until everyone is back. Try the simulation in your browser.',
     skip: 'Skip to what it does', langs: 'Language',
     hero: {
-      short: 'Hold on. We’re one frog short.',
+      short: 'Hold on. We’re one frog short.', // at the stop
+      late: 'Hold on. We’re one frog short.', // sent out, not back; the same words are true
       full: 'That’s everyone. Press Go.',
       out: 'Off they go. Now make tea.',
       home: 'There’s the frog. On we go.',
@@ -61,7 +64,6 @@ export const COPY = {
       h: 'And if the frog never comes back?',
       p: 'You decide that before you leave.',
       stay: 'Stay put', go: 'Go anyway', pick: 'If someone is missing',
-      sign: ['1 missing', 'On, one missing'],
       say: ['Nothing goes on without the frog. The answers that did come back are kept.', 'The bus drives on with two answers, and says so. The frog has been informed.'],
     },
     parcel: {
@@ -123,12 +125,13 @@ export const COPY = {
     description: '同じ質問をいくつかの AI エージェントに投げたら、お茶でもどうぞ。全員が戻るまで発車しない Windows アプリです。ブラウザーでお試し運行できます。',
     skip: '本文へ進む', langs: '言語',
     hero: {
-      short: 'ちょっと待って。カエルがまだ。',
+      short: 'ちょっと|待って。カエルが|まだ。',
+      late: 'ちょっと|待って。カエルが|戻りません。',
       full: 'そろいました。発車をどうぞ。',
-      out: 'いってらっしゃい。お茶にしましょう。',
+      out: 'いってらっしゃい。お茶に|しましょう。',
       home: 'カエル、間に合った。発車します。',
-      write: 'ヒツジがまとめています。',
-      done: '全員そろって、答えもひとつに。',
+      write: 'ヒツジが|まとめています。',
+      done: '全員そろって、答えも|ひとつに。',
       lead: '同じ質問をいくつかの AI エージェントに投げたら、あとはお茶の時間です。最後のひとりが戻るまでバスは出ません。そろったら、みんなの答えをまとめ役へ届けます。Agent Orchestrator は、そんな Windows アプリです。',
       sim: 'これはシミュレーションです。エージェントは動いていません。',
       how: 'カエルをバスに乗せてください。ドラッグでも、タップでも。',
@@ -148,7 +151,7 @@ export const COPY = {
     },
     corner: 'バスに戻る',
     desk: {
-      h: '端末が三つ。終わったのは、どれ？',
+      h: '端末が|三つ。終わったのは、どれ？',
       p: 'ひとつ選んでみてください。昼前に3人へ頼んで、戻ってきたら全部この画面です。',
       lines: ['> 写真のページが遅いのはなぜ？', 'プロジェクトを読んでいます…', '写真を確認しています…'],
       names: ['端末 1', '端末 2', '端末 3'],
@@ -161,14 +164,13 @@ export const COPY = {
       field: '聞いてみたいこと', start: '写真のページが遅いのはなぜ？', note: '書いた内容はこのページから出ません。本当はだれも聞いていないんです。すみません。',
     },
     miss: {
-      h: 'カエルが、戻ってこなかったら？',
+      h: 'カエルが、戻って|こなかったら？',
       p: 'それは出かける前に決めておきます。',
       stay: '出ないで待つ', go: 'かまわず出る', pick: 'だれか戻らないとき',
-      sign: ['1人 未着', '1人 欠けて発車'],
       say: ['カエル抜きでは先へ進みません。戻ってきた答えは、ちゃんと取ってあります。', '答えふたつで先へ進み、欠けていることも伝えます。カエルにも伝えました。'],
     },
     parcel: {
-      h: '荷物には、かならず荷札を。',
+      h: '荷物には、かならず|荷札を。',
       p: '答えを書くのは、インターネットじゅうを読む機械です。だから「信頼できない入力」の札を付けて運びます。だれかが刃物を握る前に、まず中身を見てください。',
       tag: ['信頼できない入力', '先に中身を確認'], open: '開けてみる', close: '閉じる',
       from: '差出人：ビーバー', body: '写真が大きすぎます。小さい版を作って、先にそちらを表示しましょう。',
@@ -176,7 +178,7 @@ export const COPY = {
       after: 'だれも許可していません。荷札は注意書きで、鍵ではありません。どの行がおかしいかまでは教えてくれないので、そこはあなたの出番です。',
     },
     five: {
-      h: '発車は5時。起きなくて大丈夫。',
+      h: '発車は5時。起きなくて|大丈夫。',
       p: '時刻を決めておけば、毎日その時間に出ます。朝のコーヒーと一緒に答えが届いている、という寸法です。',
       time: '時刻', awake: 'パソコンは起きている', asleep: 'パソコンはスリープ中',
       say: { early: 'みんな寝ています。時刻表のほかは。', go: '発車しました。だれも起きていません。', back: '全員帰ってきました。あなたはまだ夢の中。', up: 'おはようございます。荷物が届いています。', zzz: 'パソコンが寝ているので、バスも寝ています。', gone: '5時は過ぎました。眠っているパソコンからは、何も出ません。' },
@@ -197,7 +199,7 @@ export const COPY = {
       see: 'この日のこと',
     },
     driver: {
-      h: '運転手さんに聞く。',
+      h: '運転手さんに|聞く。',
       p: '急ぎませんが、作り話もしません。',
       qa: [
         ['静かになった。終わったの？', '静かなのと、終わったのは別です。済んだのか、考え中か、「はい」を待っているのか。表示には「静かになりました」と出るので、見に行ってください。'],
@@ -209,7 +211,7 @@ export const COPY = {
       ],
     },
     now: {
-      h: 'いま、どこまで来たか。',
+      h: 'いま、どこまで|来たか。',
       p: 'バスは走っています。ただ、まだお持ち帰りはできません。ダウンロードできる版はまだなく、ライセンスも決まっていないため、当面すべての権利を留保しています。',
       p2: '作っている様子は見られます。困ったところも、ぜひ教えてください。',
       link: 'GitHub でプロジェクトを見る',
@@ -227,11 +229,12 @@ export const COPY = {
     skip: '跳到內容', langs: '語言',
     hero: {
       short: '等一下，青蛙還沒來。',
+      late: '等一下，青蛙還沒回來。',
       full: '到齊了，按發車吧。',
       out: '出門了。你去泡茶。',
-      home: '青蛙回來了，開車！',
-      write: '綿羊正在整理。',
-      done: '都回來了，答案在這裡。',
+      home: '青蛙|回來了，開車！',
+      write: '綿羊|正在整理。',
+      done: '都回來了，答案|在這裡。',
       lead: '把同一個問題丟給幾個 AI agent，你就去泡杯茶吧。Agent Orchestrator 是一個 Windows app：最後一位沒回來，車就不開；等到齊了，再把每一份答案載去給負責整理的那位。',
       sim: '這是模擬，沒有 agent 真的在跑。',
       how: '先讓青蛙上車。用拖的，或點牠一下。',
@@ -251,7 +254,7 @@ export const COPY = {
     },
     corner: '回到車上',
     desk: {
-      h: '開了三個終端機，哪一個做完了？',
+      h: '開了|三個終端機，哪一個|做完了？',
       p: '猜一個。中午前請了三個 agent 幫忙，回來一看，三個都長這樣。',
       lines: ['> 照片頁為什麼這麼慢？', '正在讀專案…', '正在看照片…'],
       names: ['終端機 1', '終端機 2', '終端機 3'],
@@ -264,14 +267,13 @@ export const COPY = {
       field: '問大家一件事', start: '照片頁為什麼這麼慢？', note: '你寫的字不會離開這一頁。其實沒有人在聽，抱歉。',
     },
     miss: {
-      h: '那要是青蛙沒回來呢？',
+      h: '那要是|青蛙|沒回來呢？',
       p: '出發前，你先決定。',
       stay: '不開車', go: '照樣開', pick: '有人沒回來的時候',
-      sign: ['還少 1 位', '少 1 位，開車'],
       say: ['少了青蛙，後面就不會繼續。已經回來的答案都幫你留著。', '車帶著兩份答案往前開，也會說明少了一份。已經通知青蛙了。'],
     },
     parcel: {
-      h: '每個包裹都有牌子。',
+      h: '每個包裹|都有牌子。',
       p: '寫答案的機器，讀的是整個網路。所以每一份都標著「不受信任」，在別人拿起利器之前，請你先打開看看。',
       tag: ['不受信任', '請先看過內容'], open: '打開看看', close: '關起來',
       from: '寄件人：河狸', body: '照片太大了。先做一份小圖，讓它先出來。',
@@ -286,14 +288,14 @@ export const COPY = {
       note: 'App 要開著，電腦也要醒著。車子自己打不開車庫。',
     },
     little: {
-      h: '你去忙別的吧。',
+      h: '你去忙|別的吧。',
       p: '把視窗收起來，螢幕角落就會停著一台小巴士。回來一位，就亮一扇窗。它不會搶走你正在打的字。',
       put: '把視窗收起來', back: '把視窗叫回來',
       list: ['要買的東西', '茶葉', '餅乾', '更多餅乾', '綠色的什麼'],
       say: ['', '停好了，你繼續寫。', '回來一位。', '兩位。', '三位都到了。車開走了，留了一個包裹給你。'],
     },
     runs: {
-      h: '星期三到底怎麼了？',
+      h: '星期三|到底|怎麼了？',
       p: '每一趟都會留下當時那台車的樣子。哪扇窗是暗的，就從那裡看起。答案在你的電腦上加密，你要看的時候才會打開。',
       days: ['星期二', '星期三', '星期四'],
       say: ['三位都回來了。平淡的一天，最好的那種。', '青蛙的終端機還沒回答就關掉了，所以車子留在原地。', '三位又都到了。青蛙說這件事請記下來。'],
@@ -312,7 +314,7 @@ export const COPY = {
       ],
     },
     now: {
-      h: '目前開到哪裡了。',
+      h: '目前|開到|哪裡了。',
       p: '車會跑了，但你還不能把它開回家。現在沒有可以下載的版本，授權方式也還沒決定，所以暫時保留所有權利。',
       p2: '不過你可以看著它一點一點做出來，哪裡卡卡的，也歡迎告訴我們。',
       link: '到 GitHub 看這個專案',

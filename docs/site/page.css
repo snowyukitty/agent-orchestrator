@@ -44,8 +44,8 @@ body { margin: 0; background: #bfeadd; color: #143d3a; font: 500 clamp(1.06rem, 
 :is(:lang(ja), :lang(zh-Hant)) body { line-height: 1.8; }
 h1, h2 { font-family: var(--cond); font-weight: 800; font-size: var(--big); line-height: 1; margin: 0; letter-spacing: -.008em; text-wrap: balance; }
 :is(:lang(ja), :lang(zh-Hant)) :is(h1, h2) { line-height: 1.22; font-weight: 900; letter-spacing: 0; }
-:is(:lang(ja), :lang(zh-Hant)) :is(h1, h2, p, summary, .said, li) { word-break: keep-all; overflow-wrap: anywhere; } /* breaks at the marks, see flow() */
-:lang(ja) :is(p, .said, h1, h2) { word-break: auto-phrase; } :lang(zh-Hant) p { word-break: normal; }
+:is(:lang(ja), :lang(zh-Hant)) :is(h1, h2, p, summary, .said, li) { word-break: keep-all; overflow-wrap: anywhere; } /* breaks at the marks, see marks.mjs */
+:lang(ja) :is(p, .said) { word-break: auto-phrase; } :lang(zh-Hant) p { word-break: normal; }
 p { margin: 0; text-wrap: pretty; } a { color: inherit; text-underline-offset: .2em; }
 button, input { font: inherit; color: inherit; } button, summary { cursor: pointer; touch-action: manipulation; }
 [hidden] { display: none !important; }
@@ -75,12 +75,12 @@ html:not(.js) :is(.clock, .pick, #put, .front) { display: none; } /* nothing tha
 .bubble::after { content: ""; position: absolute; left: calc(50% + var(--tip, 0px) - 9px); bottom: -12px; width: 16px; height: 16px; background: inherit; border: solid #143d3a; border-width: 0 4px 4px 0; rotate: 45deg; }
 .band { display: grid; grid-template-columns: 1fr auto; gap: 10px 40px; align-items: center; padding: 22px var(--pad) 26px; }
 .road { grid-column: 1; list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin: 0; padding: 0; position: relative; }
-.road li { position: relative; padding-top: 30px; } .road li::before { content: ""; position: absolute; top: 0; left: 0; width: 18px; height: 18px; border: 5px solid #143d3a; border-radius: 50%; background: #fffaec; z-index: 1; } .road li::after { content: ""; position: absolute; top: 7px; left: 14px; right: -28px; height: 5px; background: #fffaec; } .road li:last-child::after { display: none; }
+.road li { position: relative; padding-top: 42px; } .road li::before { content: ""; position: absolute; top: 0; left: 0; width: 18px; height: 18px; border: 5px solid #143d3a; border-radius: 50%; background: #fffaec; z-index: 1; } .road li::after { content: ""; position: absolute; top: 11px; left: 14px; right: -28px; height: 5px; background: #fffaec; } .road li:last-child::after { display: none; }
 .road li.past::before { background: #143d3a; } .road li.now::before { background: #ee5429; scale: 1.35; }
 .road b { display: block; font: 700 1.5rem/1.15 var(--cond); } .road span { font-size: .95em; line-break: strict; } :lang(ja) .road span { word-break: auto-phrase; } :lang(zh-Hant) .road span { word-break: normal; }
 .driver-says { grid-column: 1; min-height: 3.4em; display: flex; align-items: center; gap: 16px; font-weight: 600; } .driver-says .btn { flex: none; }
 .go { grid-column: 2; grid-row: 1 / 3; width: 132px; height: 132px; border-radius: 50%; border: 0; background: #143d3a; color: #c6ea9f; font: 800 2.7rem/1 var(--cond); transition: background .2s, scale .15s; } .go:hover { scale: 1.04; } .go:active { scale: .96; } .go.ready { background: #c33a16; color: #fff8e6; }
-:is(:lang(ja), :lang(zh-Hant)) .go { font-size: 2rem; } .no { animation: no .4s; } @keyframes no { 25% { translate: -7px 0; } 50% { translate: 7px 0; } 75% { translate: -4px 0; } }
+:is(:lang(ja), :lang(zh-Hant)) .go { font-size: 2rem; } :lang(ja) .go.done { font-size: 1.6rem; white-space: nowrap; } .no { animation: no .4s; } @keyframes no { 25% { translate: -7px 0; } 50% { translate: 7px 0; } 75% { translate: -4px 0; } }
 .sim { grid-column: 1 / -1; font-size: .92em; }
 .about { background: #a9dc86; padding: 0 var(--pad) 84px; } .about p { font-size: clamp(1.25rem, 1rem + 1.1vw, 1.8rem); line-height: 1.5; max-width: 36em; font-weight: 600; }
 :is(:lang(ja), :lang(zh-Hant)) .about p { line-height: 1.75; font-size: clamp(1.12rem, .95rem + .8vw, 1.5rem); }
@@ -129,7 +129,7 @@ footer { background: #5a3a78; color: #fff4df; padding: 34px var(--pad) 90px; fon
   .ask .in, .miss .in, .parcel .in, .little .in, .driver .in { grid-template-columns: 1fr; gap: 36px; } .ttys, .days { grid-template-columns: 1fr; } .tty { padding-top: 0; } .ttys { gap: 100px; margin-top: 110px; } .tty .said, .day .said { min-height: 0; } .js [aria-expanded="false"] + .said { display: none; } .cabin { width: 200px; } .in { padding: 56px var(--pad) 104px; } .ears { gap: 10px; margin-bottom: -104px; } .heard { font-size: .85rem; padding: 8px 10px; } .lines { min-height: 0; }
 }
 @media (max-width: 640px) {
-  .still { display: none; } html:not(.js) .still.phone { display: block; } .scene { height: max(630px, 80svh); } #five-pic { height: auto; } .words { top: 74px; } .band { grid-template-columns: 1fr auto; gap: 14px 16px; } .road { grid-column: 1 / -1; gap: 12px; order: 3; } .road b { font-size: 1.1rem; } .road span { font-size: .85rem; line-height: 1.4; display: block; } .driver-says { flex-direction: column; align-items: start; gap: 8px; min-height: 6.4em; justify-content: center; } .go { grid-row: auto; width: 100px; height: 100px; font-size: 2.1rem; } :is(:lang(ja), :lang(zh-Hant)) .go { font-size: 1.5rem; } .sim { order: 4; }
+  .still { display: none; } html:not(.js) .still.phone { display: block; } .scene { height: max(630px, 80svh); } #five-pic { height: auto; } .words { top: 74px; } .band { grid-template-columns: 1fr auto; gap: 14px 16px; } .road { grid-column: 1 / -1; gap: 12px; order: 3; } .road b { font-size: 1.1rem; } .road span { font-size: .85rem; line-height: 1.4; display: block; } .driver-says { flex-direction: column; align-items: start; gap: 8px; min-height: 6.4em; justify-content: center; } .go { grid-row: auto; width: 100px; height: 100px; font-size: 2.1rem; } :is(:lang(ja), :lang(zh-Hant)) .go { font-size: 1.5rem; } :lang(ja) .go.done { font-size: 1.2rem; } .sim { order: 4; }
   .clock { grid-template-columns: 1fr auto; } .clock input { grid-column: 1 / -1; grid-row: 2; } .corner { width: 160px; }
 }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition: none !important; animation: none !important; } }

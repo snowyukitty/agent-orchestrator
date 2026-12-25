@@ -9,16 +9,27 @@ import * as A from '../src/js/scene/art.js';
 import { Stage } from '../src/js/scene/stage.js';
 import { emptyTrip, isLive, laneMood, laneOf, reduceTrip, startTrip, tally } from '../src/js/trip.mjs';
 import { signText, wordsFor } from '../src/js/words.mjs';
+import { phrases } from './marks.mjs';
 import { RIDERS, bus as drawBus } from './pictures.mjs';
 
 const $ = id => document.getElementById(id), all = (sel, root = document) => [...root.querySelectorAll(sel)];
 const copy = JSON.parse($('copy').textContent), lang = document.documentElement.lang, w = wordsFor(lang), h = copy.hero;
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
-const wrap = text => { const out = document.createDocumentFragment(); text.split(/(?<=[。！？、，：；])(?![」』）])/).forEach((part, i) => { if (i) out.append(document.createElement('wbr')); out.append(part); }); return out; };
+const wrap = text => { const out = document.createDocumentFragment(); phrases(text).forEach((part, i) => { if (i) out.append(document.createElement('wbr')); out.append(part); }); return out; };
 const write = (el, text) => { if (el.dataset.now !== text) { el.dataset.now = text; el.replaceChildren(wrap(text)); } };
 
 const paper = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
 paper.setAttribute('class', 'paper-defs'); paper.setAttribute('aria-hidden', 'true'); paper.innerHTML = A.defs(); document.body.prepend(paper);
+
+// Every headline of the trip gets the room of the longest, so nothing jumps
+// when the words change, and no head or balloon ever reaches them.
+const sky = { head: 150, talk: 220 };
+function measure() {
+  const el = $('h1'), was = el.dataset.now ?? el.textContent; let low = 0;
+  for (const text of [h.short, h.full, h.out, h.late, h.home, h.write, h.done]) { write(el, text); low = Math.max(low, el.getBoundingClientRect().bottom); }
+  write(el, was); const line = $('bubble').hidden ? 64 : $('bubble').offsetHeight + 22;
+  sky.head = low - $('stage').getBoundingClientRect().top + 6; sky.talk = sky.head + line;
+}
 
 // ── The trip ───────────────────────────────────────────────
 const TO = 'sheep', FROG = 'frog';
@@ -30,7 +41,7 @@ const stage = new Stage($('stage'), {
   board: id => board(id), alight: id => alight(id),
   openSeat: id => (id === FROG && waiting() ? call() : undefined),
   openDriver: () => (plan.trip ? drive() : driver()), everyone() {}, trouble() {},
-}, { inside: true, grow: 1.75, zoom: () => Math.min(1.7, Math.max(1, $('stage').clientWidth / 1180)) });
+}, { inside: true, grow: 1.75, zoom: () => Math.min(1.7, Math.max(1, $('stage').clientWidth / 1180)), clear: () => sky });
 $('stage').removeAttribute('hidden');
 
 const waiting = () => plan.trip?.phase === 'waiting' && laneOf(plan.trip, FROG)?.state === 'out';
@@ -69,14 +80,14 @@ function drive() {
   typing('beaver', 1500, 5200); typing('sheep', 1800, 7400); typing(FROG, 2100, 60000);
   later(5200, () => tell({ type: 'join', sessionId: 'beaver', reason: 'match' }));
   later(7600, () => { tell({ type: 'join', sessionId: 'sheep', reason: 'match' }); });
-  later(9600, () => { headline(h.short); say(h.nudge); bubble(h.frog[0]); });
+  later(9600, () => { headline(h.late); say(h.nudge); bubble(h.frog[0]); });
   later(13800, () => bubble(h.frog[1]));
   later(19000, call);
 }
 /** Called, or simply done at last. */
 function call() {
   if (!waiting() || plan.called) return;
-  plan.called = true; headline(h.short); bubble(h.frog[2]); show();
+  plan.called = true; headline(h.late); bubble(h.frog[2]); show();
   later(1500, () => { bubble(''); tell({ type: 'join', sessionId: FROG, reason: 'match' }); headline(h.home); say(h.home); });
   later(4600, () => {
     tell({ type: 'block-end', blockId: 'join', ok: true }); tell({ type: 'block-start', blockId: 'hand', kind: 'agentSend' });
@@ -103,9 +114,9 @@ function show() {
   });
   const step = !trip ? 0 : { ask: 1, join: 2, hand: 3 }[trip.blockId] || 1;
   all('.road li').forEach((li, i) => { li.classList.toggle('now', live && i + 1 === step); li.classList.toggle('past', done || i + 1 < step); });
-  $('go').textContent = done ? h.again : w.go; $('go').classList.toggle('ready', !trip && full());
+  $('go').textContent = done ? h.again : w.go; $('go').classList.toggle('ready', !trip && full()); $('go').classList.toggle('done', done);
   $('more').hidden = !(done || (waiting() && counts.ready === 2)); $('more').textContent = done ? h.read : h.shout; $('more').disabled = plan.called && !done;
-  corner(); place();
+  corner(); place(); requestAnimationFrame(() => requestAnimationFrame(place)); // once more where they really stand
 }
 /** The balloon stands over whoever is talking: at the stop, or at the desk. */
 function place() {
@@ -114,7 +125,8 @@ function place() {
   el.hidden = !who; if (!who) return;
   if (el.textContent !== said.text) el.textContent = said.text;
   const box = (who.querySelector('.bod') || who).getBoundingClientRect(), hero = $('hero').getBoundingClientRect(), half = el.offsetWidth / 2, mid = box.left + box.width / 2 - hero.left;
-  const x = Math.max(half + 10, Math.min(hero.width - half - 10, mid)); el.style.setProperty('--tip', `${mid - x}px`); el.style.translate = `${x - half}px ${box.top - hero.top - el.offsetHeight - 14}px`;
+  const y = Math.max(sky.head, box.top - hero.top - el.offsetHeight - 14); // never up into the headline
+  const x = Math.max(half + 10, Math.min(hero.width - half - 10, mid)); el.style.setProperty('--tip', `${mid - x}px`); el.style.translate = `${x - half}px ${y}px`;
 }
 
 $('go').hidden = false; $('go').addEventListener('click', drive);
@@ -123,7 +135,7 @@ $('more').addEventListener('click', () => { if (waiting()) { call(); $('go').foc
 const watch = () => { stage.setAwake(seen.hero && seen.page); corner(); };
 new IntersectionObserver(([entry]) => { seen.hero = entry.isIntersecting; watch(); }, { threshold: .08 }).observe($('stage'));
 document.addEventListener('visibilitychange', () => { seen.page = !document.hidden; watch(); });
-new ResizeObserver(() => { stage.size(); stage.snap(); stage.set({}); place(); }).observe($('stage'));
+new ResizeObserver(() => { measure(); stage.size(); stage.snap(); stage.set({}); place(); }).observe($('stage'));
 const clock = () => { if (seen.hero && seen.page) { place(); stage.tick(); } setTimeout(clock, plan.bubble || !plan.trip ? 120 : 600); };
 function corner() {
   const el = $('corner'), { trip } = plan; el.hidden = !trip || seen.hero; if (el.hidden) return;
@@ -184,4 +196,4 @@ document.addEventListener('click', (e) => { const menu = document.querySelector(
 document.addEventListener('keydown', (e) => { const menu = document.querySelector('.langs'); if (e.key === 'Escape' && menu.open) { menu.open = false; menu.firstElementChild.focus(); } });
 
 // Letters first: the stage measures names, and the wrong font would cut them.
-await document.fonts?.ready; say(h.how); hour(); missing(0); show(); clock();
+await document.fonts?.ready; headline(h.short); measure(); say(h.how); hour(); missing(0); show(); clock();

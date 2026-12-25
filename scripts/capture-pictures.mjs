@@ -12,6 +12,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { signText } from '../src/js/words.mjs';
 import { COPY } from '../site/copy.mjs';
+import { plain } from '../site/marks.mjs';
 import { poster } from '../site/pictures.mjs';
 import { here, openSample, sleep, until } from './sample-window.mjs';
 
@@ -56,7 +57,7 @@ try {
       const title = document.querySelector('.ttl'), limit = w * .91; title.textContent = text; title.setAttribute('style', `font-family:${family};font-weight:${code === 'en' ? 800 : 900};font-size:${h * .15}px`);
       const wide = title.getComputedTextLength(); if (wide > limit) title.style.fontSize = `${h * .15 * limit / wide}px`;
       for (const node of document.querySelectorAll('svg text')) if (node !== title) node.style.fontFamily = family;
-    }, art, title ? c.hero.short : '', lang, width, height, `translate(0 ${o.road - 330 * (o.k || 1)}) scale(${o.k || 1})`);
+    }, art, title ? plain(c.hero.late) : '', lang, width, height, `translate(0 ${o.road - 330 * (o.k || 1)}) scale(${o.k || 1})`);
     await shoot(folder, file, width, height, scale, says);
   };
   const wide = { road: 548, bus: 1.12, frog: 1.95, frogX: 232 };
