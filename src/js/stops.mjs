@@ -100,10 +100,13 @@ export const crewOf = blocks => blocks.filter(block => block.type === 'agentStar
 /**
  * Add a passenger: into the first seat still waiting for an account, else
  * after the last passenger, else before the first message. `make` creates the
- * block, so ids and defaults stay in one place.
+ * block, so ids and defaults stay in one place. `unaddressed` names the
+ * hand-overs of a plan nobody has written an address in yet: those go to the
+ * first passenger. Everywhere else an empty address is a choice, “the open
+ * session”, and stays one.
  * @returns {{ blocks: Array, seat: string }}
  */
-export function boardAccount(blocks, profileId, make) {
+export function boardAccount(blocks, profileId, make, unaddressed = new Set()) {
   const first = !crewOf(blocks).some(block => block.params.profileId);
   const open = blocks.find(block => block.type === 'agentStart' && !block.params.profileId);
   let next;
@@ -120,18 +123,18 @@ export function boardAccount(blocks, profileId, make) {
     const send = next.findIndex(block => block.type === 'agentSend');
     next.splice(last >= 0 ? last + 1 : send >= 0 ? send : next.length, 0, start);
   }
-  // The first passenger also gets the answers, until somebody chooses.
   if (first) {
-    for (const hand of next.filter(block => isHandOver(block) && !block.params.profileId)) next = addressTo(next, hand.id, profileId);
+    for (const hand of next.filter(block => unaddressed.has(block.id) && isHandOver(block) && !block.params.profileId)) next = addressTo(next, hand.id, profileId);
   }
   return { blocks: next, seat };
 }
 
-const isHandOver = block => block?.type === 'agentSend' && !!block.params?.handoffFrom;
+export const isHandOver = block => block?.type === 'agentSend' && !!block.params?.handoffFrom;
 
 /** Somebody chose who gets the answers. The wait right after it goes along. */
 export function addressTo(blocks, sendId, profileId) {
   const at = blocks.findIndex(block => block.id === sendId), was = blocks[at]?.params.profileId || '';
+  if (at < 0) return blocks;
   return blocks.map((block, i) => (
     i === at || (i === at + 1 && block.type === 'agentWait' && (block.params.profileId || '') === was)
       ? { ...block, params: { ...block.params, profileId } } : block

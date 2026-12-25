@@ -18,7 +18,7 @@ import { fileURLToPath } from 'node:url';
 const here = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const appDir = path.resolve(process.argv.find(arg => arg.startsWith('--app='))?.slice(6) || here);
 const electron = createRequire(path.join(here, 'package.json'))('electron');
-const LIMIT_MS = 90_000;
+const LIMIT_MS = 110_000;
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const results = [];
 const check = (name, ok, seen) => { results.push(!!ok); console.log(`${ok ? '✓' : '✗'} ${name}${ok ? '' : ` (saw ${JSON.stringify(seen)})`}`); };
@@ -140,6 +140,48 @@ try {
   });
   check('an edit after a run shows the plan, and an empty question does not leave', seen.shown === '' && !seen.running, seen);
   check('Again is not offered for a plan that changed during the run', !seen.again, seen);
+
+  seen = await page(async () => {
+    const v = app.view; app._setDirty(false); app._savedWorkflowsRaw = await window.api.loadWorkflow({}); app._openSavedWorkflow('sample-photo-page.json');
+    const ask = app.workflow.blocks.find(b => b.type === 'agentSend' && !b.params.handoffFrom);
+    app.runWorkflow(); app.setParam(ask.id, 'text', 'another question'); // before the record of the run is there
+    for (let i = 0; i < 20 && !v.run; i++) await rest();
+    const shown = v.run.blocks.find(b => b.id === ask.id).params.text; app.engine.abort(); for (let i = 0; i < 40 && app.engine.isRunning; i++) await rest();
+    const out = { shown, stale: v.stale, plain: document.getElementById('btn-run').classList.contains('elsewhere') }; v.backToPlan(); return out;
+  });
+  check('an edit while a run is being recorded is not taken for what ran', seen.shown !== 'another question' && seen.stale && seen.plain, seen);
+
+  seen = await page(async () => {
+    const base = structuredClone((await window.api.loadWorkflow({})).find(w => w.id === 'sample-photo-page')); delete base.file; base.id = 'open-seats';
+    for (const b of base.blocks) if (b.type === 'agentStart' || b.params.handoffFrom) b.params.profileId = '';
+    await window.api.saveWorkflow({ workflow: base }); app._savedWorkflowsRaw = await window.api.loadWorkflow({}); app._setDirty(false); app._openSavedWorkflow('open-seats.json');
+    app.view.board('codex:studio'); app.view.board('grok-field'); const kept = hand().params.profileId;
+    app._setDirty(false); trip(); app.view.board('grok-field'); const fresh = hand().params.profileId;
+    app._setDirty(false); trip(); await app.saveWorkflow(); app.view.board('grok-field'); return { kept, fresh, saved: hand().params.profileId };
+  });
+  check('the open session, once saved, is not replaced by the first passenger', seen.kept === '' && seen.fresh === 'grok-field' && seen.saved === '', seen);
+
+  seen = await page(async () => {
+    const { view } = app; view.stage.still = false; app._setDirty(false); app._newWorkflow(); await rest();
+    view.stage.tapQueue('claude-notes'); app._setDirty(false); trip(); // chosen while it still walks
+    await new Promise(done => setTimeout(done, 2600)); const other = aboard().filter(Boolean);
+    app._setDirty(false); app._newWorkflow(); await rest(); view.stage.tapQueue('codex:studio'); const at = aboard();
+    await new Promise(done => setTimeout(done, 2600)); const out = { other, at, end: aboard(), walkers: view.stage.actors.has('codex:studio'), lit: view.stage.bus.seats[0]?.inK.to };
+    view.stage.still = true; return out;
+  });
+  check('an animal boards the plan it was tapped in, and no other', !seen.other.length && seen.end.join() === 'codex:studio', seen);
+  check('it has its seat from the tap, and is drawn in it once it arrives', seen.at?.join() === 'codex:studio' && !seen.walkers && seen.lit === 1, seen);
+
+  seen = await page(async () => {
+    app._setDirty(false); trip(); const ask = () => app.workflow.blocks.find(b => b.type === 'agentSend' && !b.params.handoffFrom);
+    const saving = app.saveWorkflow(); app.setParam(ask().id, 'text', 'typed on'); await saving; const typed = app._dirty;
+    app._setDirty(false); trip(); const other = app.saveWorkflow(); app._setDirty(false); app._newWorkflow(); await other; const file = app._workflowSourceFile;
+    trip(); app.view.board('claude-notes'); fake(app.workflow.blocks); app.view.stopAnchor = hand().id; app.view.removeStop(); const undo = document.querySelector('#toast .btn');
+    app._setDirty(false); app._newWorkflow(); undo.click(); const back = app.workflow.blocks.length; app.view.event({ type: 'complete', status: 'completed' }); app.view.backToPlan();
+    return { typed, file, back };
+  });
+  check('what is typed while a file is being saved is still unsaved, and stays with its own plan', seen.typed && seen.file === null, seen);
+  check('Undo never reaches into another plan', seen.back === 0, seen);
 
   seen = await page(async () => {
     const at = '2099-01-01T07:30', all = await window.api.loadWorkflow({}), timed = (id, as) => { const w = structuredClone(all.find(item => item.id === id)); delete w.file; w.id = as; w.blocks.unshift({ id: `${as}-t`, type: 'schedule', params: { datetime: at, mode: 'cron' } }); return w; };

@@ -22,7 +22,7 @@ import { SessionManager, TARGET_ACTIVE } from './sessions.js';
 import { SessionPromptSchedulesUI } from './session-prompt-schedules.js';
 import { AgentsUI } from './agents-ui.js';
 import { singleLine, WindowView } from './window-view.js';
-import { unitToMs } from './stops.js';
+import { isHandOver, unitToMs } from './stops.js';
 import { language, words } from './words.js';
 import {
   assertValidResultReferences,
@@ -57,6 +57,7 @@ class App {
       blocks: [],
     });
 
+    this._opened();
     this.engine = new ExecutionEngine();
     this.sortable = null;
     this._dirty = false;                // unsaved-changes flag
@@ -92,6 +93,17 @@ class App {
   }
 
   // ── Templates ──────────────────────────────────────────────
+  /**
+   * Another document is on the road. Whatever was begun in the last one ends
+   * with it. `unaddressed` holds the hand-overs of a new, unsaved plan that
+   * nobody has given an address; an empty one anywhere else was chosen.
+   */
+  _opened(blocks = []) {
+    this.opened = (this.opened || 0) + 1;
+    this._fresh(blocks);
+  }
+  _fresh(blocks) { this.unaddressed = new Set(blocks.filter(block => isHandOver(block) && !block.params.profileId).map(block => block.id)); }
+
   // Pre-built starting points, offered on the empty road and in the picker.
   // Definitions live in templates.js.
 
@@ -121,6 +133,7 @@ class App {
       blocks,
     });
     this._workflowSourceFile = null;
+    this._opened(this.workflow.blocks);
 
     const nameInput = document.getElementById('workflow-name');
     if (nameInput) nameInput.value = this.workflow.name;
@@ -285,6 +298,7 @@ class App {
     }
     this.workflow = next;
     this._workflowSourceFile = file;
+    this._opened();
     document.getElementById('workflow-name').value = this.workflow.name;
     this.renderBlocks();
     this._onWorkflowChanged();
@@ -322,6 +336,7 @@ class App {
       id: `wf-${Date.now()}`, name: 'New Workflow', defaultDirectory: dir, blocks: [],
     });
     this._workflowSourceFile = null;
+    this._opened();
     document.getElementById('workflow-name').value = this.workflow.name;
     this.renderBlocks();
     this._onWorkflowChanged();
@@ -340,6 +355,7 @@ class App {
   }
 
   _markDirty() {
+    this._edits = (this._edits || 0) + 1;
     if (!this._dirty) this._setDirty(true);
     this.view?.edited();
   }
@@ -866,8 +882,9 @@ class App {
   }
 
   /** Put a new list of blocks in place: boarding, moving a stop, undo. */
-  replaceBlocks(blocks, { quiet = false } = {}) {
+  replaceBlocks(blocks, { quiet = false, fresh = false } = {}) {
     this.workflow.blocks = blocks;
+    if (fresh) this._fresh(blocks);
     this.renderBlocks();
     this._onWorkflowChanged();
     if (!quiet) this._markDirty();
@@ -952,7 +969,7 @@ class App {
         this._markDirty();
         if (block.type === 'schedule') this._onWorkflowChanged();
         this.view?.road();
-        if (key === 'profileId') this.view?.scene();
+        if (key === 'profileId') { this.unaddressed.delete(block.id); this.view?.scene(); }
       };
       input.addEventListener('change', handler);
       if ((block.type === 'agentJoin' && key === 'resultName') || key === 'handoffFrom' || (block.type === 'agentStart' && key === 'profileId')) {
@@ -967,7 +984,7 @@ class App {
     el.querySelectorAll('.browse-dir-btn').forEach(btn => {
       btn.addEventListener('click', async () => {
         const dir = await this._pickFolder();
-        if (dir) {
+        if (dir && this.workflow.blocks.includes(block)) {
           const key = btn.dataset.param;
           block.params[key] = dir;
           const input = el.querySelector(`input[data-param="${key}"]`);
@@ -1186,22 +1203,29 @@ class App {
     this.renderBlocks();
     this._onWorkflowChanged();
 
+    // What is saved is what was there when Save was pressed. While the file is
+    // being written somebody may type on, or open another document.
+    const saved = this._normalizeWorkflow(this.workflow), { opened, _edits: edits } = this;
     try {
       const path = await window.api.saveWorkflow({
-        workflow: this.workflow,
+        workflow: saved,
         file: this._workflowSourceFile,
       });
-      this._workflowSourceFile ||= String(path).split(/[\\/]/).pop() || null;
       this._termLog(`💾 Saved → ${path}`, 'system');
-      this._setDirty(false);
+      if (this.opened === opened) {
+        this.unaddressed.clear(); // saved as it is, an empty address is a choice
+        this._workflowSourceFile ||= String(path).split(/[\\/]/).pop() || null;
+        if (this._edits === edits) this._setDirty(false); else this.view?.saved();
+      }
+      this._stored = (this._stored || 0) + 1;
       // Promote exactly what was persisted into the schedule cache now. This
       // avoids a short window where a just-saved due job could execute the
       // previous disk snapshot while the periodic refresh is still pending.
-      const persisted = this._normalizeWorkflow(this.workflow);
+      const persisted = saved;
       this._diskJobs = this._diskJobs.filter(wf => wf.id !== persisted.id);
       if (this._scheduleOf(persisted)) this._diskJobs.push(persisted);
       this._rebuildJobs();
-      this._flashStatus(words().toast.saved(this.workflow.name));
+      this._flashStatus(words().toast.saved(saved.name));
     } catch (err) {
       this._termLog(`❌ Save failed: ${err.message}`, 'stderr');
       this._flashStatus(words().toast.notSaved(err.message), 9000);
@@ -1220,16 +1244,20 @@ class App {
   async loadWorkflow() {
     try {
       if (!this._confirmDiscardIfDirty()) return;
+      const { opened, _edits: edits } = this;
       const filePath = await window.api.openFileDialog();
       if (!filePath) return;
 
       const data = await window.api.loadWorkflow({ filePath });
       if (!data) return;
+      // The question above was about the document as it was then.
+      if ((this.opened !== opened || this._edits !== edits) && !this._confirmDiscardIfDirty()) return;
 
       this.workflow = this._normalizeWorkflow(data);
       // Importing from an arbitrary path creates a new managed copy on Save;
       // it must not claim a same-named file in the app's workflow store.
       this._workflowSourceFile = null;
+      this._opened();
       document.getElementById('workflow-name').value = this.workflow.name || 'Loaded';
       this.renderBlocks();
       this._onWorkflowChanged();
@@ -1249,12 +1277,13 @@ class App {
     document.getElementById('workflow-name').value = this.workflow.name;
     this.renderBlocks();
     this._onWorkflowChanged();
+    const exported = this._normalizeWorkflow(this.workflow);
 
     try {
       const filePath = await window.api.saveFileDialog();
       if (!filePath) return;
 
-      await window.api.saveWorkflow({ workflow: this.workflow, filePath });
+      await window.api.saveWorkflow({ workflow: exported, filePath });
       this._termLog(`📤 Exported → ${filePath}`, 'system');
     } catch (err) {
       this._termLog(`❌ Export failed: ${err.message}`, 'stderr');
@@ -1570,7 +1599,9 @@ class App {
 
     this._refreshingSchedules = (async () => {
       try {
-        const all = await window.api.loadWorkflow({});
+        // A list read before a save is older than that save. Read it again.
+        let all, stored;
+        do { stored = this._stored; all = await window.api.loadWorkflow({}); } while (stored !== this._stored);
         this._savedWorkflowsRaw = Array.isArray(all) ? all : [];
         this._scheduleFiles = new Map();
         this._diskJobs = [];

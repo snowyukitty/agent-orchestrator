@@ -27,8 +27,9 @@ export class Stage {
     this.bus = new Bus(this.$.bus, { seats: true, driver: true });
     this.L = { W: 1280, H: 800, vw: A.spring(1280, 80, 16), road: A.spring(480, 70, 14), busX: A.spring(640, 60, 13), busS: A.spring(1, 70, 14), trip: A.spring(0, 7, 5.2), sky: A.spring(0, 20, 9) };
     this.actors = new Map(); this.desks = new Map(); this.shown = new Map(); this.busy = new Set();
+    this.coming = new Map(); // seat → account: chosen already, and still walking to it
     this.flying = []; this.epoch = 0; this.raf = 0; this.timer = 0; this.awake = true; this.still = false; this.first = true; this.stopKey = null;
-    this.s = { plan: true, run: 0, seats: [], queue: [], hidden: 0, writer: null, sign: { text: '' }, sky: 0, night: false, sheet: 0, band: 262, words: {} };
+    this.s = { plan: true, run: 0, doc: 0, seats: [], queue: [], hidden: 0, writer: null, sign: { text: '' }, sky: 0, night: false, sheet: 0, band: 262, words: {} };
     this.listen();
   }
 
@@ -39,7 +40,9 @@ export class Stage {
     const before = this.s, s = this.s = { ...before, ...next };
     // Each run gets an empty hill. Again, or a scheduled run right after another,
     // never passes through the plan, so the run itself has a number.
-    if (s.plan !== before.plan || s.run !== before.run) { this.clear(); if (!before.plan) this.stopKey = null; }
+    // Another document is another stop: a walk or a drag begun in the last one ends here.
+    if (s.plan !== before.plan || s.run !== before.run || s.doc !== before.doc) { this.clear(); if (!before.plan) this.stopKey = null; }
+    for (const [seat, account] of this.coming) if (!s.seats.some(item => item.id === seat)) { this.coming.delete(seat); this.dropActor(account); }
     // A seat dragged off is being carried; it is not on the bus.
     const seats = s.seats.filter(seat => seat.id !== this.drag?.seatId);
     const drawn = seats.length > SEATS
@@ -66,13 +69,13 @@ export class Stage {
     if (seat.p.more) return;
     const shown = this.s.plan ? 'aboard' : this.shown.get(seat.p.id) || 'aboard';
     const inside = shown === 'aboard' || (shown === 'back' && !this.atDesk(seat.p.id));
-    seat.inK.to = inside && seat.p.state !== 'left' ? 1 : 0;
+    seat.inK.to = inside && seat.p.state !== 'left' && !this.coming.has(seat.p.id) ? 1 : 0;
     seat.box.to = shown === 'back' && seat.p.parcel ? 1 : 0;
   }
   atDesk(id) { return this.s.writer === id; }
   door() {
     const out = !this.s.plan && this.drawn.some(seat => seat.state === 'out') && !this.s.writer;
-    if (!this.drag) this.bus.door.to = out ? 1 : 0;
+    if (!this.drag) this.bus.door.to = out || this.coming.size ? 1 : 0;
   }
 
   /** The bus moves on when the run does, and only while nobody is out. */
@@ -219,7 +222,8 @@ export class Stage {
   }
   dropDesk(id) { this.desks.get(id)?.g.remove(); this.desks.delete(id); }
   clear() {
-    this.epoch++; this.busy.clear(); this.shown.clear(); this.flying = []; this.$.air.replaceChildren();
+    this.epoch++; this.busy.clear(); this.shown.clear(); this.coming.clear(); this.entering = null;
+    this.press = null; if (this.drag) { this.drag = null; this.bus.ghost = false; this.bus.kneel.to = 0; } this.flying = []; this.$.air.replaceChildren();
     for (const id of [...this.desks.keys()]) this.dropDesk(id);
     for (const id of [...this.actors.keys()]) this.dropActor(id);
   }
@@ -401,20 +405,28 @@ export class Stage {
   }
 
   // ── Getting on and off: drag, tap, or the keyboard ─────────
-  async boardWalk(id) {
-    const a = this.actors.get(id), epoch = this.epoch; if (!a || this.calm) return;
-    a.state = 'walk'; this.bus.ghost = true; this.bus.door.to = this.bus.kneel.to = 1; this.bus.fit(); this.size(); this.kick();
-    const p = this.doorAt(); await this.walk(a, [{ x: p.x, y: this.L.road.v + 14 }, { x: p.x, y: p.y - 20, s: .8 }], 780);
-    if (epoch === this.epoch) this.dropActor(id);
+  /** Somebody who already has the seat walks to it. Only a picture: nothing waits for it. */
+  async walkTo(seat, id, a) {
+    const lit = this.bus.seats.find(item => item.p.id === seat); if (!lit) return;
+    this.coming.set(seat, id); lit.inK.v = lit.inK.to = 0;
+    this.bus.door.to = this.bus.kneel.to = 1; this.kick();
+    const { L, bus } = this, p = { x: L.busX.to + (bus.len.to - A.DOOR - A.CAB + 32) * L.busS.to, y: L.road.to - 6 };
+    await this.walk(a, [{ x: p.x, y: L.road.to + 14 }, { x: p.x, y: p.y - 20, s: .8 }], 780);
+    if (this.coming.get(seat) !== id || this.actors.get(id) !== a) return;
+    this.coming.delete(seat); this.dropActor(id); this.relight(seat); this.boarded();
   }
   boarded() { this.bus.ghost = false; this.bus.fit(); setTimeout(() => { if (!this.drag) { this.bus.kneel.to = 0; this.door(); this.kick(); } }, 260); }
   focus(id) { [...this.svg.querySelectorAll('[data-id]')].find(node => node.dataset.id === id)?.focus({ preventScroll: true }); }
-  async tapQueue(id) {
+  tapQueue(id) {
     const p = this.s.queue.find(item => item.id === id), byKey = document.activeElement?.dataset?.id === id;
     if (id === '+') return this.on.everyone();
     if (!p) return undefined;
     if (p.trouble) return this.on.trouble(p);
-    await this.boardWalk(id); this.boarded(); const seat = this.on.board(id); if (byKey && seat) this.focus(seat); return undefined;
+    // The choice counts from the tap, in the document it was made in.
+    const a = this.calm ? null : this.actors.get(id); if (a) a.state = 'walk';
+    const seat = this.on.board(id);
+    if (a && this.actors.get(id) === a) { if (seat) this.walkTo(seat, id, a); else a.state = 'queue'; }
+    if (byKey && seat) this.focus(seat); return undefined;
   }
   tapSeat(id) { if (id === '+') return this.on.everyone(); const seat = this.seat(id), at = this.doorAt(); this.entering = { id: seat?.profileId, x: at.x, y: at.y, s: .9 };
     const byKey = document.activeElement?.dataset?.id === id; this.on.alight(id); if (byKey && seat) this.focus(seat.profileId); return undefined; }

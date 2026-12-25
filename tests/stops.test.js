@@ -90,9 +90,9 @@ test('getting on and off edits only the seat, and never who gets the answers', a
     { id: 'j', type: 'agentJoin', params: { resultName: 'r' } },
     { id: 'hand', type: 'agentSend', params: { profileId: '', text: 'h', handoffFrom: 'j' } },
   ];
-  const one = boardAccount(plan, 'alpha', make).blocks;
+  const one = boardAccount(plan, 'alpha', make, new Set(['hand'])).blocks;
   assert.deepEqual(one.map(b => b.type), ['directory', 'agentStart', 'agentSend', 'agentJoin', 'agentSend']);
-  assert.equal(one[4].params.profileId, 'alpha', 'the first passenger gets the answers until somebody chooses');
+  assert.equal(one[4].params.profileId, 'alpha', 'in a new plan, the first passenger gets the answers until somebody chooses');
   const two = boardAccount(one, 'beta', make).blocks;
   assert.deepEqual(crewOf(two).map(b => b.params.profileId), ['alpha', 'beta']);
   assert.equal(two[5].params.profileId, 'alpha');
@@ -111,6 +111,16 @@ test('getting on and off edits only the seat, and never who gets the answers', a
 const start = (id, profileId) => ({ id, type: 'agentStart', params: { profileId } });
 const send = (id, profileId, extra = {}) => ({ id, type: 'agentSend', params: { profileId, text: 'q', handoffFrom: '', ...extra } });
 const wait = (id, profileId) => ({ id, type: 'agentWait', params: { profileId } });
+
+test('an empty address somebody saved means the open session, and boarding leaves it alone', async () => {
+  const { boardAccount } = await load();
+  const saved = [start('a', ''), start('b', ''), send('ask', '@workflow-agents'), { id: 'j', type: 'agentJoin', params: { resultName: 'r' } }, send('hand', '', { handoffFrom: 'j' }), wait('w', '')];
+  const both = ['alpha', 'beta'].reduce((blocks, id) => boardAccount(blocks, id, () => assert.fail('both seats were open')).blocks, saved);
+  assert.deepEqual(both.map(b => b.params.profileId), ['alpha', 'beta', '@workflow-agents', undefined, '', '']);
+  // Of two hand-overs, only the one nobody has touched yet gets the default.
+  const two = [...saved, send('hand2', '', { handoffFrom: 'j' })];
+  assert.deepEqual(boardAccount(two, 'alpha', null, new Set(['hand2'])).blocks.filter(b => b.params.handoffFrom).map(b => b.params.profileId), ['', 'alpha']);
+});
 
 test('letting an account off keeps every address, and the gap is asked about before a run', async () => {
   const { alightBlock, addressTo, gapsIn } = await load();
