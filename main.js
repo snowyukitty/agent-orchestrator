@@ -86,6 +86,13 @@ const isSampleData = process.argv.includes('--sample-data');
 // `--sample-bounds=x,y,w,h` puts the sample window somewhere, without focus.
 const sampleBounds = isSampleData
   ? process.argv.find(arg => arg.startsWith('--sample-bounds='))?.split('=')[1].split(',').map(Number) : null;
+// Made-up accounts would pass for real ones in a mode that acts for real, so
+// the combination ends here, before any folder is made or file removed.
+const sampleClash = sampleData.sampleConflicts(process.argv);
+if (sampleClash.length) {
+  console.error(`--sample-data cannot be combined with ${sampleClash.join(', ')}. Nothing was started.`);
+  process.exit(2);
+}
 const promoCapture = parsePromoCaptureOptions(process.argv, __dirname);
 if (promoCapture) {
   // Capture receipts are portable only when the output pixel ratio is fixed
@@ -493,6 +500,8 @@ function createWindow() {
   const containmentEnabled = !isSmokeTest && !isSelfTest;
   const applyRendererLoss = (reason, signal) => {
     if (app.isQuitting) return;
+    // Whoever told the bus is gone, so nothing it says can be trusted any more.
+    if (signal.block || signal.contain) littleBus?.update(null);
     if (signal.block) {
       committedRendererToken = null;
       rendererContainment.blockPrivilegedIpc();
@@ -1886,8 +1895,17 @@ function readWorkflowFile(filePath) {
   return { ...readJsonStrict(filePath), file: path.basename(filePath) };
 }
 
+/**
+ * The sample window never touches a file that somebody owns: no picker, no
+ * import, no export. Its own throwaway store is all it has.
+ */
+function refuseFilesInSample() {
+  if (isSampleData) throw new Error(sampleData.SAMPLE_FILES_REFUSED);
+}
+
 handleTrusted('save-workflow', async (_event, payload) => {
   const { workflow, filePath, file } = asPlainObject(payload, 'save-workflow payload');
+  if (filePath) refuseFilesInSample();
   if (!workflow || typeof workflow !== 'object') {
     throw new Error('Workflow payload is invalid');
   }
@@ -1909,6 +1927,7 @@ handleTrusted('save-workflow', async (_event, payload) => {
 handleTrusted('load-workflow', async (_event, payload) => {
   const { filePath } = asPlainObject(payload, 'load-workflow payload');
   if (filePath) {
+    refuseFilesInSample();
     return readWorkflowFile(filePath);
   }
   // One malformed file must not break the whole listing.
@@ -1944,6 +1963,7 @@ handleTrusted('delete-workflow', async (_event, { file, id } = {}) => {
 
 // ── IPC: Directory Picker ────────────────────────────────────
 handleTrusted('select-directory', async () => {
+  refuseFilesInSample();
   const result = await dialog.showOpenDialog(mainWindow, {
     properties: ['openDirectory']
   });
@@ -1952,6 +1972,7 @@ handleTrusted('select-directory', async () => {
 
 // ── IPC: File Dialogs ────────────────────────────────────────
 handleTrusted('open-file-dialog', async () => {
+  refuseFilesInSample();
   const result = await dialog.showOpenDialog(mainWindow, {
     filters: [{ name: 'Workflow', extensions: ['json'] }],
     properties: ['openFile']
@@ -1960,6 +1981,7 @@ handleTrusted('open-file-dialog', async () => {
 });
 
 handleTrusted('save-file-dialog', async () => {
+  refuseFilesInSample();
   const result = await dialog.showSaveDialog(mainWindow, {
     filters: [{ name: 'Workflow', extensions: ['json'] }],
   });

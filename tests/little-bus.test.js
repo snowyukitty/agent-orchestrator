@@ -146,6 +146,32 @@ test('it appears only while the main window is out of sight, and never takes foc
   assert.equal(windows[0].destroyed, true);
 });
 
+test('a report that arrives while the page is loading is shown, not lost', () => {
+  const { bus, windows, handlers, event } = rig();
+  bus.update(trip(['out', 'out']));
+  const [win] = windows;
+  assert.equal(handlers.get('little-bus:current')(event(win)).phase, 'waiting');
+  bus.update(trip(['back', 'late'], 'missing')); // the last report of this run
+  win.emit('ready-to-show');
+  assert.equal(win.shown, true);
+  assert.equal(win.sent.at(-1)?.[1].phase, 'missing');
+});
+
+test('a departure cut short by opening the window leaves the parcel, not an empty window', () => {
+  const { bus, main, windows, handlers, event, timers } = rig();
+  bus.update(trip(['back', 'back'], 'done'));
+  windows[0].emit('ready-to-show');
+  main.visible = true; bus.sync();
+  assert.equal(windows[0].destroyed, true);
+  main.visible = false; bus.sync();
+  windows[1].emit('ready-to-show');
+  assert.equal(handlers.get('little-bus:current')(event(windows[1])).phase, 'done-parcel');
+  assert.equal(timers.filter(Boolean).length, 0);
+  // The next run starts with a whole bus again.
+  bus.update(trip(['aboard', 'aboard'], 'riding'));
+  assert.equal(windows[1].sent.at(-1)[1].phase, 'riding');
+});
+
 test('put away stays away until the next run; no passengers means no bus', () => {
   const { bus, windows, handlers, event } = rig();
   bus.update(trip([], 'riding'));

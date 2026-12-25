@@ -31,6 +31,20 @@ test('sample workflows open in the real loader without repairs', async () => {
   }
 });
 
+test('sample data refuses to share a process with anything that acts for real', () => {
+  const flags = ['--task-host-fixture', '--task-host-qualify', '--confirm-live', '--little-bus-fixture', '--smoke-test', '--self-test', '--visual-test', '--promo-capture'];
+  for (const flag of flags) {
+    assert.deepEqual(sample.sampleConflicts(['electron', '.', '--sample-data', flag]), [flag]);
+    assert.deepEqual(sample.sampleConflicts(['electron', '.', flag]), [], 'each stays usable alone');
+  }
+  assert.deepEqual(sample.sampleConflicts(['electron', '.', '--sample-data', '--sample-bounds=1,2,3,4']), []);
+  // Asked before the storage folder is prepared, or it would be too late.
+  const main = fs.readFileSync(path.join(__dirname, '..', 'main.js'), 'utf8');
+  assert.ok(main.indexOf('sampleConflicts(process.argv)') < main.indexOf('prepareUserData({'));
+  // The live flags the app knows are all on the list.
+  for (const [, flag] of main.matchAll(/const \w*(?:LIVE|Fixture|Qualify|Test)\w* = (?:process\.argv\.includes\()?'(--[a-z-]+)'/g)) assert.ok(flags.includes(flag), flag);
+});
+
 test('the sample write-up speaks only for the agents that rode', () => {
   const answers = {
     claude: 'The images are far too large. Resize them on upload. Risk: old links keep the big files.',

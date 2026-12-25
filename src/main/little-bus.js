@@ -271,7 +271,8 @@ function createLittleBus({
     opened.once('ready-to-show', () => {
       if (win !== opened || opened.isDestroyed()) return;
       ready = true;
-      if (wanted()) reveal(); else hide();
+      // Reports that came while the page loaded were kept, not sent.
+      sync();
     });
     opened.loadFile(entryFile).catch(() => { if (win === opened) hide(); });
   }
@@ -289,7 +290,9 @@ function createLittleBus({
 
   function hide() {
     release();
-    if (departTimer) { clearTimer(departTimer); departTimer = null; }
+    // Cut short while driving off: it has left. Next time only the parcel is
+    // there, not a bus that drives out of a window that stays behind.
+    if (departTimer) { clearTimer(departTimer); departTimer = null; parcelOnly = true; }
     // Gone means gone: no hidden page keeps a process and timers alive.
     if (alive()) win.destroy();
     win = null;
