@@ -12,6 +12,7 @@ import { WORKFLOW_AGENT_TARGET } from './agent-targets.js';
 import { face, sign, tint } from './scene/art.js';
 import { miniBus, START_TRIPS, tripPicture } from './scene/pictures.js';
 import { Stage } from './scene/stage.js';
+import { runSource } from './workflow-document.js';
 import { addressTo, alightBlock, askedBy, boardAccount, crewOf, flattenStops, gapsIn, groupStops, putBack, repeatMarks, stopIndexOf } from './stops.js';
 import { answered, busReport, emptyTrip, isLive, laneMood, laneOf, missingLanes, reduceTrip, resumed, sessionOf, startTrip, tally, WRITING_MS } from './trip.js';
 import { duration, LANG_NAMES, LANGS, language, setLanguage, signText, words } from './words.js';
@@ -147,7 +148,7 @@ export class WindowView {
   /** The open document is no longer the one that ran. */
   get stale() { return !!this.run && !this.foreign && this.run.source !== this.source(); }
   /** Taken from the plan itself: the document may have moved on by the time a run starts. */
-  source(document = this.app.workflow) { return JSON.stringify(this.app._normalizeWorkflow(document).blocks); }
+  source(document = this.app.workflow) { return runSource(this.app._normalizeWorkflow(document)); }
   /** An edit after a run: show the plan it belongs to, not the run it was not in. */
   edited() { if (this.run && !isLive(this.trip) && this.stale) this.backToPlan(); }
   asksTeam() { return this.app.workflow.blocks.some(b => b.type === 'agentSend' && b.params.profileId === WORKFLOW_AGENT_TARGET); }

@@ -121,6 +121,16 @@ export function createRunSnapshot(workflow) {
   return deepFreeze(clone);
 }
 
+/**
+ * What a plan would run, as text to compare: the snapshot itself, so a field
+ * added to it later is compared too. Only the name is left out. It labels the
+ * record and changes nothing that happens.
+ */
+export function runSource(workflow) {
+  const { name, ...runs } = createRunSnapshot(workflow);
+  return JSON.stringify(runs);
+}
+
 /** Collision-resistant within one renderer lifetime, even in the same ms. */
 export function generateWorkflowId(now = Date.now()) {
   return `wf-${now}-${++workflowIdCounter}`;

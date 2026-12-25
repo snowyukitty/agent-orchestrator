@@ -152,6 +152,18 @@ try {
   check('an edit while a run is being recorded is not taken for what ran', seen.shown !== 'another question' && seen.stale && seen.plain, seen);
 
   seen = await page(async () => {
+    const v = app.view, all = await window.api.loadWorkflow({}), base = structuredClone(all.find(w => w.id === 'sample-photo-page')); delete base.file;
+    const open = (more) => { app._setDirty(false); app._savedWorkflowsRaw = [{ ...structuredClone(base), ...more, file: 'copy.json' }]; app._openSavedWorkflow('copy.json'); };
+    const ran = async (more) => {
+      open(); app.runWorkflow(); for (let i = 0; i < 20 && !v.run; i++) await rest();
+      open(more); app.engine.abort(); for (let i = 0; i < 40 && app.engine.isRunning; i++) await rest();
+      const out = { stale: v.stale, looksFirst: v.askFirst(), plan: v.planning }; if (v.run) v.backToPlan(); return out;
+    };
+    return { folder: await ran({ defaultDirectory: `${base.defaultDirectory}/elsewhere` }), same: (await ran({})).stale, named: (await ran({ name: 'Another name' })).stale };
+  });
+  check('Again does not run the same steps in another folder unseen', seen.folder.stale && seen.folder.looksFirst && seen.folder.plan && !seen.same && !seen.named, seen);
+
+  seen = await page(async () => {
     const base = structuredClone((await window.api.loadWorkflow({})).find(w => w.id === 'sample-photo-page')); delete base.file; base.id = 'open-seats';
     for (const b of base.blocks) if (b.type === 'agentStart' || b.params.handoffFrom) b.params.profileId = '';
     await window.api.saveWorkflow({ workflow: base }); app._savedWorkflowsRaw = await window.api.loadWorkflow({}); app._setDirty(false); app._openSavedWorkflow('open-seats.json');
