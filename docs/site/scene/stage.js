@@ -360,7 +360,9 @@ export class Stage {
     if (key !== this.moved) {
       this.moved = key;
       $.far.firstChild.setAttribute('transform', `translate(${-((L.trip.v * .5) % 1) * PERIOD} 0)`); $.mid.firstChild.setAttribute('transform', `translate(${-x} 0)`); $.road.querySelector('.mv').setAttribute('transform', `translate(${-(x % 85)} 0)`);
-      $.pole.innerHTML = s.plan || L.trip.v < .3 ? `<g transform="translate(${-L.trip.v * PERIOD} 0)"><g transform="translate(${this.narrow ? 24 : 52} ${L.road.v - 22 - this.lift * 1.12}) scale(${clamp((L.road.v - 150) / 230, .42, 1)})">${A.busStop(0, 0)}</g></g>` : '';
+      // Under a headline the round sign keeps below the words.
+      const foot = L.road.v - 22 - this.lift * 1.12, room = this.room.clear ? (foot - this.taken().head - 6) / 174 : 1;
+      $.pole.innerHTML = s.plan || L.trip.v < .3 ? `<g transform="translate(${-L.trip.v * PERIOD} 0)"><g transform="translate(${this.narrow ? 24 : 52} ${foot}) scale(${clamp(Math.min((L.road.v - 150) / 230, room), .42, 1)})">${A.busStop(0, 0)}</g></g>` : '';
     }
     const jig = Math.abs(roll) > .4 ? Math.sin(now / 45) * 1.6 : 0;
     $.bus.setAttribute('transform', `translate(${L.busX.v} ${L.road.v + 4 + jig}) scale(${L.busS.v}) rotate(${bus.kneel.v * 1.1} ${bus.doorX} 0)`);

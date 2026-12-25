@@ -1,0 +1,29 @@
+{
+  "name": "Agent Orchestrator",
+  "short_name": "Orchestrator",
+  "description": "Give several AI agents the same question and go make tea. A Windows app that waits at the stop until everyone is back. Try the simulation in your browser.",
+  "lang": "en",
+  "start_url": "../",
+  "scope": "../",
+  "display": "browser",
+  "theme_color": "#bfeadd",
+  "background_color": "#0c1c2c",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

@@ -15,6 +15,7 @@ import { signText, wordsFor } from '../src/js/words.mjs';
 import { COPY, REPO, SITE } from '../site/copy.mjs';
 import { phrases, plain } from '../site/marks.mjs';
 import * as pic from '../site/pictures.mjs';
+import { lost } from '../site/lost.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), docs = path.join(root, 'docs');
 const read = file => readFileSync(path.join(root, file));
@@ -25,6 +26,7 @@ const CARD = lang => `site/card-${lang}.png`;
 
 /** Modules the page runs, exactly as the app has them. */
 const SHARED = { 'scene/stage.js': 'scene/stage.js', 'scene/bus.js': 'scene/bus.js', 'scene/art.js': 'scene/art.js', 'cast.mjs': 'cast.js', 'trip.mjs': 'trip.js', 'words.mjs': 'words.js', 'words-sheets.mjs': 'words-sheets.js' };
+const ICONS = ['favicon.ico', 'favicon.svg', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'icon-512-maskable.png']; // made and reviewed in site/icon/
 const FONTS = ['barlow-500', 'barlow-600', 'barlow-700', 'barlow-condensed-700', 'barlow-condensed-800'];
 
 const edge = n => `<svg class="edge" viewBox="0 0 1440 90" preserveAspectRatio="none" aria-hidden="true"><path d="${['M 0 90 V 52 C 260 0 420 74 760 40 S 1240 8 1440 46 V 90 Z', 'M 0 90 V 24 C 300 70 520 6 820 44 S 1230 72 1440 30 V 90 Z', 'M 0 90 V 60 C 180 34 380 10 640 36 S 1130 76 1440 18 V 90 Z'][n % 3]}"/></svg>`;
@@ -37,14 +39,17 @@ function head(c) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src ${c.dir ? "'none'" : "'self'"}; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; manifest-src 'self'; connect-src ${c.dir ? "'none'" : "'self'"}; base-uri 'none'; form-action 'none'">
 <title>${esc(c.title)}</title>
 <meta name="description" content="${esc(c.description)}">
 <meta name="theme-color" content="#bfeadd">
 <link rel="canonical" href="${url}">
 ${LANGS.map(l => `<link rel="alternate" hreflang="${l.lang}" href="${SITE}${l.dir ? `${l.dir}/` : ''}">`).join('\n')}
 <link rel="alternate" hreflang="x-default" href="${SITE}">
-<link rel="icon" href="${up}assets/icon.png" type="image/png">
+<link rel="icon" href="${up}site/icons/favicon.ico" sizes="32x32">
+<link rel="icon" href="${up}site/icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="${up}site/icons/apple-touch-icon.png">
+<link rel="manifest" href="${up}site/app.webmanifest">
 <meta property="og:type" content="website">
 <meta property="og:title" content="${esc(c.title)}">
 <meta property="og:description" content="${esc(c.description)}">
@@ -121,6 +126,10 @@ export function build() {
   for (const font of FONTS) out.set(`site/fonts/${font}.woff2`, read(`src/fonts/${font}.woff2`));
   out.set('site/fonts/OFL-Barlow.txt', Buffer.from(text('src/fonts/OFL-Barlow.txt')));
   for (const file of ['noto-tc.woff2', 'noto-jp.woff2', 'OFL-Noto.txt']) out.set(`site/fonts/${file}`, file.endsWith('.txt') ? Buffer.from(text(`site/fonts/${file}`)) : read(`site/fonts/${file}`));
+  for (const file of ICONS) out.set(`site/icons/${file}`, file.endsWith('.svg') ? Buffer.from(text(`site/icon/out/${file}`)) : read(`site/icon/out/${file}`));
+  const [en] = LANGS, icon = (file, size, extra = {}) => ({ src: `icons/${file}`, sizes: `${size}x${size}`, type: 'image/png', ...extra });
+  out.set('site/app.webmanifest', Buffer.from(`${JSON.stringify({ name: 'Agent Orchestrator', short_name: 'Orchestrator', description: en.description, lang: 'en', start_url: '../', scope: '../', display: 'browser', theme_color: '#bfeadd', background_color: '#0c1c2c', icons: [icon('icon-192.png', 192), icon('icon-512.png', 512), icon('icon-512-maskable.png', 512, { purpose: 'maskable' })] }, null, 2)}\n`));
+  out.set('404.html', Buffer.from(lost({ langs: LANGS, site: SITE, icon: text('site/icon/out/favicon.svg'), esc, flow, plain })));
   for (const c of LANGS) out.set(CARD(c.lang), read(`site/cards/card-${c.lang}.png`));
   return out;
 }

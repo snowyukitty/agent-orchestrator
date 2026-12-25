@@ -1,0 +1,117 @@
+{
+  "schema": 1,
+  "source": "master.svg",
+  "source_sha256": "26ed008658bf0f7623750e051ca8840ff469b843507f3a7a7d333c099de3bc7c",
+  "contract_sha256": "de0dcddc9648a0a580080077019a83257731f02dc07caab4e9d12f9565fc580a",
+  "project": "agent-orchestrator-page",
+  "user_job": "Let several agents work apart and bring every answer back to one place.",
+  "essence": "gather",
+  "personality": "calm, exact, a little playful",
+  "signature_device": "The app's existing snowflake: leaf-tipped arms, apart at the ends, that all start from one lit stone.",
+  "cliches": [
+    "robot head",
+    "speech bubble",
+    "terminal prompt",
+    "sparkle",
+    "node graph",
+    "conductor's baton"
+  ],
+  "targets": [
+    "web"
+  ],
+  "build": {
+    "theme_color": "#BFEADD",
+    "background_color": "#0C1C2C",
+    "electron_radius": 0.0,
+    "tray_template_mode": "auto",
+    "color_scheme": "light",
+    "tray_source_sha256": null
+  },
+  "warnings": [],
+  "plan": {
+    "schema": 1,
+    "digest": "060724b9ebbd98890cff6ab974f3bee3d76a7e63009526baee2a02a8a8f77ca1",
+    "artifact_digest": "9b53df27e270a873837835778a9bfaf41fe1878ca66fbc8aa3da547c7df0e278",
+    "provenance_digest": "69bd4270861e7fbcf1a4baeacde1f70420ed48247fe160adb871f0a6f0cf3288",
+    "files": {
+      "favicon.svg": {
+        "content": "2904ae00281345fd505995a09093590ce64cbfb9c5adfa4a63c58953aee17c4e",
+        "sha256": "af0179921aed2e608f9b321f85531ed162662848f798d7f1999826d9272edde6"
+      },
+      "favicon.ico": {
+        "content": "404c9e6a8095508826fa8c4b7608298da22997e78604868805ac137fb70937da",
+        "sha256": "e073cbd7a710d19aa1e30f6251f55570e44b96ca5fafa07b6ad74fca5281bd6a"
+      },
+      "apple-touch-icon.png": {
+        "content": "b965fe16f601af0ed0544b81b0113250a150f64d5012e5510bee097c7142b32e",
+        "sha256": "f6c25d4a6f74a75c5909283a45a9a4f4258d0cd7edcaea8a85ab0db9dc5b82c5"
+      },
+      "icon-192.png": {
+        "content": "d9bd3e87776292df99a1169f3611e2a926ac15bc0010fac2ea9286bebefde2b0",
+        "sha256": "4a8d7a245509f0d48d30442f1e95d88b4ad9aa684d5c96ff7433d5c97ec0b55e"
+      },
+      "icon-512.png": {
+        "content": "096508202fd060337abc96d7f1ebf2a94830d1d1b2d2af919cc4c081eed7412f",
+        "sha256": "f3922bbe8b3f49d1cfb0a173dabbdbca71f08f365683fc894809f6d7523559cd"
+      },
+      "icon-512-maskable.png": {
+        "content": "6b11ca029aa07927d119f8cb1eef357186326b4f54247ede1bb1df75e4a0cc81",
+        "sha256": "75ca58c29d28cdb0b288ad2cf2a9c693ac2a7ee361a83c03519429c0e732d749"
+      },
+      "site.webmanifest": {
+        "content": "555f9685f4319b13fdadacd8e45020c5449bfc2f0b9a7cf3f902073001710529",
+        "sha256": "4e04ad1ebd5b6735ee191c34996153adac8f6208c198082a225cf83920ca449a"
+      },
+      "favicon-head.html": {
+        "content": "6934a0ab8bb7e0b4d50e09d6a63e367d060538aaf7f793b95072abbb7e79b269",
+        "sha256": "49a1616a68c081ee107ac64029145cafb3007b0bc80c70ec18e2e9f9c99234d2"
+      }
+    },
+    "toolchain": {
+      "iconflow": "0.10.1",
+      "chromium": "149.0.7827.55",
+      "pillow": "12.3.0",
+      "platform": "Windows"
+    }
+  },
+  "scores": {
+    "legibility": 4,
+    "distinctiveness": 4,
+    "balance": 5,
+    "color": 5,
+    "scalability": 4,
+    "craft": 4
+  },
+  "notes": "Vector redrawing of the existing raster mark. Weakest axes are distinctiveness and 64px density. The decisive change was building the small rung from the large drawing's solid leaves instead of plain bars, which had read as a stock snowflake and failed the same-mark check at 45%. Scored by its maker, not independent.",
+  "status": "ready",
+  "rationale": {
+    "legibility": "contact-sheet.png, 16px zoom: six separate arms with bright tips and one white centre; the vertical arms are a little softer than the slanted ones.",
+    "distinctiveness": "contact-sheet.png: it names a snowflake at once, and from 48px the leaf tips, vanes and lit stone are its own. At 16px a snowflake is a common shape; it is the product's established mark and no new one was allowed, so this is a 4 and not more.",
+    "balance": "contact-sheet.png and targets.png: radially even, centred on the stone, and wholly inside the safe circle of the maskable crop.",
+    "color": "contact-sheet.png rows: light cyan on night blue reads on white, grey and near-black; one hue with a brighter accent.",
+    "scalability": "contact-sheet-ladder.png: the same six arms and centre from 16 to 512 (65% shared shape, floor 62%); short arms and circuit lines only appear with room. 64px is the busiest size.",
+    "craft": "contact-sheet.png at 128 and 256px and targets.png: even strokes, no spikes, no seam or second rounded corner inside the touch icon or the phone crops."
+  },
+  "reviewer": {
+    "kind": "agent",
+    "name": "Claude Code, Agent Orchestrator maker agent",
+    "declared_at": "2026-12-25T13:14:57+00:00"
+  },
+  "toolchain": {
+    "iconflow": "0.10.1",
+    "chromium": "149.0.7827.55",
+    "pillow": "12.3.0"
+  },
+  "artifacts": {
+    "contact_sheet_sha256": "be30896c4a84ece2379cef3fa4c8cb7c7325ce0edb0d0fd0a359fba8e02bbd2c",
+    "ladder_sha256": "2f6974796d2e7bd0d95ed664c5853aca2d1fee998518264a6dcd192617e350ae",
+    "targets_sha256": "8c310a17044a4ceb8eb8502226a41ebe9b9338919b8df3ee91b27951b5f1ae22"
+  },
+  "review_surface": {
+    "kind": "headless-evidence",
+    "interactive_lab": false,
+    "findings_sha256": "31845a4615377d71526ca3c0213023b65136a40101fba3aa482980809de942fe",
+    "audited_plan": true,
+    "note": "Scored from IconFlow's deterministic evidence sheets; the interactive Review Lab was not opened."
+  }
+}

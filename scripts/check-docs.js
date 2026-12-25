@@ -19,7 +19,7 @@ const fail = message => failures.push(message);
 function read(file) {
   try { return fs.readFileSync(path.join(ROOT, file), 'utf8'); } catch { fail(`missing or unreadable: ${file}`); return ''; }
 }
-for (const file of ['docs/.nojekyll', 'docs/README.md', 'docs/assets/icon.png']) read(file);
+for (const file of ['docs/.nojekyll', 'docs/README.md']) read(file);
 
 // ── Pictures and their receipts ──
 const readme = read('README.md');
@@ -90,6 +90,27 @@ for (const [lang, dir] of Object.entries(PAGES)) {
     if (relative.startsWith('..') || path.isAbsolute(relative)) fail(`${name}: reference escapes docs/: ${reference}`);
     else if (!fs.existsSync(resolved)) fail(`${name}: missing local reference: ${reference}`);
   }
+}
+// ── The page for an address that does not exist ──
+// A host shows it at any depth, so it may point at nothing by a relative path.
+{
+  const name = 'docs/404.html', html = read(name), script = html.match(/<script>([\s\S]*?)<\/script>/)?.[1] || '';
+  if (!html.includes(`script-src 'sha256-${crypto.createHash('sha256').update(script).digest('base64')}'`)) fail(`${name}: its content policy must name exactly its own script`);
+  for (const part of ["default-src 'none'", 'name="robots" content="noindex"', 'href="data:image/svg+xml;base64,']) if (!html.includes(part)) fail(`${name} must keep ${part}`);
+  for (const [, reference] of html.matchAll(/\s(?:href|src)="([^"]+)"/g)) if (!reference.startsWith('data:') && !Object.values(PAGES).some(dir => reference === `${SITE}${dir || '?lang=en'}`)) fail(`${name}: works at one depth only, or leaves the site: ${reference.slice(0, 60)}`);
+  for (const lang of Object.keys(PAGES)) if (!new RegExp(`<article lang="${lang}"(?![^>]*hidden)[^>]*>.*<h1>.*class="home" href="https://`).test(html)) fail(`${name} must say it in ${lang}, with a way home, without a script`);
+  let rest = script; for (const part of [`localStorage.getItem('${KEY}')`, `localStorage.setItem('${KEY}', now)`]) { if (script.split(part).length !== 2) fail(`${name} must hold “${part}” once`); rest = rest.replace(part, ''); }
+  for (const [pattern, label] of networkPatterns) if (pattern.test(rest)) fail(`${name} must not use ${label}`);
+  const lost = [...new Set(html.match(/[\u3000-\u9fff\uff00-\uffef]/g) || [])].filter(char => !covered.includes(char)); if (lost.length) fail(`${name} has characters the page fonts lack (${lost.join('')})`);
+}
+
+// ── Icons: the reviewed files, and the sizes they claim ──
+const receipt = JSON.parse(read('site/icon/master-review.json') || '{}');
+if (crypto.createHash('sha256').update(read('site/icon/master.svg').replace(/\r\n/g, '\n').trim()).digest('hex') !== receipt.source_sha256) fail('site/icon/master.svg changed after its review');
+const installed = JSON.parse(read('docs/site/app.webmanifest') || '{"icons":[]}');
+for (const one of [...installed.icons, { src: 'icons/apple-touch-icon.png', sizes: '180x180' }]) {
+  const at = path.join(DOCS, 'site', one.src); if (!fs.existsSync(at)) { fail(`missing icon: ${one.src}`); continue; }
+  const bytes = fs.readFileSync(at); if (`${bytes.readUInt32BE(16)}x${bytes.readUInt32BE(20)}` !== one.sizes) fail(`icon has another size than it says: ${one.src}`);
 }
 if (/url\(\s*['"]?https?:/i.test(styles)) fail('docs/site/page.css must not load remote assets');
 

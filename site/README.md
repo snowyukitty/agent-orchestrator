@@ -10,6 +10,8 @@ One page, three languages, no framework, and no request to any other site.
 | `marks.mjs` | Where a Chinese or Japanese line may end: after a mark, or at a `\|` in the copy |
 | `start.js` | Chooses between the played and the still version before the first paint; closes the language menus and keeps a choice |
 | `entry.js` | Which language a first visit to the root address opens in |
+| `lost.mjs` | `404.html`: one file for any wrong address, at any depth, on both hosts; everything is inside it |
+| `icon/` | The app's snowflake redrawn as a vector, its IconFlow contract, review and case, and the built files in `out/` |
 | `cards/` | Link cards per language, a scene without words, and the poster frame |
 | `fonts/` | Noto Sans TC and JP cut to the characters in use, with their licence |
 
@@ -25,13 +27,16 @@ Taiwan, else in English. A link to a language, and `?lang=en`, opens as linked. 
 there a first visit always opens in English**, and only a saved choice changes that. The foot of the page tells
 readers about both; keep that sentence true when this changes.
 
-`npm run verify:site` rides the finished page at five widths in each language and
+`npm run verify:site` rides the finished page at six widths in each language and
 fails when a figure or balloon touches the headline, a heading breaks inside a
 phrase, or something is requested from elsewhere.
 
 After changing Japanese or Chinese text, run `site/fonts/subset.py`; the check
 names any character the fonts lack. After changing the drawing kit or the
 headline, run `npm run pictures` and look at the results.
+
+The icons come from `icon/master.svg`. After changing it, review it again with IconFlow (`check`, `review`, `score`,
+`ship`) and run `npm run site`; the check refuses a master that differs from its receipt.
 
 ## What it may say
 

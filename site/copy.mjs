@@ -116,6 +116,7 @@ export const COPY = {
       needs: 'You need Windows 10 or 11, Node.js 22 or newer, and Git. The last line opens the whole app with made-up accounts and pretend terminals. When you want real passengers, use npm start instead.',
       guide: 'Getting started, on GitHub',
     },
+    lost: { h: 'That’s not a bus stop. It’s a lollipop.', p: 'The frog has been waiting here since breakfast. The page you wanted isn’t on this road either.', home: 'Back to the real stop' },
     foot: { fonts: 'Lettering: Barlow, under the SIL Open Font License.', none: 'No cookies. No trackers. One frog.', entry: 'On a first visit, the page may ask its own host which country you’re in, to pick a language. If you pick one yourself, only this browser remembers it.' },
   },
 
@@ -219,6 +220,7 @@ export const COPY = {
       needs: 'Windows 10 か 11、Node.js 22 以降、Git が必要です。最後の行で、架空のアカウントと見せかけの端末を使ったアプリ全体が開きます。本物の乗客を乗せるときは npm start で。',
       guide: 'はじめかた（英語、GitHub）',
     },
+    lost: { h: 'それ、|バス停じゃなくて、|飴です。', p: 'カエルは|朝からここで|待っています。|お探しのページも、|この道には|ありません。', home: '本物のバス停へ戻る' },
     foot: { fonts: '書体：Barlow、Noto Sans JP（SIL Open Font License）。', none: 'Cookie なし、追跡なし。カエル、一匹。', entry: '初めて開いたときは、言語を選ぶために、このページの配信元に国を問い合わせることがあります。自分で選んだ言語は、このブラウザーだけが覚えています。' },
   },
 
@@ -322,6 +324,7 @@ export const COPY = {
       needs: '需要 Windows 10 或 11、Node.js 22 以上，還有 Git。最後一行會打開完整的 app，用的是假帳號和假終端機。想載真的乘客，就改用 npm start。',
       guide: '開始使用（英文，GitHub）',
     },
+    lost: { h: '這不是站牌，是棒棒糖。', p: '青蛙從早上等到現在。你要找的頁面，也不在這條路上。', home: '回到真的站牌' },
     foot: { fonts: '字體：Barlow、Noto Sans TC（SIL Open Font License）。', none: '沒有 cookie，沒有追蹤，有一隻青蛙。', entry: '第一次打開時，頁面可能會向自己的主機詢問你在哪個國家，好選擇語言。你自己選過的語言，只有這個瀏覽器會記得。' },
   },
 };

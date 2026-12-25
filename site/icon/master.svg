@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+<title>Agent Orchestrator: the snowflake</title>
+<!-- Redrawn from src/assets/icon-source.png: six long arms, six short ones, the ring of lights where they all meet.
+     48 px and less keep the long arms and the ring; the fine circuit lines begin above 256 px. -->
+<defs>
+<radialGradient id="glow"><stop stop-color="#2fb7d6" stop-opacity=".55"/><stop offset=".55" stop-color="#1c86a6" stop-opacity=".26"/><stop offset="1" stop-color="#1c86a6" stop-opacity="0"/></radialGradient>
+<g id="s"><path d="M0 -212 104 -316V-388L0 -284 -104 -388V-316Z" fill="#8eeefa" stroke="none"/><path d="M0 -90V-330" stroke-width="68"/><path d="M0 -466 56 -388 0 -292 -56 -388Z" fill="#d6fbff" stroke="none"/></g>
+<g id="long" data-lod="mark plate"><path d="M0 -84V-330" stroke-width="22"/><path d="M0 -452 38 -396 20 -318 0 -300 -20 -318 -38 -396Z" fill="#3fa9c4" stroke-width="13"/><path d="M0 -440V-320M-36 -394 0 -330 36 -394" stroke-width="7"/>
+<path d="M0 -222 94 -316V-368L20 -302 0 -282 -20 -302 -94 -368V-316Z" fill="#3fa9c4" stroke-width="13"/><path d="M0 -152 58 -208V-240L0 -190 -58 -240V-208Z" fill="#2f8ea9" stroke-width="12"/></g>
+<g id="short" data-lod="mark plate"><path d="M0 -84V-352" stroke-width="12"/><path d="M0 -424 27 -386 0 -340 -27 -386Z" fill="#3fa9c4" stroke-width="11"/><path d="M-62 -322 0 -254 62 -322M-40 -352 0 -308 40 -352" stroke-width="11"/><path d="M-62 -322h.1M62 -322h.1" stroke-width="30"/></g>
+<path id="light" data-lod="mark plate" d="M0 -84h.1" stroke-width="32"/>
+<g id="wire" data-lod="plate"><path d="M26 -104V-196L42 -214V-236M52 -108 66 -170 88 -196" /><path d="M42 -246m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0M95 -204m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/></g>
+</defs>
+<rect id="iconflow-background" width="1024" height="1024" rx="228" fill="#0c1c2c"/>
+<g transform="translate(512 512)" fill="none" stroke="#d6fbff" stroke-linecap="round" stroke-linejoin="round">
+<g data-lod="glyph" stroke-linejoin="miter" stroke-linecap="butt" stroke="#8eeefa"><use href="#s" transform="rotate(0)"/><use href="#s" transform="rotate(60)"/><use href="#s" transform="rotate(120)"/><use href="#s" transform="rotate(180)"/><use href="#s" transform="rotate(240)"/><use href="#s" transform="rotate(300)"/><path d="M0 -92 80 -46V46L0 92 -80 46V-46Z" fill="#d6fbff" stroke="none"/></g>
+<circle data-lod="mark plate" r="470" fill="url(#glow)" stroke="none"/>
+<g data-lod="plate" stroke="#4fb4cc" stroke-width="6"><use href="#wire" transform="rotate(0)"/><use href="#wire" transform="rotate(60)"/><use href="#wire" transform="rotate(120)"/><use href="#wire" transform="rotate(180)"/><use href="#wire" transform="rotate(240)"/><use href="#wire" transform="rotate(300)"/><g transform="scale(-1 1)"><use href="#wire" transform="rotate(0)"/><use href="#wire" transform="rotate(60)"/><use href="#wire" transform="rotate(120)"/><use href="#wire" transform="rotate(180)"/><use href="#wire" transform="rotate(240)"/><use href="#wire" transform="rotate(300)"/></g></g>
+<g data-lod="mark plate" stroke="#a4f4fc"><use href="#long" transform="rotate(0)"/><use href="#long" transform="rotate(60)"/><use href="#long" transform="rotate(120)"/><use href="#long" transform="rotate(180)"/><use href="#long" transform="rotate(240)"/><use href="#long" transform="rotate(300)"/><use href="#short" transform="rotate(30)"/><use href="#short" transform="rotate(90)"/><use href="#short" transform="rotate(150)"/><use href="#short" transform="rotate(210)"/><use href="#short" transform="rotate(270)"/><use href="#short" transform="rotate(330)"/></g>
+<g data-lod="mark plate"><use href="#light" transform="rotate(0)"/><use href="#light" transform="rotate(60)"/><use href="#light" transform="rotate(120)"/><use href="#light" transform="rotate(180)"/><use href="#light" transform="rotate(240)"/><use href="#light" transform="rotate(300)"/><use href="#light" transform="rotate(30)"/><use href="#light" transform="rotate(90)"/><use href="#light" transform="rotate(150)"/><use href="#light" transform="rotate(210)"/><use href="#light" transform="rotate(270)"/><use href="#light" transform="rotate(330)"/><path d="M0 -56 48 -28V28L0 56 -48 28V-28Z" fill="#5fc4da" stroke-width="10"/></g>
+</g></svg>

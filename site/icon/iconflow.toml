@@ -1,0 +1,33 @@
+# The page's icons, from the mark the app already has. Paths start at this file.
+schema_version = 1
+
+[project]
+name = "agent-orchestrator-page"
+master = "master.svg"
+output = "out"
+casebook = "casebook"
+
+[brief]
+app_intent = "A Windows app that sends one question to several AI agents and waits for all of them before anybody writes it up."
+user_job = "Let several agents work apart and bring every answer back to one place."
+essence = "gather"
+personality = ["calm", "exact", "a little playful"]
+
+[design]
+palette = ["#0c1c2c", "#8eeefa", "#d6fbff"]
+cliches = ["robot head", "speech bubble", "terminal prompt", "sparkle", "node graph", "conductor's baton"]
+signature_device = "The app's existing snowflake: leaf-tipped arms, apart at the ends, that all start from one lit stone."
+device_family = "radial-gather"
+device_detail = "Six arms with solid leaf tips and one pair of vanes each; from 49 px six short arms and a ring of lights join them, from 257 px the fine circuit lines."
+concept_lens = "established mark, redrawn"
+
+[build]
+targets = ["web"]
+theme_color = "#bfeadd"
+background_color = "#0c1c2c"
+electron_radius = 0
+tray_ts = false
+tray_svg = ""
+tray_template_mode = "auto"
+color_scheme = "light"
+optimize_png = true

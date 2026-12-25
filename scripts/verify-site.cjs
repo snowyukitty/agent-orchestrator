@@ -1,4 +1,4 @@
-// Play the public page the way people do, at five widths in three languages.
+// Play the public page the way people do, at six widths in three languages.
 //
 //   npm run verify:site            (or: electron scripts/verify-site.cjs --docs=<folder>)
 //
@@ -14,9 +14,9 @@ const os = require('node:os');
 const path = require('node:path');
 
 const docs = path.resolve(process.argv.find(arg => arg.startsWith('--docs='))?.slice(7) || path.join(__dirname, '..', 'docs'));
-const SIZES = [[320, 640], [390, 844], [768, 1024], [1024, 768], [1440, 900]], LANGS = { en: '', ja: 'ja/', 'zh-Hant': 'zh-Hant/' };
+const SIZES = [[320, 640], [360, 740], [390, 844], [768, 1024], [1024, 768], [1440, 900]], LANGS = { en: '', ja: 'ja/', 'zh-Hant': 'zh-Hant/' };
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.woff2': 'font/woff2' };
-const LIMIT_MS = 150_000;
+const LIMIT_MS = 240_000;
 const home = path.join(os.tmpdir(), 'ao-site-check'); // its own and always the same one, so none pile up
 fs.mkdirSync(home, { recursive: true });
 app.setPath('userData', home); app.on('window-all-closed', () => {});
@@ -32,7 +32,7 @@ async function ride() {
   const letters = (el) => { const size = parseFloat(getComputedStyle(el).fontSize); return lines(el).map((r) => { const mid = r.top + r.height / 2; return { left: r.left, right: r.right, width: r.width, top: mid - size * .46, bottom: mid + size * .46 }; }); };
   const look = () => {
     const head = letters($('h1')), text = $('h1').textContent, stage = $('stage'); seen.add(text);
-    const figures = [...all('.actor .bod, .spot .bod, .b-sign rect, .b-parcels g', stage).filter(n => n.getClientRects().length && getComputedStyle(n).display !== 'none' && !(n.closest('.b-parcels') && Number(n.closest('.b-parcels > g')?.getAttribute('opacity') ?? 1) < .1)), $('bubble')];
+    const figures = [...all('.actor .bod, .spot .bod, .pole circle, .b-sign rect, .b-parcels g', stage).filter(n => n.getClientRects().length && getComputedStyle(n).display !== 'none' && !(n.closest('.b-parcels') && Number(n.closest('.b-parcels > g')?.getAttribute('opacity') ?? 1) < .1)), $('bubble')];
     for (const figure of figures) { const box = figure.getBoundingClientRect(); if (head.some(line => hit(line, box))) say(`something touches the headline “${text}”`, `${figure.closest('[data-id]')?.dataset.id || figure.id || figure.parentNode.getAttribute('class')} by ${Math.round(Math.max(...head.map(l => l.bottom)) - box.top)} px`); }
     for (const actor of all('.actor', stage)) {
       const name = actor.querySelector('.q1'); if (actor.querySelector('.tag').getAttribute('visibility') !== 'visible' || !name.textContent) continue;
@@ -46,7 +46,7 @@ async function ride() {
   };
   let watching = true; const watch = () => { look(); if (watching) requestAnimationFrame(watch); }; await document.fonts.ready;
   const rest = ms => new Promise(done => realTimeout(done, ms)), until = async (test, what) => { for (let i = 0; i < 300; i++) { if (test()) return; await rest(100); } throw new Error(`did not see: ${what}`); };
-  await until(() => document.querySelector('#stage .actor'), 'the frog at the stop'); await rest(700);
+  await until(() => document.querySelector('#stage .actor'), 'the frog at the stop'); await rest(700); await until(() => document.fonts.status === 'loaded', 'the letters'); await rest(300);
   // Letters or a new size may arrive while somebody reads further down: the scene has to be the same on return.
   const frog = () => document.querySelector('#stage .actor .bod').getBoundingClientRect().height, tall = frog(); if (tall < 56) say('the frog is too small to see', Math.round(tall));
   scrollTo(0, document.documentElement.scrollHeight); await rest(250); document.fonts.dispatchEvent(new Event('loadingdone')); await rest(250); scrollTo(0, 0); await rest(400);
@@ -80,14 +80,28 @@ async function ride() {
   for (const el of all('button, .bar, .heard, h1, h2')) if (el.getClientRects().length && el.scrollWidth > el.clientWidth + 1) say('text is cut off', el.textContent.slice(0, 20));
   return { wrong: [...wrong], heads: seen.size, start, late, sign };
 }
+/** Runs in the page for an address that does not exist. */
+async function astray() {
+  const wrong = [], say = (what, detail = '') => wrong.push([what, detail]), box = el => el.getBoundingClientRect(); await document.fonts.ready;
+  const shown = [...document.querySelectorAll('article')].filter(a => a.getClientRects().length), [a] = shown, seen = { lang: document.documentElement.lang, home: a.querySelector('.home').getAttribute('href') };
+  if (shown.length !== 1) say('not one language', shown.length); if (!document.title.includes(a.querySelector('h1').textContent)) say('the title is another language', document.title);
+  const sweet = box(document.querySelector('.tongue').previousElementSibling.previousElementSibling.previousElementSibling), words = box(a.querySelector('p')), home = box(a.querySelector('.home'));
+  if (words.bottom > sweet.top && words.right > sweet.left) say('the lollipop stands in the words', Math.round(words.bottom - sweet.top)); if (home.top < words.bottom || home.height < 44) say('the way home is hidden or too small');
+  if (home.bottom > document.documentElement.scrollHeight || document.documentElement.scrollWidth > innerWidth) say('the page is cut off');
+  const menu = document.querySelector('.langs'), other = seen.lang === 'ja' ? 'zh' : 'ja'; menu.open = true; menu.querySelector(`[data-code="${other}"]`).click();
+  if (!document.documentElement.lang.startsWith(other) || menu.open || localStorage.getItem('agent-orchestrator.lang') !== other) say('the menu does not change the language in place'); localStorage.clear();
+  const back = await fetch(seen.home).catch(() => null); if (back && !back.ok) say('the way home leads nowhere', seen.home);
+  return { wrong, ...seen };
+}
 // Twice as fast; the check itself keeps real time.
 const HURRY = 'window.realTimeout = window.setTimeout.bind(window); window.setTimeout = (act, ms, ...more) => realTimeout(act, (ms || 0) / 2, ...more);';
 
 app.whenReady().then(async () => {
   const server = http.createServer((request, response) => {
-    let file = path.join(docs, decodeURIComponent(request.url.split('?')[0])); if (request.url.endsWith('/')) file = path.join(file, 'index.html');
+    // The same files as on GitHub Pages, under the project's name, and as on a host of their own.
+    const asked = decodeURIComponent(request.url.split('?')[0]).replace(/^\/agent-orchestrator\//, '/'); let file = path.join(docs, asked); if (asked.endsWith('/')) file = path.join(file, 'index.html');
     const inside = !path.relative(docs, file).startsWith('..');
-    const send = () => fs.readFile(inside ? file : '', (error, bytes) => { response.writeHead(error ? 404 : 200, { 'content-type': TYPES[path.extname(file)] || 'text/plain' }); response.end(bytes || ''); });
+    const send = () => fs.readFile(inside ? file : '', (error, bytes) => { response.writeHead(error ? 404 : 200, { 'content-type': error ? 'text/html' : TYPES[path.extname(file)] || 'text/plain' }); response.end(error ? fs.readFileSync(path.join(docs, '404.html')) : bytes); });
     if (file.endsWith('.woff2')) setTimeout(send, 900); else send(); // letters arrive late in real life
   });
   await new Promise(done => server.listen(0, '127.0.0.1', done)); const base = `http://127.0.0.1:${server.address().port}/`, remote = new Set();
@@ -107,6 +121,15 @@ app.whenReady().then(async () => {
     console.log(`${problems.length ? '✗' : '✓'} ${lang} ${width}×${height}${seen.heads ? `: ${seen.heads} headlines` : ''}`); for (const [what, detail] of problems) console.log(`    ${what}${detail === '' ? '' : ` (${detail})`}`);
   };
   await Promise.all(Array.from({ length: 4 }, async () => { while (jobs.length) await one(jobs.shift()); }));
+  for (const [size, at, lang, home] of [[[1280, 720], 'agent-orchestrator/a/b/c', 'en', '/agent-orchestrator/?lang=en'], [[360, 740], 'agent-orchestrator/ja/deep/er/', 'ja', '/agent-orchestrator/ja/'], [[390, 844], 'zh-Hant/nothing', 'zh-Hant', '/zh-Hant/'], [[740, 360], 'ja/nothing', 'ja', '/ja/'], [[320, 640], 'nothing.html', 'en', '/?lang=en']]) {
+    const window = new BrowserWindow({ width: size[0], height: size[1], show: false, frame: false, webPreferences: { offscreen: true, sandbox: true } }), problems = [];
+    try {
+      await window.loadURL('about:blank'); window.webContents.debugger.attach('1.3'); await window.webContents.debugger.sendCommand('Emulation.setDeviceMetricsOverride', { width: size[0], height: size[1], deviceScaleFactor: 1, mobile: false });
+      await window.loadURL(base + at); const seen = await window.webContents.executeJavaScript(`(${astray})()`, true); problems.push(...seen.wrong);
+      if (seen.lang !== lang || seen.home !== home) problems.push(['another language or way home than expected', `${seen.lang} ${seen.home}`]);
+    } catch (error) { problems.push(['the page for a wrong address did not open', error.message]); }
+    window.destroy(); if (problems.length) bad += 1; console.log(`${problems.length ? '✗' : '✓'} nobody lives at /${at}`); for (const [what, detail] of problems) console.log(`    ${what} (${detail})`);
+  }
   if (remote.size) { bad += 1; console.log(`✗ asked for something elsewhere: ${[...remote].join(', ')}`); }
   console.log(bad ? `${bad} page check(s) failed` : `${SIZES.length * 3} rides, nothing in the way, nothing remote`);
   clearTimeout(guard); server.close(); app.exit(bad ? 1 : 0);
