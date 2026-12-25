@@ -42,7 +42,7 @@ export const SHEET_WORDS = {
       more: 'More settings', id: 'Profile id', idHow: 'Workflows refer to it. Letters, digits, _ : . -', command: 'Launch command', cwd: 'Working directory', cwdPh: '(workflow default)', cancel: 'Cancel', save: 'Save this account',
     },
     timetable: {
-      today: 'Today', tomorrow: 'Tomorrow', later: 'Later', past: 'Gone', broken: 'No valid time', daily: 'every day', once: 'once', in: time => `in ${time}`,
+      today: 'Today', tomorrow: 'Tomorrow', later: 'Later', past: 'Gone', broken: 'No valid time', daily: 'every day', once: 'once', in: time => `in ${time}`, span: (h, m) => [h && `${h} h`, m && `${m} min`].filter(Boolean).join(' '),
       running: 'on the road now', gone: 'gone', set: 'done for this time', due: 'leaving now', open: 'Open',
       none: 'No trips on the timetable yet.', noneHow: 'Give a workflow a time to leave, then save it.', add: 'Set a time for the open one', stays: 'Agent Orchestrator has to stay open, or nothing leaves.',
       saved: 'Runs a saved workflow and its accounts as a new run when its time comes. Unsaved changes do not travel.', refresh: 'Read again from disk',
@@ -165,7 +165,7 @@ export const SHEET_WORDS = {
       more: 'そのほかの設定', id: 'プロファイルID', idHow: 'ワークフローから参照されます。英数字と _ : . -', command: '起動コマンド', cwd: '作業フォルダー', cwdPh: '（ワークフローの既定）', cancel: 'やめる', save: 'このアカウントを保存',
     },
     timetable: {
-      today: '今日', tomorrow: '明日', later: 'それ以降', past: '発車済み', broken: '時刻が正しくありません', daily: '毎日', once: '1回だけ', in: time => `あと ${time}`,
+      today: '今日', tomorrow: '明日', later: 'それ以降', past: '発車済み', broken: '時刻が正しくありません', daily: '毎日', once: '1回だけ', in: time => `あと ${time}`, span: (h, m) => [h && `${h}時間`, m && `${m}分`].filter(Boolean).join(''),
       running: '運行中', gone: '発車済み', set: '今回は完了', due: 'まもなく発車', open: '開く',
       none: '時刻表にはまだ何もありません。', noneHow: 'ワークフローに発車時刻をつけて、保存してください。', add: '開いているものに時刻をつける', stays: 'Agent Orchestrator を開いたままにしてください。閉じていると、何も発車しません。',
       saved: '時刻になると、保存済みのワークフローを、そのアカウントで新しく実行します。保存していない変更は反映されません。', refresh: 'ディスクから読み直す',
@@ -288,7 +288,7 @@ export const SHEET_WORDS = {
       more: '更多設定', id: '設定檔 ID', idHow: '工作流程會用它來指名。可用英文字母、數字與 _ : . -', command: '啟動指令', cwd: '工作資料夾', cwdPh: '（依工作流程）', cancel: '取消', save: '儲存這個帳號',
     },
     timetable: {
-      today: '今天', tomorrow: '明天', later: '之後', past: '已開走', broken: '時間無效', daily: '每天', once: '只有一次', in: time => `${time} 後`,
+      today: '今天', tomorrow: '明天', later: '之後', past: '已開走', broken: '時間無效', daily: '每天', once: '只有一次', in: time => `${time}後`, span: (h, m) => [h && `${h} 小時`, m && `${m} 分`].filter(Boolean).join(' '),
       running: '行駛中', gone: '已開走', set: '這次已完成', due: '即將發車', open: '打開',
       none: '時刻表上還沒有班次。', noneHow: '替工作流程設定出發時間，再儲存。', add: '替目前打開的設定時間', stays: 'Agent Orchestrator 要一直開著，不然什麼都不會發車。',
       saved: '時間一到，就用已儲存的工作流程和它的帳號重新跑一趟。還沒儲存的變更不會算進去。', refresh: '重新從磁碟讀取',

@@ -17,7 +17,7 @@ const NUMBER = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eigh
 export const WORDS = {
   en: {
     nav: { agents: 'Agents', terminals: 'Terminals', schedules: 'Schedules', runs: 'Runs', more: 'More' },
-    next: time => `next in ${time}`,
+    next: time => `next ${time}`,
     save: 'Save', close: 'Close', nameLabel: 'Workflow name', newName: 'New Workflow', openLibrary: 'Workflows',
     whos: 'Who’s coming?', whosHow: 'Drag them onto the bus, or just tap.',
     nobody: 'Nobody here yet', nobodyHow: 'Add an account under Agents, or start with a ready-made trip.',
@@ -123,7 +123,7 @@ export const WORDS = {
 
   ja: {
     nav: { agents: 'エージェント', terminals: '端末', schedules: 'スケジュール', runs: '実行記録', more: 'その他' },
-    next: time => `次まで ${time}`,
+    next: time => `次は ${time}`,
     save: '保存', close: '閉じる', nameLabel: 'ワークフロー名', newName: '新しいワークフロー', openLibrary: 'ワークフロー一覧',
     whos: 'だれを乗せる？', whosHow: 'バスまで引っぱるか、クリックしてください。',
     nobody: 'まだだれもいません', nobodyHow: '「エージェント」でアカウントを追加するか、できあがったコースから始めてください。',
@@ -229,7 +229,7 @@ export const WORDS = {
 
   'zh-Hant': {
     nav: { agents: 'Agent', terminals: '終端機', schedules: '排程', runs: '執行紀錄', more: '更多' },
-    next: time => `${time} 後發車`,
+    next: time => `下一班 ${time}`,
     save: '儲存', close: '關閉', nameLabel: '工作流程名稱', newName: '新的工作流程', openLibrary: '工作流程清單',
     whos: '今天誰要上車？', whosHow: '把他們拖上車，點一下也可以。',
     nobody: '這裡還沒有人', nobodyHow: '到「Agent」新增帳號，或直接搭現成的路線。',

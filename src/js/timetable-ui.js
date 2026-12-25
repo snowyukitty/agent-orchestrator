@@ -17,10 +17,24 @@ export function boardPart(target, now, gone) {
   return days <= 0 ? 'today' : days === 1 ? 'tomorrow' : 'later';
 }
 
-/** "in 03:21:10" on the day itself, "in 4 days" before that. */
-export function untilLeaving(target, now, clock) {
+/** Seconds matter only when it is about to leave. */
+const NEAR = 10 * 60_000;
+const lastMinutes = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+
+/** "in 9:21" just before, "in 3 h 21 min" on the day, "in 4 days" before that. */
+export function untilLeaving(target, now) {
+  const all = words(), days = Math.round((dayOf(target) - dayOf(now)) / 86_400_000), left = target - now;
+  if (left <= NEAR) return all.timetable.in(lastMinutes(left));
+  const minutes = Math.ceil(left / 60_000);
+  return all.timetable.in(days > 1 ? all.trips.days(days) : all.timetable.span(Math.floor(minutes / 60), minutes % 60));
+}
+
+/** The menu: the clock on the wall, and a countdown only near departure. */
+export function nextLeaving(target, now) {
   const all = words(), days = Math.round((dayOf(target) - dayOf(now)) / 86_400_000);
-  return all.timetable.in(days > 1 ? all.trips.days(days) : clock);
+  if (target - now <= NEAR) return all.timetable.in(lastMinutes(target - now));
+  const day = days <= 0 ? '' : days === 1 ? all.timetable.tomorrow.toLowerCase() : new Date(target).toLocaleDateString(language(), days < 7 ? { weekday: 'short' } : { month: 'short', day: 'numeric' });
+  return all.next([day, clockTime(target)].filter(Boolean).join(' '));
 }
 
 /** @param rows [{ id, name, target, daily, gone, blocks }] */

@@ -30,7 +30,7 @@ import {
   loadWorkflowDocument,
 } from './workflow-document.js';
 import { RunsUI } from './runs-ui.js';
-import { clockDay, clockTime, timetableHtml, untilLeaving } from './timetable-ui.js';
+import { clockDay, clockTime, timetableHtml, untilLeaving, nextLeaving } from './timetable-ui.js';
 
 // Same words as ASSURANCE_LABEL in src/main/agents.js, for sessions without a
 // profile. tests/trip.test.js fails if they drift apart.
@@ -1742,7 +1742,7 @@ class App {
 
 
       if (cdEl) {
-        cdEl.textContent = running ? w.running : passed ? w.gone : handled ? w.set : remaining <= 0 ? w.due : untilLeaving(target, now, this._formatCountdown(remaining));
+        cdEl.textContent = running ? w.running : passed ? w.gone : handled ? w.set : remaining <= 0 ? w.due : untilLeaving(target, now);
         cdEl.classList.toggle('due', !running && !passed && !handled && remaining <= 0);
         cdEl.classList.toggle('running', running);
         cdEl.classList.toggle('passed', passed);
@@ -1750,11 +1750,11 @@ class App {
       }
 
 
-      if (!running && !passed && !handled && remaining > 0 && (next === null || remaining < next)) next = remaining;
+      if (!running && !passed && !handled && remaining > 0 && (next === null || target < next)) next = target;
     }
 
     const nextEl = document.getElementById('schedule-next');
-    if (nextEl) nextEl.textContent = (next !== null) ? words().next(this._formatCountdown(next)) : '';
+    if (nextEl) nextEl.textContent = next !== null ? nextLeaving(next, now) : '';
 
     // Hold off system sleep only while a future run is actually pending.
     const wantAwake = next !== null;
