@@ -40,7 +40,7 @@ export class WindowView {
     this.dark = matchMedia('(prefers-color-scheme: dark)');
     this.dark.addEventListener('change', () => this.look());
     matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', () => this.stage.kick());
-    addEventListener('resize', () => { this.measure(); this.stage.queue(); this.stage.kick(); });
+    addEventListener('resize', () => { this.measure(); this.stage.hello(); this.stage.queue(); this.stage.kick(); });
     window.api.onWindowSeen?.((seen) => { this.stage.setAwake(seen); this.clock(); });
     this.initSheets(); this.initRoad(); this.initMore();
     this.applyWords(); this.look(); this.refresh();

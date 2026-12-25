@@ -23,6 +23,7 @@ The first version with a download.
 - The tray menu and a new plan's name are in the window's language.
 - Fixed: under “hand it on”, a line was cut in half during a run in Japanese and
   Chinese.
+- Fixed: a window made small kept its headline at the size for a large one.
 
 - **The window is a road now.** Your accounts wait at a bus stop as animals,
   one kind per agent and one scarf per account. Drag or tap them aboard, and

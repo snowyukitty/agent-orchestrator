@@ -13,7 +13,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { cleanEnv, electron, here, openSample, until } from './sample-window.mjs';
+import { cleanEnv, electron, here, openSample, sleep, until } from './sample-window.mjs';
 
 const appDir = path.resolve(process.argv.find(arg => arg.startsWith('--app='))?.slice(6) || here);
 const SLOW = Math.max(1, Number(process.argv.find(arg => arg.startsWith('--slow='))?.slice(7)) || 1), LESS = process.argv.includes('--less-motion');
@@ -77,6 +77,25 @@ try {
     agents._state = was; agents.render(); app._dirty = false; app._newWorkflow(); await rest(); out.after = shown('btn-try-sample'); return out;
   });
   check('with no account the window offers one, and a sample, and Go says what is missing', seen.offered && seen.calm && seen.gone && !seen.running && seen.act === 'Add an account' && !seen.after, seen);
+
+  // Made small while it is open: the headline has to move with the buttons, without anything else changing.
+  const covered = [], sized = (width, height) => send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+  await page(async () => { const { agents } = app; window.wereAccounts = agents._state; agents._state = { ...agents._state, local: [], routed: [], sample: false }; agents.render(); app._dirty = false; app._newWorkflow(); });
+  for (const language of ['en', 'ja', 'zh-Hant']) for (const [width, height] of [[1280, 800], [1000, 600], [1280, 800]]) {
+    await sized(width, height); await sleep(500);
+    covered.push(...await page(async (language) => {
+      const out = [], { words } = await import('./js/words.mjs');
+      if (document.documentElement.lang !== language) { app._dirty = false; app.view.useSettings({ language }); app._newWorkflow(); await rest(); return out; }
+      const first = document.getElementById('first-steps').getBoundingClientRect();
+      const lines = [...document.querySelectorAll('#stage .hello text')].filter(el => [words().nobody, words().nobodyHow].includes(el.textContent));
+      if (lines.length !== 2 || !first.height) out.push(`${language}: nothing to compare`);
+      for (const el of lines) if (el.getBoundingClientRect().bottom > first.top + 4) out.push(`${language} ${innerWidth}: ${el.textContent}`);
+      return out;
+    }, language));
+  }
+  await page(async () => { app.view.useSettings({ language: 'en' }); app.agents._state = window.wereAccounts; app.agents.render(); app._dirty = false; app._newWorkflow(); });
+  await send('Emulation.clearDeviceMetricsOverride'); await sleep(300);
+  check('the two first buttons cover none of the words above them, in any language or the smallest window', !covered.length, covered);
 
   seen = await page(async () => {
     const out = [];
