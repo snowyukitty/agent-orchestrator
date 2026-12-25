@@ -106,7 +106,8 @@ for (const [lang, dir] of Object.entries(PAGES)) {
 // ── The page for an address that does not exist ──
 // A host shows it at any depth, so it may point at nothing by a relative path.
 {
-  const name = 'docs/404.html', html = read(name), script = html.match(/<script>([\s\S]*?)<\/script>/)?.[1] || '';
+  const name = 'docs/404.html', html = read(name).replace(/\r\n?/g, '\n'), // a browser reads line endings this way before it hashes
+    script = html.match(/<script>([\s\S]*?)<\/script>/)?.[1] || '';
   if (!html.includes(`script-src 'sha256-${crypto.createHash('sha256').update(script).digest('base64')}'`)) fail(`${name}: its content policy must name exactly its own script`);
   for (const part of ["default-src 'none'", 'name="robots" content="noindex"', 'href="data:image/svg+xml;base64,']) if (!html.includes(part)) fail(`${name} must keep ${part}`);
   for (const [, reference] of html.matchAll(/\s(?:href|src)="([^"]+)"/g)) if (!reference.startsWith('data:') && !Object.values(PAGES).some(dir => reference === `${SITE}${dir || '?lang=en'}`)) fail(`${name}: works at one depth only, or leaves the site: ${reference.slice(0, 60)}`);

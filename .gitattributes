@@ -1,0 +1,5 @@
+# The page is compared, hashed and served byte for byte, so it has one kind of
+# line ending on every computer. Git finds the binary files by itself.
+/docs/** text=auto eol=lf
+/site/** text=auto eol=lf
+/src/**  text=auto eol=lf
