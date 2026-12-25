@@ -166,6 +166,24 @@ test('a wait after a repeat still counts on every session the repeat opened', as
   assert.deepEqual(trip.missingLanes(late).map(l => [l.key, l.sessionId]), [['a', 's1']]);
 });
 
+test('a session that closed before it was asked anything owes no answer, whenever it closed', async () => {
+  const trip = await load();
+  const opened = id => [block('a', 'agentStart'), { type: 'spawned', sessionId: id, at: 1 }], shut = { type: 'exit', sessionId: 's1', at: 2 };
+  const answer = [block('ask', 'agentSend'), { type: 'sent', sessionIds: ['s2'], at: 3 }, block('join', 'agentJoin'), { type: 'join', sessionId: 's2', reason: 'match', at: 4 }, { type: 'complete', status: 'completed' }];
+  const run = events => events.reduce(trip.reduceTrip, trip.startTrip([{ id: 'a', type: 'agentStart', params: { profileId: 'alpha' } }]));
+  for (const events of [[...opened('s1'), shut, ...opened('s2')], [...opened('s1'), ...opened('s2'), shut]]) {
+    const end = run([...events, ...answer]);
+    assert.equal(end.lanes[0].state, 'back');
+    assert.deepEqual(trip.answered(end.lanes[0]), { back: 1, total: 1 });
+    assert.deepEqual([trip.tally(end).ready, trip.tally(end).open], [1, 0]);
+  }
+  // Closed after the question, it does owe one; and a seat with nobody else left in it is still an empty seat.
+  const asked = [...opened('s1'), ...opened('s2'), block('ask', 'agentSend'), { type: 'sent', sessionIds: ['s1'], at: 2 }, shut, ...answer];
+  assert.deepEqual(trip.answered(run(asked).lanes[0]), { back: 1, total: 2 });
+  assert.equal(run(asked).lanes[0].state, 'left');
+  assert.equal(run([...opened('s1'), shut]).lanes[0].state, 'left');
+});
+
 test('somebody one wait went on without is not blamed when a later wait fails', async () => {
   const trip = await load();
   const on = play(trip, [...OUT, { type: 'join', sessionId: 's1', reason: 'timeout', came: false, at: 2 }, { type: 'join', sessionId: 's2', reason: 'match', came: true, at: 3 }]);

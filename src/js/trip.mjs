@@ -40,16 +40,20 @@ export const emptyTrip = () => ({
 const settledAs = reason => (reason === 'match' ? 'back' : reason === 'idle' ? 'quiet' : 'late');
 /** What a session still owes, most pressing first. Only the rest is good news. */
 const OWES = ['out', 'late', 'quiet', 'left'];
+/** Closed before anything was asked of it: it owes nothing. */
+const neverAsked = session => session.state === 'left' && !session.asked;
 const later = (a, b) => ((b.seen || b.since) > (a.seen || a.since) ? b : a);
 
 /**
  * One seat, told by all of its sessions. It is back only when every one that
  * was asked has answered; until then it shows the session that has not. When
- * several are out, the one heard from last speaks for them.
+ * several are out, the one heard from last speaks for them. One that closed
+ * before it was asked speaks only when there is nobody else.
  */
 function seatOf({ key, profileId }, sessions) {
-  const newest = sessions.at(-1) || { sessionId: null, ...FRESH };
-  const owing = OWES.map(state => sessions.filter(item => item.state === state)).find(list => list.length);
+  const counted = sessions.filter(item => !neverAsked(item)), heard = counted.length ? counted : sessions;
+  const newest = heard.at(-1) || { sessionId: null, ...FRESH };
+  const owing = OWES.map(state => heard.filter(item => item.state === state)).find(list => list.length);
   const voice = owing ? owing.reduce(later) : newest;
   const back = !owing && newest.state === 'back';
   return { key, profileId, sessions, ...voice, parcel: back && sessions.some(item => item.parcel) };
@@ -67,7 +71,7 @@ export const laneOf = (trip, id) => (id ? trip.lanes.find(item => item.sessions.
 export const sessionOf = (trip, id) => laneOf(trip, id)?.sessions.find(session => session.sessionId === id);
 /** How many of one seat's sessions were asked something, and how many answered. */
 export const answered = (item) => {
-  const asked = item.sessions.filter(session => session.state !== 'aboard');
+  const asked = item.sessions.filter(session => session.state !== 'aboard' && !neverAsked(session));
   return { back: asked.filter(session => session.state === 'back').length, total: asked.length };
 };
 
@@ -103,7 +107,7 @@ export function reduceTrip(trip, event) {
       // nothing. The earlier ones stay: a wait may still count on them, and a
       // message to the whole team still reaches them. Only a closed one that
       // owes nobody an answer is forgotten.
-      const kept = target.sessions.filter(session => !(session.closed && session.state === 'back') && !(session.state === 'left' && !session.asked));
+      const kept = target.sessions.filter(session => !(session.closed && session.state === 'back') && !neverAsked(session));
       const seat = seatOf(target, [...kept, { ...FRESH, sessionId: event.sessionId }]);
       const next = { ...trip, lanes: trip.lanes.map(item => (item === target ? seat : item)) };
       return trip.writer === target.key ? { ...next, writer: null } : next;
