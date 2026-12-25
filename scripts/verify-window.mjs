@@ -2,6 +2,8 @@
 // Drive the real window on sample data and check what the pictures promise.
 //
 //   npm run verify:window            (or: node scripts/verify-window.mjs --app=<checkout>)
+//   ... -- --slow=6                  the same on a page six times slower
+//   ... -- --less-motion             the same on a computer that asks for less motion
 //
 // Pure rules are tested in tests/. This file holds the ones that only exist
 // when the window, the engine and the drawing meet: which document runs, what
@@ -14,7 +16,8 @@ import path from 'node:path';
 import { cleanEnv, electron, here, openSample, until } from './sample-window.mjs';
 
 const appDir = path.resolve(process.argv.find(arg => arg.startsWith('--app='))?.slice(6) || here);
-const LIMIT_MS = 110_000;
+const SLOW = Math.max(1, Number(process.argv.find(arg => arg.startsWith('--slow='))?.slice(7)) || 1), LESS = process.argv.includes('--less-motion');
+const LIMIT_MS = SLOW > 1 ? 240_000 : 110_000;
 const results = [];
 const check = (name, ok, seen) => { results.push(!!ok); console.log(`${ok ? '✓' : '✗'} ${name}${ok ? '' : ` (saw ${JSON.stringify(seen)})`}`); };
 
@@ -34,6 +37,10 @@ let sample = null;
 try {
   sample = await openSample({ appDir, limit: LIMIT_MS });
   const { page, send, close, targets, pid } = sample;
+  // Whether things move is the computer's choice, and a hosted one may ask for less.
+  // Checks about a walk say which of the two they are about; the rest take what is there.
+  const motion = want => send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: want ?? (LESS ? 'reduce' : '') }] });
+  await motion(); if (SLOW > 1) await send('Emulation.setCPUThrottlingRate', { rate: SLOW });
   await page(() => {
     window.confirm = () => true;
     app.view.stage.still = true; // arrivals at once
@@ -44,6 +51,10 @@ try {
     window.press = id => document.getElementById(id).click();
     window.toast = () => document.getElementById('toast').textContent;
     window.rest = () => new Promise(done => setTimeout(done, 250));
+    window.soon = async (test, ms = 9000) => { for (const end = Date.now() + ms; Date.now() < end; await new Promise(done => setTimeout(done, 50))) if (test()) return true; return !!test(); };
+    window.moves = (on) => { const { stage } = app.view; stage.still = !on; if (on) stage.setAwake(true); };
+    // Hold a walk in the middle, so that what follows happens during it at any speed.
+    window.hold = async (id) => { const a = app.view.stage.actors.get(id), from = a?.x.v; if (!a?.path) return false; a.path.k = .5; a.path.speed = 0; return soon(() => a.path && a.x.v !== from); };
     window.fake = (blocks, id = app.workflow.id) => app.view.startRun({ blocks: structuredClone(blocks), id, name: 'x' }, { runId: String(Math.random()) });
   });
 
@@ -80,7 +91,7 @@ try {
       fake(blocks);
       v.event({ type: 'block-start', blockId: crew[0].id, kind: 'agentStart' }); v.event({ type: 'spawned', sessionId: 'x1' });
       v.event({ type: 'block-start', blockId: ask.id, kind: 'agentSend' }); v.event({ type: 'sent', sessionIds: ['x1'] });
-      await rest(); v.event({ type: 'waited', sessionId: 'x1', reason: 'idle' }); v.event({ type: 'complete', status: 'completed' }); await rest();
+      await rest(); v.event({ type: 'waited', sessionId: 'x1', reason: 'idle' }); v.event({ type: 'complete', status: 'completed' }); await rest(); await soon(() => v.stage.desks.size);
     };
     await leaveOneOut(app.workflow.blocks); const first = v.stage.desks.size;
     fake(app.workflow.blocks); await rest(); const again = v.stage.desks.size;
@@ -137,29 +148,34 @@ try {
   });
   check('the open session, once saved, is not replaced by the first passenger', seen.kept === '' && seen.fresh === 'grok-field' && seen.saved === '', seen);
 
+  await motion('no-preference');
   seen = await page(async () => {
-    const { view } = app; view.stage.still = false; app._setDirty(false); app._newWorkflow(); await rest();
-    view.stage.tapQueue('claude-notes'); app._setDirty(false); trip(); // chosen while it still walks
+    const { view } = app, { stage } = view; moves(true); app._setDirty(false); app._newWorkflow(); await rest();
+    stage.tapQueue('claude-notes'); const walked = stage.coming.size; app._setDirty(false); trip(); // chosen while it still walks
     await new Promise(done => setTimeout(done, 2600)); const other = aboard().filter(Boolean);
-    app._setDirty(false); app._newWorkflow(); await rest(); view.stage.tapQueue('codex:studio'); const at = aboard();
-    await new Promise(done => setTimeout(done, 2600)); const out = { other, at, end: aboard(), walkers: view.stage.actors.has('codex:studio'), lit: view.stage.bus.seats[0]?.inK.to };
-    view.stage.still = true; return out;
+    app._setDirty(false); app._newWorkflow(); await rest(); stage.tapQueue('codex:studio'); const at = aboard(), walks = stage.coming.size;
+    await soon(() => !stage.actors.has('codex:studio')); const out = { walked, other, at, walks, end: aboard(), walkers: stage.actors.has('codex:studio'), lit: stage.bus.seats[0]?.inK.to };
+    moves(false); return out;
   });
-  check('an animal boards the plan it was tapped in, and no other', !seen.other.length && seen.end.join() === 'codex:studio', seen);
-  check('it has its seat from the tap, and is drawn in it once it arrives', seen.at?.join() === 'codex:studio' && !seen.walkers && seen.lit === 1, seen);
+  check('an animal boards the plan it was tapped in, and no other', seen.walked === 1 && !seen.other.length && seen.end.join() === 'codex:studio', seen);
+  check('it has its seat from the tap, and is drawn in it once it arrives', seen.walks === 1 && seen.at?.join() === 'codex:studio' && !seen.walkers && seen.lit === 1, seen);
 
-  seen = await page(async () => {
-    const { stage } = app.view, { svg } = stage, out = {}; stage.still = false; svg.setPointerCapture = () => {}; // the events below are made up
+  const pickUp = () => page(async () => {
+    const { stage } = app.view, { svg } = stage, out = {}; moves(true); svg.setPointerCapture = () => {}; // the events below are made up
     for (const end of ['pointercancel', 'pointerup']) {
-      app._setDirty(false); app._newWorkflow(); await new Promise(done => setTimeout(done, 300)); stage.tapQueue('claude-notes'); await new Promise(done => setTimeout(done, 150));
+      app._setDirty(false); app._newWorkflow(); await new Promise(done => setTimeout(done, 300)); stage.tapQueue('claude-notes'); const held = await hold('claude-notes');
       const seat = svg.querySelector('.seat[data-id]'), walking = stage.coming.size, x = stage.L.busX.to + 80, y = stage.L.road.v - 90;
       const say = (type, target, dx = 0) => target.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 7, button: 0, clientX: x + dx, clientY: y }));
-      say('pointerdown', seat); say('pointermove', svg, 20); say('pointermove', svg, 30); say(end, svg, 30); await new Promise(done => setTimeout(done, 400));
-      out[end] = { walking, coming: stage.coming.size, aboard: aboard().join(), lit: stage.bus.seats[0]?.inK.to };
+      say('pointerdown', seat); say('pointermove', svg, 20); say('pointermove', svg, 30); const lifted = stage.drag?.id; say(end, svg, 30); await new Promise(done => setTimeout(done, 400));
+      out[end] = { held, walking, lifted, coming: stage.coming.size, aboard: aboard().join(), lit: stage.bus.seats[0]?.inK.to };
     }
-    delete svg.setPointerCapture; stage.still = true; return out;
+    delete svg.setPointerCapture; moves(false); return out;
   });
-  check('picked up on its way to the door and put back, it is in its seat', Object.values(seen).every(one => one.walking === 1 && !one.coming && one.aboard === 'claude-notes' && one.lit === 1), seen);
+  const seated = one => one.lifted === 'claude-notes' && !one.coming && one.aboard === 'claude-notes' && one.lit === 1;
+  seen = await pickUp();
+  check('picked up on its way to the door and put back, it is in its seat', Object.values(seen).every(one => one.held && one.walking === 1 && seated(one)), seen);
+  await motion('reduce'); seen = await pickUp(); await motion();
+  check('with less motion nobody walks, and picked up and put back it is in its seat too', Object.values(seen).every(one => !one.held && !one.walking && seated(one)), seen);
 
   seen = await page(async () => {
     app._setDirty(false); trip(); const ask = () => app.workflow.blocks.find(b => b.type === 'agentSend' && !b.params.handoffFrom);
@@ -177,8 +193,8 @@ try {
     await window.api.saveWorkflow({ workflow: timed('sample-photo-page', 'open-one') }); await window.api.saveWorkflow({ workflow: timed('sample-pair', 'other-one') });
     app._savedWorkflowsRaw = await window.api.loadWorkflow({}); app._setDirty(false); app._openSavedWorkflow('open-one.json'); await app._refreshScheduledJobs();
     press('btn-schedules'); app.runWorkflow(null, { workflow: app._normalizeWorkflow(app._scheduledJobs.find(job => job.id === 'other-one').workflow), visualize: false });
-    await new Promise(done => setTimeout(done, 1200)); app._renderCountdowns(Date.now());
     const on = id => document.querySelector(`#schedule-list .sched-countdown[data-job-id="${id}"]`)?.classList.contains('running');
+    await new Promise(done => setTimeout(done, 1200)); await soon(() => { app._renderCountdowns(Date.now()); return on('other-one'); });
     const out = { open: on('open-one'), other: on('other-one'), running: app.engine.isRunning };
     app.engine.abort(); app.view.close(); for (let i = 0; i < 40 && app.engine.isRunning; i++) await rest(); app.view.backToPlan(); return out;
   });
@@ -215,9 +231,9 @@ try {
   else {
     execFileSync('powershell', ['-NoProfile', '-Command', `Add-Type -Name W -Namespace N -MemberDefinition '[DllImport("user32.dll")]public static extern bool ShowWindow(IntPtr h,int c);'; [void][N.W]::ShowWindow((Get-Process -Id ${pid}).MainWindowHandle, 6)`], { timeout: 15_000, windowsHide: true });
     const bus = async () => (await targets()).some(item => item.url.includes('little-bus.html'));
-    const out = await until(bus, 8000);
+    const out = await until(bus, 20_000);
     send('Page.crash').catch(() => {});
-    const left = await until(async () => !(await bus()), 5000);
+    const left = await until(async () => !(await bus()), 15_000);
     check('the little bus goes when the page that reported to it is lost', out && left, { out, left });
   }
   close();
