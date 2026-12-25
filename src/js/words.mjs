@@ -21,17 +21,18 @@ export const WORDS = {
     nobody: 'Nobody here yet', nobodyHow: 'Add an account under Agents, or start with a ready-made trip.',
     looking: 'Looking for your accounts…',
     signs: {
-      empty: 'Empty', ready: 'Ready', riding: 'On the road', all: 'Everyone’s back', done: 'All done',
+      empty: 'Empty', ready: 'Ready', riding: 'On the road', all: 'Everyone’s back', done: 'All done', last: 'Last stop',
       failed: 'Broke down', stopped: 'Stopped', aboard: n => `${n} aboard`, next: who => `Next: ${who}`,
-      back: (a, b) => `${a} of ${b} back`, missing: n => `${n} missing`, doneMissing: n => `Done, ${n} missing`,
+      back: (a, b) => `${a} of ${b} back`, missing: n => `${n} missing`, doneMissing: n => `Last stop, ${n} missing`,
+      quiet: (back, n) => (back ? `${back} back, ${n} quiet` : `${n} gone quiet`),
     },
     seat: {
-      aboard: 'aboard', out: 'out', back: 'is back', late: 'missing', left: 'terminal closed', wrote: 'wrote it up',
+      aboard: 'aboard', out: 'out', back: 'is back', late: 'missing', quiet: 'went quiet', again: 'writing again', left: 'terminal closed', wrote: 'wrote it up',
       unknown: 'not on this PC', pick: 'pick one', trouble: 'needs a look',
     },
     desk: {
       writing: 'writing', quiet: s => `quiet for ${s} s`, quietLong: m => `quiet for ${m} min`, setting: 'setting off',
-      coming: 'on the way back', late: 'did not come back', unwatched: 'no longer watched', reading: 'reading the answers',
+      coming: 'on the way back', late: 'did not come back', unwatched: 'no longer watched', reading: 'reading the answers', hushed: 'went quiet', again: 'writing again',
     },
     more: n => `${n} more`, driver: 'Driver: the plain shell. Open its terminal.',
     boardHint: 'Get on the bus', alightHint: 'Get off the bus', openTerminalOf: who => `Open ${who}’s terminal`,
@@ -56,6 +57,10 @@ export const WORDS = {
     scheduledRun: name => `A scheduled run. “${name}” is still open and unchanged.`,
     toast: {
       done: who => `${who} has written it up.`, doneAll: 'The run is finished.', read: 'Read it',
+      quiet: who => `${who} has gone quiet. Have a look.`, quietAll: names => `The run is over. ${names} went quiet without a clear answer.`,
+      again: who => `${who} is writing again. The run is no longer waiting for it.`,
+      unread: names => `The run is over. It did not wait for ${names}.`,
+      goneOn: names => `The run is over. ${names} didn’t come back.`,
       missing: (names, t) => `${names} didn’t come back within ${t}, so the run stopped there.`,
       missingGone: names => `${names} closed before answering, so the run stopped there.`,
       missingPart: names => `${names} came back without a complete answer, so the run stopped there.`,
@@ -71,6 +76,7 @@ export const WORDS = {
       terminals: 'Terminals', more: 'More', log: 'What happened', terminal: 'Terminal', both: 'Log', addSession: 'Start an agent session',
       clearLog: 'Clear log', clearTerminal: 'Clear terminal', getOn: 'Get on',
     },
+    letters: { untrusted: 'Untrusted input: agents wrote this. Check it before you act on it.', raw: 'Exactly as recorded', cut: 'This answer was cut off.', none: 'No complete answer arrived.' },
     library: {
       none: 'Nothing saved yet.', noneHow: 'Build one and press Save, or start from a ready-made trip.', new: 'New workflow', import: 'Import a file', export: 'Export this one',
       openNow: 'open now', steps: n => (n === 1 ? '1 step' : `${n} steps`), agents: n => (n === 1 ? '1 agent' : `${n} agents`), remove: 'Delete',
@@ -114,17 +120,18 @@ export const WORDS = {
     nobody: 'まだだれもいません', nobodyHow: '「エージェント」でアカウントを追加するか、できあがったコースから始めてください。',
     looking: 'アカウントを探しています…',
     signs: {
-      empty: '空車', ready: '発車準備OK', riding: '運行中', all: '全員そろいました', done: '終点です',
+      empty: '空車', ready: '発車準備OK', riding: '運行中', all: '全員そろいました', done: '運行完了', last: '終点です',
       failed: '故障しました', stopped: '運転中止', aboard: n => `${n}人乗車`, next: who => `次は ${who}`,
-      back: (a, b) => `あと${b - a}人`, missing: n => `${n}人 戻らず`, doneMissing: n => `終点です（${n}人 戻らず）`,
+      back: (a, b) => `あと${b - a}人`, missing: n => `${n}人 戻らず`, doneMissing: n => `終点（${n}人 戻らず）`,
+      quiet: (back, n) => (back ? `${back}人戻り、${n}人は静か` : `${n}人 静かになりました`),
     },
     seat: {
-      aboard: '乗車中', out: '外出中', back: '戻りました', late: '戻らず', left: '端末は終了', wrote: 'まとめました',
+      aboard: '乗車中', out: '外出中', back: '戻りました', late: '戻らず', quiet: '静かです', again: 'また執筆中', left: '端末は終了', wrote: 'まとめました',
       unknown: 'このPCになし', pick: '未選択', trouble: '要確認',
     },
     desk: {
       writing: '書いています', quiet: s => `${s}秒 静か`, quietLong: m => `${m}分 静か`, setting: '出発しました',
-      coming: '戻ってきます', late: '戻りませんでした', unwatched: 'もう見ていません', reading: '答えを読んでいます',
+      coming: '戻ってきます', late: '戻りませんでした', unwatched: 'もう見ていません', reading: '答えを読んでいます', hushed: '静かになりました', again: 'また書いています',
     },
     more: n => `ほか${n}人`, driver: '運転手は通常のシェルです。端末を開きます。',
     boardHint: 'バスに乗せる', alightHint: 'バスから降ろす', openTerminalOf: who => `${who} の端末を開く`,
@@ -149,6 +156,10 @@ export const WORDS = {
     scheduledRun: name => `スケジュールによる実行です。「${name}」は開いたまま、変わっていません。`,
     toast: {
       done: who => `${who} がまとめ終わりました。`, doneAll: '実行が終わりました。', read: '読む',
+      quiet: who => `${who} が静かになりました。様子を見てください。`, quietAll: names => `実行は終わりました。${names} は、はっきりした答えのないまま静かになりました。`,
+      again: who => `${who} がまた書き始めました。実行はもう待っていません。`,
+      unread: names => `実行は終わりました。${names} の答えは待っていません。`,
+      goneOn: names => `実行は終わりました。${names} は戻りませんでした。`,
       missing: (names, t) => `${names} が${t}以内に戻らなかったので、そこで止まりました。`,
       missingGone: names => `${names} が答える前に終了したので、そこで止まりました。`,
       missingPart: names => `${names} の答えが途中までだったので、そこで止まりました。`,
@@ -164,6 +175,7 @@ export const WORDS = {
       terminals: '端末', more: 'その他', log: '経過', terminal: '端末', both: 'ログ', addSession: 'エージェントの端末を開く',
       clearLog: 'ログを消去', clearTerminal: '端末を消去', getOn: '乗せる',
     },
+    letters: { untrusted: '信頼できない入力：エージェントが書いた文章です。使う前に確かめてください。', raw: '記録されたままの内容', cut: 'この答えは途中で切れています。', none: '完全な答えは届きませんでした。' },
     library: {
       none: '保存したものはまだありません。', noneHow: '作って「保存」を押すか、できあがったコースから始めてください。', new: '新しいワークフロー', import: 'ファイルを読み込む', export: 'これを書き出す',
       openNow: '編集中', steps: n => `${n}手順`, agents: n => `エージェント${n}人`, remove: '削除',
@@ -207,17 +219,18 @@ export const WORDS = {
     nobody: '這裡還沒有人', nobodyHow: '到「Agent」新增帳號，或直接搭現成的路線。',
     looking: '正在找你的帳號…',
     signs: {
-      empty: '空車', ready: '準備好了', riding: '行駛中', all: '全員到齊', done: '到站了',
+      empty: '空車', ready: '準備好了', riding: '行駛中', all: '全員到齊', done: '全部完成', last: '終點站',
       failed: '拋錨了', stopped: '已停駛', aboard: n => `${n} 位已上車`, next: who => `下一站 ${who}`,
-      back: (a, b) => `還差 ${b - a} 位`, missing: n => `${n} 位沒回來`, doneMissing: n => `到站了，${n} 位沒回來`,
+      back: (a, b) => `還差 ${b - a} 位`, missing: n => `${n} 位沒回來`, doneMissing: n => `終點站，${n} 位沒回來`,
+      quiet: (back, n) => (back ? `${back} 位回來，${n} 位沒動靜` : `${n} 位沒動靜了`),
     },
     seat: {
-      aboard: '在車上', out: '外出中', back: '回來了', late: '沒回來', left: '終端機已結束', wrote: '寫好了',
+      aboard: '在車上', out: '外出中', back: '回來了', late: '沒回來', quiet: '沒動靜了', again: '又在寫了', left: '終端機已結束', wrote: '寫好了',
       unknown: '這台電腦沒有', pick: '還沒選帳號', trouble: '需要看一下',
     },
     desk: {
       writing: '正在寫', quiet: s => `安靜了 ${s} 秒`, quietLong: m => `安靜了 ${m} 分鐘`, setting: '出發了',
-      coming: '正在回來', late: '沒有回來', unwatched: '沒有再盯著了', reading: '正在讀答案',
+      coming: '正在回來', late: '沒有回來', unwatched: '沒有再盯著了', reading: '正在讀答案', hushed: '沒動靜了', again: '又在寫了',
     },
     more: n => `還有 ${n} 位`, driver: '司機是一般的 shell，打開它的終端機。',
     boardHint: '上車', alightHint: '下車', openTerminalOf: who => `打開 ${who} 的終端機`,
@@ -242,6 +255,10 @@ export const WORDS = {
     scheduledRun: name => `這是排程啟動的。「${name}」還開著，沒有被動到。`,
     toast: {
       done: who => `${who} 寫好了。`, doneAll: '這一趟跑完了。', read: '看結果',
+      quiet: who => `${who} 沒動靜了，去看一下吧。`, quietAll: names => `這一趟結束了。${names} 沒動靜了，但沒有明確交出答案。`,
+      again: who => `${who} 又開始寫了，不過這一趟已經沒有在等它。`,
+      unread: names => `這一趟結束了，沒有等 ${names} 的答案。`,
+      goneOn: names => `這一趟結束了，${names} 沒有回來。`,
       missing: (names, t) => `${names} 在 ${t}內沒有回來，所以就停在這裡。`,
       missingGone: names => `${names} 還沒回答就結束了，所以就停在這裡。`,
       missingPart: names => `${names} 帶回來的答案不完整，所以就停在這裡。`,
@@ -257,6 +274,7 @@ export const WORDS = {
       terminals: '終端機', more: '更多', log: '過程', terminal: '終端機', both: '紀錄', addSession: '打開一個 agent 終端機',
       clearLog: '清除紀錄', clearTerminal: '清除終端機', getOn: '上車',
     },
+    letters: { untrusted: '不受信任的輸入：這是 agent 寫的，照做之前請先查證。', raw: '原始紀錄', cut: '這份答案被截斷了。', none: '沒有收到完整的答案。' },
     library: {
       none: '還沒有儲存任何工作流程。', noneHow: '做好一個後按「儲存」，或從現成的路線開始。', new: '新的工作流程', import: '匯入檔案', export: '匯出這一個',
       openNow: '編輯中', steps: n => `${n} 個步驟`, agents: n => `${n} 位 agent`, remove: '刪除',
@@ -309,14 +327,18 @@ export function wordsFor(lang) {
 }
 
 /** What the rollsign says for a run. The only place these states are worded. */
-export function signText(lang, { phase, ready = 0, late = 0, total = 0 } = {}) {
+export function signText(lang, { phase, ready = 0, late = 0, total = 0, quiet = 0, open = 0 } = {}) {
   const { signs } = wordsFor(lang);
   if (phase === 'waiting') {
     if (late > 0) return signs.missing(late);
+    if (quiet > 0) return signs.quiet(ready, quiet);
     return total > 0 && ready >= total ? signs.all : signs.back(ready, total);
   }
   if (phase === 'missing') return signs.missing(Math.max(1, late || total - ready));
   if (phase === 'done' && late > 0) return signs.doneMissing(late);
+  // The run is over, but somebody was never heard to answer. Not “all done”.
+  if (phase === 'done' && quiet > 0) return signs.quiet(0, quiet);
+  if (phase === 'done' && open > 0) return signs.last;
   return typeof signs[phase] === 'string' ? signs[phase] : '';
 }
 

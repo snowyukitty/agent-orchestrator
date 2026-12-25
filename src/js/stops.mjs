@@ -45,7 +45,11 @@ export function groupStops(blocks = []) {
       take('join');
     } else if (type === 'agentSend' && block.params?.handoffFrom) {
       const stop = take('hand', { send: block });
-      if (blocks[i]?.type === 'agentWait') stop.blocks.push(blocks[i++]);
+      // Waiting for the write-up belongs to asking for it, whether that is a
+      // silence or an explicit result from the one agent that got the answers.
+      const next = blocks[i];
+      const asked = block.params.expectResult === true && block.params.profileId !== WORKFLOW_AGENT_TARGET;
+      if (next?.type === 'agentWait' || (asked && next?.type === 'agentJoin' && next.params?.resultName)) stop.blocks.push(blocks[i++]);
     } else {
       take(type);
     }

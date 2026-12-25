@@ -32,13 +32,13 @@ export class Bus {
       `<path d="${cab}" class="frame" fill="none" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>`;
     this.sign('');
   }
-  // list: [{id, kind, tint, name, sub, late, more}]; keeps seats still taken.
+  // list: [{id, kind, tint, name, sub, late, quiet, more}]; keeps seats still taken.
   // kind null is an account this computer does not have. `more` is a count.
   // Names and ids are set as text or dataset, never as markup.
   set(list) {
     const old = new Map(this.seats.map((s) => [s.p.id, s]));
     this.seats = list.map((p) => { const s = old.get(p.id) || { inK: A.spring(1, 120, 13), box: A.spring(0, 80, 14) }; s.p = p; return s; });
-    const key = JSON.stringify(list.map((p) => [p.id, p.kind, p.tint, p.more, !!p.late]));
+    const key = JSON.stringify(list.map((p) => [p.id, p.kind, p.tint, p.more, !!p.late, !!p.quiet]));
     if (key !== this.key) { this.key = key; this.build(); }
     this.fit(); this.text();
   }
@@ -52,6 +52,7 @@ export class Bus {
         `<rect class="lit" x="5" y="-194" width="84" height="74" fill="var(--glass)"/><g class="who">${blank ? '' : `<g transform="translate(47 -84) scale(.92)">${A.animal(s.p.kind, A.tint(s.p.tint))}</g>`}</g></g>` +
         `<rect class="frame" ${GLASS} fill="none" stroke="${INK}" stroke-width="4" ${blank && !s.p.more ? 'stroke-dasharray="8 7"' : ''}/>` +
         (blank ? `<text class="roll" x="47" y="-146" text-anchor="middle" fill="${INK}">${s.p.more ? `+${Number(s.p.more)}` : '?'}</text>` : '') +
+        (s.p.quiet ? `<g transform="translate(47 -148) scale(.78)">${A.noWord()}</g>` : '') +
         (this.o.names === false ? '' : '<text class="nm" x="47" y="-85" text-anchor="middle"></text><text class="sb" x="47" y="-66" text-anchor="middle"></text>') + '</g>';
     }).join('') + `<g class="ghost"><rect ${GLASS} fill="var(--glass-off)" stroke="${INK}" stroke-width="4" stroke-dasharray="8 7"/></g>`;
     this.$parcels.innerHTML = this.seats.map((s) => `<g>${A.parcel(A.tint(s.p.tint), true)}</g>`).join('');

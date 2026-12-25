@@ -14,7 +14,7 @@
 const { assertTrustedIpcSender, installNavigationGuards } = require('./trust');
 
 const PHASES = new Set(['riding', 'waiting', 'missing', 'failed', 'stopped', 'done']);
-const SEAT_STATES = new Set(['aboard', 'out', 'back', 'late']);
+const SEAT_STATES = new Set(['aboard', 'out', 'quiet', 'back', 'late']);
 const KINDS = new Set(['claude', 'codex', 'grok', 'gemini', 'shell']);
 const LANGS = new Set(['en', 'ja', 'zh-Hant']);
 const MAX_SEATS = 64;
@@ -55,6 +55,13 @@ function asBusProgress(value) {
     seats,
   };
 }
+
+/**
+ * Only a run where everybody who was asked also answered drives off and leaves
+ * a parcel. Anything else stays parked with its sign, because it is not done.
+ */
+const allHome = progress => progress.phase === 'done'
+  && progress.seats.every(seat => seat.state === 'back' || seat.state === 'aboard');
 
 function busLength(seatCount) {
   const drawn = Math.min(Math.max(seatCount, 1), DRAWN_SEATS);
@@ -115,7 +122,7 @@ function createLittleBus({
   let ready = false;
 
   const alive = () => win && !win.isDestroyed();
-  const drawn = () => (parcelOnly ? { ...progress, phase: 'done-parcel' } : progress);
+  const drawn = () => progress && ({ ...progress, phase: parcelOnly ? 'done-parcel' : progress.phase, leaving: allHome(progress) });
 
   function trusted(event) {
     if (!alive()) throw new Error('Rejected IPC from an unknown little bus');
@@ -224,12 +231,12 @@ function createLittleBus({
       const next = asBusProgress(value);
       const newTrip = next && (!progress || (progress.phase !== 'riding' && next.phase === 'riding'));
       if (newTrip) dismissed = false;
-      if (!next || next.phase !== 'done') {
+      if (!next || !allHome(next)) {
         parcelOnly = false;
         if (departTimer) { clearTimer(departTimer); departTimer = null; }
       }
       progress = next;
-      if (next?.phase === 'done' && !parcelOnly && !departTimer) {
+      if (next && allHome(next) && !parcelOnly && !departTimer) {
         departTimer = setTimer(() => { departTimer = null; parcelOnly = true; sync(); }, DEPART_MS);
         departTimer?.unref?.();
       }
@@ -250,5 +257,5 @@ function createLittleBus({
 
 module.exports = {
   BusProgressError, DEPART_MS, DRAWN_SEATS, LENGTH, SCALE,
-  asBusProgress, busLength, busShape, busSize, createLittleBus, placeBus,
+  allHome, asBusProgress, busLength, busShape, busSize, createLittleBus, placeBus,
 };

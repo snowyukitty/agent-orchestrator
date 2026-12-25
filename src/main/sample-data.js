@@ -31,7 +31,8 @@ const ASK = 'The photo page takes four seconds to open. Find out why, on your ow
 const HAND = 'Read all the answers. Say where they disagree, then write one plan we can act on.';
 
 const start = profileId => ({ type: 'agentStart', params: { profileId, settleMs: 700 } });
-const research = (id, name, profiles, { ask = ASK, timeoutMs = 120000 } = {}) => ({
+/** The way a trip ends: an explicit write-up, or, as older files do, silence. */
+const research = (id, name, profiles, { ask = ASK, timeoutMs = 120000, bySilence = false } = {}) => ({
   formatVersion: 2,
   id,
   name,
@@ -41,15 +42,17 @@ const research = (id, name, profiles, { ask = ASK, timeoutMs = 120000 } = {}) =>
     ...profiles.map(start),
     { type: 'agentSend', params: { profileId: '@workflow-agents', text: ask, pressEnter: true, expectResult: true, handoffFrom: '' } },
     { type: 'agentJoin', id: `${id}-answers`, params: { idleMs: 0, pattern: '', timeoutMs, onIncomplete: 'stop', resultName: 'research' } },
-    { type: 'agentSend', params: { profileId: profiles[0], text: HAND, pressEnter: true, expectResult: false, handoffFrom: `${id}-answers` } },
-    { type: 'agentWait', params: { profileId: profiles[0], idleMs: 2000, pattern: '', timeoutMs } },
+    { type: 'agentSend', params: { profileId: profiles[0], text: HAND, pressEnter: true, expectResult: !bySilence, handoffFrom: `${id}-answers` } },
+    bySilence
+      ? { type: 'agentWait', params: { profileId: profiles[0], idleMs: 2000, pattern: '', timeoutMs } }
+      : { type: 'agentJoin', id: `${id}-write-up`, params: { idleMs: 0, pattern: '', timeoutMs, onIncomplete: 'stop', resultName: 'write-up' } },
   ].map((block, index) => ({ id: `${id}-${index}`, ...block })),
 });
 
 const WORKFLOWS = [
   research('sample-photo-page', 'Why is the photo page slow?', ['claude-notes', 'codex:studio', 'grok-field']),
   research('sample-pair', 'Two opinions on the map', ['claude-notes', 'codex:studio'], {
-    ask: 'Should the photo page keep its map? Give one reason for and one against.',
+    ask: 'Should the photo page keep its map? Give one reason for and one against.', bySilence: true,
   }),
   research('sample-release', 'Release check', ['claude-notes', 'codex:studio', 'grok-field'], {
     ask: 'Release check: is the site ready to go out? Name anything that would stop you.', timeoutMs: 24000,
@@ -92,30 +95,20 @@ async function seedSampleRuns(journal) {
     const op = `sample-${workflow.id}`;
     const run = await journal.startRun({ workflow, trigger: { kind: 'manual' }, opId: `${op}-start` });
     const join = workflow.blocks.findIndex(block => block.type === 'agentJoin');
+    const store = (block, visitId, name, whole, from, textOf) => journal.storeResult({
+      runId: run.id, opId: `${op}-${block.id}`, producerBlockId: block.id, visitId, name, status: whole ? 'complete' : 'partial', lanes: from,
+      body: JSON.stringify({
+        producerBlockId: block.id, name, status: whole ? 'complete' : 'partial',
+        lanes: from.map((lane, position) => ({ ...lane, text: textOf(lane, position), complete: !!textOf(lane, position), truncated: false })),
+      }),
+    });
     for (const [index, block] of workflow.blocks.entries()) {
       if (status === 'failed' && index > join) break;
       const visit = await journal.startBlock({
         runId: run.id, opId: `${op}-b${index}`, block: { id: block.id, index, type: block.type, iterationPath: [] },
       });
-      if (index === join) {
-        await journal.storeResult({
-          runId: run.id,
-          opId: `${op}-result`,
-          producerBlockId: block.id,
-          visitId: visit.visitId,
-          name: 'research',
-          status: came === lanes.length ? 'complete' : 'partial',
-          lanes,
-          body: JSON.stringify({
-            producerBlockId: block.id,
-            name: 'research',
-            status: came === lanes.length ? 'complete' : 'partial',
-            lanes: lanes.map((lane, position) => ({
-              ...lane, text: position < came ? answer(lane.agent) : '', complete: position < came, truncated: false,
-            })),
-          }),
-        });
-      }
+      if (index === join) await store(block, visit.visitId, 'research', came === lanes.length, lanes, (lane, position) => (position < came ? answer(lane.agent) : ''));
+      else if (block.type === 'agentJoin') await store(block, visit.visitId, 'write-up', true, lanes.slice(0, 1), () => WRITE_UP);
       await journal.finishBlock({
         runId: run.id, visitId: visit.visitId, opId: `${op}-e${index}`,
         status: status === 'failed' && index === join ? 'failed' : 'completed',
@@ -160,6 +153,15 @@ function answer(kind) {
     gemini: 'Photos are never cached. Set max-age. Risk: a replaced photo stays old for a day.',
   }[kind] || 'Done.';
 }
+
+const WRITE_UP = `## Load the map last
+
+All three saw the same delay. They differ on where most of it comes from: Notes blames the images, Studio and Field blame the map.
+
+1. **Move the map below the photos.** Field measured 1.3 s instead of 4.1 s without it.
+2. **Resize photos on upload** to 640 px. The largest is 6.2 MB today.
+
+Still open: old links keep pointing at the big files.`;
 
 /** Seconds between lines. The third number is one long, honest silence. */
 const PACE = { claude: [1.1, 0], codex: [1.6, 0], grok: [1.7, 14], gemini: [1.9, 0], shell: [0.5, 0] };
@@ -251,7 +253,9 @@ class SampleTerminal {
     let at = 700;
     lines.forEach((text, index) => {
       at += pace * 1000 * (0.7 + ((index * 7 + this.kind.length) % 5) / 6);
-      if (index === 3) at += silence * 1000;
+      // A write-up nobody asked an explicit result for pauses in the middle,
+      // which is what makes silence such poor evidence.
+      if (index === 3) at += (!token && /AO-HANDOFF-V1/.test(prompt) ? 5 : silence) * 1000;
       if (never && index > 1) return;
       this.after(at, () => { if (turn === this.turn) this.line(text); });
     });
@@ -260,7 +264,7 @@ class SampleTerminal {
       if (turn !== this.turn) return;
       if (token) {
         this.line(`@@AO-RESULT-V1:START:${token}@@`);
-        this.line(answer(this.kind));
+        for (const text of (/AO-HANDOFF-V1/.test(prompt) ? WRITE_UP : answer(this.kind)).split('\n')) this.line(text);
         this.line(`@@AO-RESULT-V1:END:${token}@@`);
       } else this.line(answer(this.kind));
       this.say('› ');

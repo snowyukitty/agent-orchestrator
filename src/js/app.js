@@ -24,6 +24,7 @@ import { AgentsUI } from './agents-ui.js';
 import { singleLine, WindowView } from './window-view.js';
 import { unitToMs } from './stops.js';
 import { words } from './words.js';
+import { answerHtml, lettersOf } from './answer-view.js';
 import {
   assertValidResultReferences,
   createRunSnapshot,
@@ -526,9 +527,10 @@ class App {
                     · ${this._esc(result.storage === 'memory' ? 'memory only' : 'protected')}</small>
                 </span>
                 <button class="btn quiet btn-sm" type="button"
+                  data-producer="${this._esc(result.producerBlockId)}"
                   data-run-id="${this._esc(run.id)}" data-result-id="${this._esc(result.id)}">View</button>
               </div>
-              <pre class="run-result-body hidden" id="result-body-${this._esc(result.id)}"></pre>
+              <div class="letters hidden" id="result-body-${this._esc(result.id)}"></div>
             </div>`).join('') : '<div class="run-detail-empty">No explicit result was published.</div>'}
         </section>
         <div class="run-detail-actions">
@@ -555,17 +557,36 @@ class App {
       const response = await window.api.getRunResult({ runId, resultId });
       const result = response?.result || response;
       if (!result) throw new Error('Result not found');
-      let display = result.body;
-      if (typeof display === 'string') {
-        try { display = JSON.parse(display); } catch (_error) { /* plain text result */ }
-      }
-      body.textContent = typeof display === 'string'
-        ? display
-        : JSON.stringify(display, null, 2);
+      body.innerHTML = this._lettersHtml(result.body);
       body.dataset.loaded = 'true';
     } catch (error) {
       body.textContent = `Result unavailable: ${error.message}`;
     }
+  }
+
+  /** Open one run at the answer it brought home. */
+  async readRun(runId, producerBlockId) {
+    if (runId) this._runJournalView.selectedRunId = runId;
+    document.getElementById('runs-modal').classList.remove('hidden');
+    await this._refreshRunJournal();
+    if (!runId || this._runJournalView.selectedRunId !== runId) return;
+    const wanted = [...document.querySelectorAll('#run-detail [data-result-id]')];
+    const button = wanted.filter(item => item.dataset.producer === producerBlockId).pop() || wanted.pop();
+    if (!button) return;
+    await this._revealRunResult(runId, button.dataset.resultId);
+    document.getElementById(`result-body-${button.dataset.resultId}`)?.closest('.run-result')?.scrollIntoView({ block: 'start' });
+  }
+
+  /** What the agents wrote, readable, with who wrote it and what it is worth. */
+  _lettersHtml(stored) {
+    const w = words();
+    const letters = lettersOf(stored).map((letter) => {
+      const who = letter.label ? `<header>${this.view.faceOf({ profileId: letter.profileId, agent: letter.agent }, 44)}<b>${this._esc(letter.label)}</b></header>` : '';
+      const state = letter.truncated ? w.letters.cut : letter.complete ? '' : w.letters.none;
+      return `<article class="letter">${who}${letter.text.trim() ? answerHtml(letter.text) : ''}${state ? `<p class="letter-note">${this._esc(state)}</p>` : ''}</article>`;
+    }).join('');
+    const raw = typeof stored === 'string' ? stored : JSON.stringify(stored, null, 2);
+    return `<p class="letter-note untrusted-note">${this._esc(w.letters.untrusted)}</p>${letters}<details class="recorded"><summary>${this._esc(w.letters.raw)}</summary><pre class="run-result-body">${this._esc(raw)}</pre></details>`;
   }
 
   async _inspectRunResume(button) {
@@ -1528,7 +1549,7 @@ class App {
       if (note) this._appendLog(note, 'system');
 
       this._visualizedRunId = visualize ? runPlan.id : null;
-      this.view.startRun(runPlan, { foreign: !visualize });
+      this.view.startRun(runPlan, { foreign: !visualize, runId: journalRun.id });
 
       // Toggle buttons
       document.getElementById('btn-run').classList.add('hidden');

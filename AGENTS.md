@@ -148,6 +148,11 @@ Manual checks that the suites cannot cover:
   the little bus read: "back" needs the engine to say the lane is ready,
   "writing" needs output arriving now, and a silent lane is quiet, not
   finished and not failed. Stopping a run does not make anybody missing.
+- How a wait ended is kept apart to the last label. A complete named result or
+  a matched text is an answer ("back", "wrote it up"). An idle wait only saw
+  silence: the lane "went quiet", keeps its desk and an empty speech bubble,
+  and a run that ends that way is never called done. Sign, seat, desk, note
+  and little bus must agree even while a walk is still under way.
 - The road is a view over the block list. `tests/stops.test.js` proves that
   joining the stops gives back the same block objects in the same order.
 - The little bus gets counts, agent kinds and states through one validated

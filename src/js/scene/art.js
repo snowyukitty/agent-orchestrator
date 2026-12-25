@@ -67,6 +67,9 @@ const ln = (d, stroke, w, extra = '') =>
   `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${extra}/>`;
 const eye = (x, y, r = 4) => `<g class="eye" style="transform-origin:${x}px ${y}px"><circle cx="${x}" cy="${y}" r="${r}" fill="${INK}"/><circle cx="${x + r * 0.35}" cy="${y - r * 0.4}" r="${r * 0.36}" fill="#fff"/></g>`;
 
+/** An empty speech bubble: it stopped printing, and that is all anyone knows. */
+const noWord = () => `<path d="M -34 -24 H 34 Q 44 -24 44 -14 V 10 Q 44 20 34 20 H 2 L -12 34 L -13 20 H -34 Q -44 20 -44 10 V -14 Q -44 -24 -34 -24 Z" fill="${P.cream}" stroke="${INK}" stroke-width="4.5" stroke-linejoin="round"/>${ln('M -17 -2 H 17', INK, 5)}`;
+
 // ── The passengers. Feet at (0,0), about 112 tall, facing the reader. ──
 function scarf(color, y = -53, w = 21) {
   return `<g class="scarf">${ln(`M ${-w} ${y} Q 0 ${y + 11} ${w} ${y}`, color, 11)}` +
@@ -282,6 +285,7 @@ const spring = (v, k = 90, c = 14) => ({ v, to: v, s: 0, step(d) { this.s += ((t
 const SKY = { light: ['#bfeadd', '#e3efc0', '#ffe0a3', '#ffc68f'], night: ['#3f2a63', '#582c66', '#75335f', '#93404f'] };
 
 export {
+  noWord,
   P, INK, defs, sp, pa, el, ln, animal, face, setFace, parcel, desk, busBody, busLength, door, wheel,
   WIN, TAIL, DOOR, CAB, DECK, hill, hillAt, tree, cloud, busStop, sign, lerp, clamp, ramp, spring, SKY, tint, TINTS, fit, FONT,
 };

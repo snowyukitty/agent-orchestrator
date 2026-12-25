@@ -13,7 +13,7 @@ import { face, sign, tint } from './scene/art.js';
 import { miniBus, START_TRIPS, tripPicture } from './scene/pictures.js';
 import { Stage } from './scene/stage.js';
 import { alightBlock, boardAccount, crewOf, flattenStops, groupStops, repeatMarks, stopIndexOf } from './stops.js';
-import { busReport, emptyTrip, isLive, laneMood, reduceTrip, startTrip, tally, WRITING_MS } from './trip.js';
+import { busReport, emptyTrip, isLive, laneMood, reduceTrip, resumed, startTrip, tally, WRITING_MS } from './trip.js';
 import { duration, LANG_NAMES, LANGS, language, setLanguage, signText, words } from './words.js';
 
 const $ = id => document.getElementById(id);
@@ -97,33 +97,33 @@ export class WindowView {
   accountsLoaded() { this.accountsKnown = true; this.app.renderBlocks(); }
 
   scene() {
-    const w = words(), { trip } = this, blocks = this.blocks, crew = crewOf(blocks), now = isLive(trip);
+    const w = words(), { trip } = this, blocks = this.blocks, crew = crewOf(blocks), now = isLive(trip), at = Date.now();
     const seats = crew.map((block, i) => {
       const id = block.params.profileId, p = this.who(id), lane = trip.lanes[i], state = this.planning ? 'aboard' : lane?.state || 'aboard';
-      const sub = this.planning ? (p.trouble ? w.seat.trouble : p.make) : this.isWriter(lane) && state === 'back' ? w.seat.wrote : w.seat[state];
-      return { id: block.id, profileId: id, kind: p.kind, tint: p.tint, name: p.name, sub, state, parcel: lane?.parcel === true, late: state === 'late', label: `${p.name || w.seat.pick}, ${sub}. ${this.planning ? w.alightHint : w.openTerminalOf(p.name)}` };
+      const sub = this.planning ? (p.trouble ? w.seat.trouble : p.make) : this.isWriter(lane) && state === 'back' ? w.seat.wrote : lane && resumed(lane, at) ? w.seat.again : w.seat[state];
+      return { id: block.id, profileId: id, kind: p.kind, tint: p.tint, name: p.name, sub, state, parcel: lane?.parcel === true, late: state === 'late', quiet: state === 'quiet' && !(lane && resumed(lane, at)), label: `${p.name || w.seat.pick}, ${sub}. ${this.planning ? w.alightHint : w.openTerminalOf(p.name)}` };
     });
     const aboard = new Set(crew.map(block => block.params.profileId));
     const queue = this.planning ? this.accounts().filter(p => !aboard.has(p.id)).map((p) => { const a = this.who(p.id); return { id: p.id, kind: a.kind, tint: a.tint, name: a.name, make: a.trouble ? w.seat.trouble : a.make, trouble: a.trouble, label: `${a.name}, ${a.make}. ${a.trouble ? w.seat.trouble : w.boardHint}` }; }) : [];
-    const empty = !blocks.length, { ready, late, total } = tally(trip), stops = groupStops(blocks), index = stopIndexOf(stops, trip.blockId);
+    const empty = !blocks.length, counts = tally(trip, at), { ready, late, total, open } = counts, stops = groupStops(blocks), index = stopIndexOf(stops, trip.blockId);
     const everyone = this.accounts().length > 0;
     this.stage.set({
       plan: this.planning, seats, queue, night: this.night, words: { ...w, more: w.more },
       hello: empty && this.planning ? (everyone || !this.accountsKnown ? { big: everyone ? w.whos : '', small: everyone ? w.whosHow : w.looking } : { big: w.nobody, small: w.nobodyHow }) : null,
       writer: this.writerShown()?.key || null,
-      sign: this.signNow({ crew, ready, late, total }),
+      sign: this.signNow(crew, counts),
       stop: this.planning || index < 0 || trip.phase === 'done' ? null : { index, type: trip.kind || stops[index].blocks[0].type, title: this.stopTitle(stops[index]), step: w.step(index + 1, stops.length), line: now ? this.lastLine.get(this.app.engine.currentProcessId) || '' : '' },
-      sky: this.planning ? 0 : trip.phase === 'done' ? 1 : total ? ready / total : .3,
+      sky: this.planning ? 0 : trip.phase === 'done' && !open && !late ? 1 : total ? ready / total : .3,
       moodOf: (id, at) => this.mood(id, at),
     });
     this.report();
   }
-  signNow({ crew, ready, late, total }) {
+  signNow(crew, counts) {
     const w = words(), { trip } = this;
     if (this.planning) return { text: crew.some(b => b.params.profileId) ? w.signs.aboard(crew.filter(b => b.params.profileId).length) : this.app.workflow.blocks.length && !this.asksTeam() ? w.signs.ready : w.signs.empty };
-    const writer = this.writerShown();
-    if (writer && trip.phase === 'riding') return { text: w.signs.next(this.who(writer.profileId).name) };
-    return { text: signText(language(), { phase: trip.phase, ready, late, total }), hot: ['done', 'missing', 'failed'].includes(trip.phase) || (trip.phase === 'waiting' && (late > 0 || ready >= total)) };
+    const { ready, late, total, quiet, open } = counts, writer = this.writerShown();
+    if (writer?.state === 'out' && isLive(trip)) return { text: w.signs.next(this.who(writer.profileId).name) };
+    return { text: signText(language(), { phase: trip.phase, ...counts }), hot: ['missing', 'failed'].includes(trip.phase) || (trip.phase === 'done' && !open && !quiet) || (trip.phase === 'waiting' && (late > 0 || ready >= total)) };
   }
   asksTeam() { return this.app.workflow.blocks.some(b => b.type === 'agentSend' && b.params.profileId === WORKFLOW_AGENT_TARGET); }
   isWriter(lane) { return !!lane && this.trip.writer === lane.key; }
@@ -134,14 +134,15 @@ export class WindowView {
     const { mood, seconds } = laneMood(lane, at, isLive(this.trip));
     if (mood === 'writing') return { text: w.writing, writing: true };
     if (mood === 'quiet') return { text: seconds < 120 ? w.quiet(seconds) : w.quietLong(Math.floor(seconds / 60)) };
+    if (mood === 'hushed' || mood === 'again') return { text: w[mood], hushed: mood === 'hushed', writing: mood === 'again' };
     if (mood === 'back') return { text: this.isWriter(lane) ? words().seat.wrote : words().seat.back };
     return { text: w[mood] || words().seat[mood] || '' };
   }
 
   // ── A run ──────────────────────────────────────────────────
-  startRun(plan, { foreign = false } = {}) {
-    this.toast(); this.lastLine.clear();
-    this.run = { blocks: plan.blocks, id: plan.id, name: plan.name, foreign };
+  startRun(plan, { foreign = false, runId = null } = {}) {
+    this.toast(); this.lastLine.clear(); this.endNote = false; clearTimeout(this.stirTimer);
+    this.run = { blocks: plan.blocks, id: plan.id, name: plan.name, foreign, runId };
     this.trip = startTrip(plan.blocks);
     if (this.sheet === 'editor-panel' || this.sheet === 'palette-panel') this.close();
     this.clock(); this.refresh();
@@ -154,11 +155,18 @@ export class WindowView {
     if (event.type === 'output') {
       const lane = before.lanes.find(item => item.sessionId === event.sessionId);
       if (lane?.state === 'out' && Date.now() - lane.seen >= WRITING_MS) this.stage.kick();
+      if (lane?.state === 'quiet') this.stirs(lane);
       return;
     }
     if (['block-start', 'block-end', 'complete'].includes(event.type) || event.type === 'join') this.road();
     this.scene();
     if (event.type === 'complete') this.finished();
+  }
+  /** Somebody we stopped waiting for is printing again. Say so while it lasts. */
+  stirs(before) {
+    const settle = () => { this.scene(); if (this.endNote) this.sayEnd(); };
+    if (!resumed(before, Date.now())) settle();
+    clearTimeout(this.stirTimer); this.stirTimer = setTimeout(settle, WRITING_MS + 60);
   }
   output(sessionId, data) {
     const lines = String(data).replace(ANSI, '').split(/[\r\n]+/).map(line => line.replace(/[\x00-\x1f\x7f]/g, '').trim()).filter(Boolean);
@@ -173,27 +181,41 @@ export class WindowView {
       if (!this.trip.lanes.some(lane => lane.state !== 'aboard')) this.scene();
     }, 1000);
   }
-  finished() {
-    const w = words(), { trip } = this, stops = groupStops(this.blocks); this.clock();
-    const names = trip.lanes.filter(lane => lane.state === 'late').map(lane => this.who(lane.profileId).name || lane.profileId).join(', ');
+  finished() { this.clock(); this.sayEnd(); }
+  /**
+   * The last word on a run. It says what the engine reported and no more: an
+   * answer, a silence, somebody missing, or only that the steps are through.
+   */
+  sayEnd() {
+    const w = words(), t = w.toast, { trip } = this, name = lane => this.who(lane.profileId).name || lane.profileId;
+    const those = state => trip.lanes.filter(lane => lane.state === state), names = lanes => lanes.map(name).join(', ');
+    const late = those('late'), quiet = those('quiet'), out = those('out'), writer = this.writerShown();
+    const look = lane => [w.openTerminalOf(name(lane)), () => this.openSeat(lane.key)], read = trip.answers ? [t.read, () => this.readAnswer()] : null;
+    this.endNote = trip.phase === 'done' && quiet.length > 0;
     if (trip.phase === 'done') {
-      const writer = this.writerShown();
-      if (writer) this.toast(w.toast.done(this.who(writer.profileId).name), w.toast.read, () => this.openSeat(writer.key));
-      else this.toast(w.toast.doneAll, w.toast.openLog, () => this.openTerminal('log'));
+      if (late.length) this.toast(t.goneOn(names(late)), ...(read || look(late[0])));
+      else if (quiet.length) {
+        const up = quiet.filter(lane => resumed(lane, Date.now()));
+        this.toast(up.length ? t.again(names(up)) : quiet.length === 1 ? t.quiet(names(quiet)) : t.quietAll(names(quiet)), ...look(up[0] || quiet[0]));
+      } else if (out.length) this.toast(t.unread(names(out)), ...look(out[0]));
+      else if (writer?.state === 'back') this.toast(t.done(name(writer)), ...(writer.parcel && read ? read : look(writer)));
+      else this.toast(t.doneAll, ...(read || [t.openLog, () => this.openTerminal('log')]));
     } else if (trip.phase === 'missing') {
-      const late = trip.lanes.filter(lane => lane.state === 'late'), join = this.blocks.find(block => block.id === trip.failedAt);
-      const text = late.every(lane => lane.reason === 'timeout') ? w.toast.missing(names, duration(join?.params.timeoutMs)) : late.some(lane => lane.reason === 'result-partial') ? w.toast.missingPart(names) : w.toast.missingGone(names);
-      this.toast(trip.carries ? `${text} ${w.toast.kept}` : text, w.openTerminalOf(this.who(late[0].profileId).name), () => this.openSeat(late[0].key));
+      const join = this.blocks.find(block => block.id === trip.failedAt);
+      const text = late.every(lane => lane.reason === 'timeout') ? t.missing(names(late), duration(join?.params.timeoutMs)) : late.some(lane => lane.reason === 'result-partial') ? t.missingPart(names(late)) : t.missingGone(names(late));
+      this.toast(trip.carries ? `${text} ${t.kept}` : text, ...look(late[0]));
     } else if (trip.phase === 'failed') {
-      const stop = stops[stopIndexOf(stops, trip.failedAt)];
-      this.toast(w.toast.failed(stop ? this.stopTitle(stop) : this.run.name), w.toast.openLog, () => this.openTerminal('log'));
+      const stops = groupStops(this.blocks), stop = stops[stopIndexOf(stops, trip.failedAt)];
+      this.toast(t.failed(stop ? this.stopTitle(stop) : this.run.name), t.openLog, () => this.openTerminal('log'));
     }
   }
+  /** The answer as it was brought home, not the terminal it was typed in. */
+  readAnswer() { this.app.readRun(this.run?.runId, this.trip.answers); }
   /** Put the last run away and show the plan again. */
-  backToPlan() { if (this.run && isLive(this.trip)) return; this.run = null; this.trip = emptyTrip(); this.toast(); this.clock(); this.refresh(); }
+  backToPlan() { if (this.run && isLive(this.trip)) return; this.run = null; this.endNote = false; clearTimeout(this.stirTimer); this.trip = emptyTrip(); this.toast(); this.clock(); this.refresh(); }
   report() {
     if (!window.api.reportRunProgress) return;
-    const report = this.run ? busReport(this.trip, { lang: language(), night: !!this.night, kindOf: id => this.who(id).kind || 'shell', tintOf: id => this.who(id).tint }) : null;
+    const report = this.run ? busReport(this.trip, { lang: language(), night: !!this.night, kindOf: id => this.who(id).kind || 'shell', tintOf: id => this.who(id).tint, now: Date.now() }) : null;
     const key = JSON.stringify(report); if (key === (this.reported ?? 'null')) return; this.reported = key;
     window.api.reportRunProgress(report).catch(() => {});
   }
@@ -220,8 +242,10 @@ export class WindowView {
   blankPlan() {
     const make = (type, params) => { const block = createBlock(type); Object.assign(block.params, params); return block; };
     const join = make('agentJoin', { idleMs: 0, resultName: 'answers' });
+    // The write-up is asked for as an explicit result too. Silence alone could
+    // never tell a finished answer from a pause.
     return [make('directory', { path: this.app._defaultDirectory || '.' }), make('agentSend', { profileId: WORKFLOW_AGENT_TARGET, text: '', expectResult: true }), join,
-      make('agentSend', { profileId: '', text: '', handoffFrom: join.id }), make('agentWait', {})];
+      make('agentSend', { profileId: '', text: '', expectResult: true, handoffFrom: join.id }), make('agentJoin', { idleMs: 0, timeoutMs: 600000, resultName: 'write-up' })];
   }
 
   // ── The road ───────────────────────────────────────────────
@@ -246,7 +270,7 @@ export class WindowView {
         return line(at ? (at.params.mode === 'cron' ? s.daily(t.clock) : s.once(`${t.day} ${t.clock}`)) : s.onGo) + line(folder && folder !== '.' ? s.inFolder(folder) : s.noFolder);
       }
       case 'ask': return stop.send ? area(stop.send, starts(stop) === 1 ? s.oneHint : s.askHint, this.stopTitle(stop)) : line(crewOf(stop.blocks).map(b => this.who(b.params.profileId).name || w.seat.pick).join(', '));
-      case 'join': { const { ready, total } = tally(this.trip); return live && this.trip.kind === 'agentJoin' ? line(w.signs.back(ready, total)) : line(`${s.upTo(duration(p.timeoutMs))} ${p.onIncomplete === 'stop' ? s.stay : s.goOn}`); }
+      case 'join': return live && this.trip.blockId === block.id ? line(signText(language(), { phase: 'waiting', ...tally(this.trip) })) : line(`${s.upTo(duration(p.timeoutMs))} ${p.onIncomplete === 'stop' ? s.stay : s.goOn}`);
       case 'hand': return area(stop.send, s.handHint, s.handTitle) + `<p class="untrusted">${WARN}${esc(s.untrusted)}</p>`;
       case 'schedule': { const t = time(p.datetime); return line(p.mode === 'cron' ? s.daily(t.clock) : s.once(`${t.day} ${t.clock}`)); }
       case 'directory': return line(p.path);
@@ -438,8 +462,8 @@ export class WindowView {
   toast(text, action, run, ms = 0) {
     const el = $('toast'); clearTimeout(this.toastTimer); el.classList.toggle('hidden', !text); el.replaceChildren(); if (!text) return;
     const p = document.createElement('p'); p.textContent = text; el.append(p);
-    if (action) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = action; b.onclick = () => { this.toast(); run(); }; el.append(b); }
-    const x = document.createElement('button'); x.type = 'button'; x.className = 'x'; x.setAttribute('aria-label', words().close); x.onclick = () => this.toast(); el.append(x);
+    if (action) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = action; b.onclick = () => { this.endNote = false; this.toast(); run(); }; el.append(b); }
+    const x = document.createElement('button'); x.type = 'button'; x.className = 'x'; x.setAttribute('aria-label', words().close); x.onclick = () => { this.endNote = false; this.toast(); }; el.append(x);
     if (ms) this.toastTimer = setTimeout(() => this.toast(), ms);
   }
   /** A bus for a row in a list. */

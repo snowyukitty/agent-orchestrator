@@ -45,6 +45,18 @@ test('neighbours that belong to one idea share a stop, and nothing else does', a
   assert.deepEqual(repeatMarks(groupStops(blocksOf(['log', 'loop', 'input', 'loop', 'wait', 'loopEnd', 'loopEnd', 'log', 'loopEnd']))), ['', 'open', 'inside', 'inside', 'inside', 'inside', 'close', '', '']);
 });
 
+test('new ready-made trips ask for the write-up explicitly, and the engine accepts them', async () => {
+  const { loadWorkflowDocument, groupStops } = await load();
+  const { TEMPLATES } = await import('../src/js/templates.js');
+  const { assertValidResultReferences } = await import('../src/js/workflow-document.mjs');
+  const { blocks } = loadWorkflowDocument({ id: 't', name: 't', defaultDirectory: '.', blocks: structuredClone(TEMPLATES.find(t => t.id === 'tpl-multi-account').blocks) }, {}).document;
+  assertValidResultReferences(blocks);
+  const stops = groupStops(blocks), last = stops.at(-1);
+  assert.deepEqual(stops.map(stop => stop.kind), ['start', 'ask', 'join', 'hand'], 'the same road as before');
+  assert.equal(last.send.params.expectResult, true);
+  assert.deepEqual([last.blocks[1].type, last.blocks[1].params.idleMs, last.blocks[1].params.resultName], ['agentJoin', 0, 'write-up']);
+});
+
 test('opening and writing a workflow keeps every value, however odd', async () => {
   const { loadWorkflowDocument, groupStops, flattenStops } = await load();
   const odd = {

@@ -52,9 +52,9 @@ nav small { font-weight: 500; font-size: 15px; margin-left: 6px; } nav small:emp
 .sleep-banner { position: fixed; z-index: 4; left: 50%; top: 76px; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; background: var(--text); color: var(--field); border-radius: 18px; padding: 10px 12px 10px 20px; font-weight: 600; }
 .sleep-banner-countdown { font: 800 26px/1 var(--cond); font-variant-numeric: tabular-nums; }
 .sleep-banner .btn { background: var(--hot); color: #143d3a; }
-.toast { position: fixed; z-index: 4; left: 28px; top: 80px; width: max-content; max-width: min(440px, calc(100vw - 60px)); background: var(--field); border-radius: 18px; padding: 15px 52px 16px 20px; }
-.sheet-open .toast { max-width: min(440px, calc(100vw - var(--sheet) - 48px)); }
-.toast p { font-weight: 600; font-size: 17px; overflow-wrap: anywhere; } .toast .btn { margin-top: 10px; } .toast .x { position: absolute; right: 6px; top: 6px; }
+.toast { position: fixed; z-index: 4; left: 28px; top: 80px; width: max-content; max-width: min(760px, calc(100vw - 60px)); background: var(--field); border-radius: 18px; padding: 9px 54px 9px 20px; display: flex; align-items: center; gap: 18px; min-height: 62px; }
+.sheet-open .toast { max-width: calc(100vw - var(--sheet) - 48px); }
+.toast p { font-weight: 600; font-size: 17px; overflow-wrap: anywhere; } .toast .btn { flex: none; } .toast .x { position: absolute; right: 6px; top: 9px; }
 
 /* ── The road ── */
 .band { position: fixed; inset: auto 0 0; height: var(--band, 262px); z-index: 2; padding: 14px 0 0; container-type: inline-size; }
@@ -203,6 +203,13 @@ input[type="checkbox"] { width: 22px; height: 22px; margin-top: 1px; accent-colo
 .run-detail-head { display: flex; gap: 14px; justify-content: space-between; } .run-visit { padding: 6px 0; } .run-visit-index { width: 24px; text-align: right; } .run-visit-main { flex: 1; display: grid; min-width: 0; } .run-visit-main small { overflow-wrap: anywhere; }
 .run-detail-section h4 { display: flex; gap: 8px; } .run-result { display: block; } .run-result-summary { display: flex; justify-content: space-between; align-items: center; gap: 14px; } .run-result-summary > span { display: grid; }
 .run-result-body { margin-top: 10px; padding: 14px 16px; border-radius: 12px; background: #0b2725; color: #f6ead0; font: 500 14px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 420px; overflow: auto; }
+.letters { display: grid; gap: 14px; margin-top: 12px; }
+.letter { background: var(--bg); border-radius: 6px 22px 22px 22px; padding: 16px 20px 18px; overflow-wrap: anywhere; }
+.letter header { display: flex; align-items: center; gap: 12px; margin: 0 0 8px; } .letter header b { font: 700 21px/1.2 var(--cond); }
+.letter :is(p, ul, ol, pre, h5) { margin: 0 0 10px; line-height: 1.55; max-width: 64ch; } .letter > :last-child { margin-bottom: 0; } .letter :is(ul, ol) { padding-left: 24px; } .letter h5 { font: 700 19px/1.25 var(--cond); }
+.letter code { font: 500 .9em var(--mono); background: var(--soft); border-radius: 5px; padding: 1px 5px; } .letter pre { font: 500 14px/1.5 var(--mono); background: var(--soft); border-radius: 10px; padding: 10px 14px; white-space: pre-wrap; }
+.modal-body .letter-note { font-weight: 600; font-size: 15px; margin: 0; } .untrusted-note { color: var(--warn); }
+.recorded summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
 .run-truncated-note, .run-preflight-error { color: var(--warn); font-weight: 600; } .run-detail-actions { margin-top: 18px; }
 .run-resume-evidence, .run-resume-preflight { margin: 12px 0; padding: 14px 16px; border-radius: 14px; background: var(--soft); display: grid; gap: 8px; } .run-resume-head { display: flex; justify-content: space-between; gap: 12px; } .run-resume-evidence ul { padding-left: 20px; }
 :is(.resume-evidence-review, .resume-evidence-blocked, .resume-preflight-review, .resume-preflight-blocked) .run-resume-head strong { color: var(--warn); } .run-preflight-stage { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; } .run-preflight-stage > span { display: grid; } .run-resume-preflight-slot { display: grid; gap: 6px; justify-items: start; }

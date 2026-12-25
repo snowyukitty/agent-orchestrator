@@ -13,6 +13,14 @@ the product story; this file keeps the history.
   says how long it has been quiet. The bus only moves on when the run does.
   It is a view: workflow files, accounts, schedules and the journal are the
   same, and every block is still there under **More → See every step**.
+- **Quiet is not an answer.** A wait that ends because an agent stopped
+  printing says “went quiet”, and the run ends with “Notes has gone quiet.
+  Have a look.” If it starts printing again, the window says so. Only an
+  explicit result or a matched text counts as an answer. New hand-overs, from
+  the ready-made trip or a blank plan, ask for the write-up as an explicit
+  result; saved workflows and the engine's timing are unchanged.
+- **Read it** opens the answer itself, laid out as text and labelled as
+  untrusted, with the recorded original underneath.
 - **The little bus.** Hide the window during a run and a small bus parks at the
   bottom right of the screen with the count. It lets clicks through everywhere
   but on itself, never takes focus, and is told only counts, agent kinds and

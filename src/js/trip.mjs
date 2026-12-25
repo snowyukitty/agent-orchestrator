@@ -4,12 +4,16 @@
 // The picture must never be ahead of the facts. This reducer is the only thing
 // the scene and the little bus read. It says "back" only after the engine
 // reported that lane ready, "writing" only while output really arrives, and
-// "quiet" for a lane that is alive and silent. Quiet is not a result.
+// "quiet" for a lane that is alive and silent.
+//
+// Two kinds of evidence end a wait, and they are never mixed. A complete named
+// answer or a matched text means the lane answered: "back". Silence only means
+// it stopped printing: "quiet". It may be done, thinking, or asking something.
+// Quiet is not an answer, so it never counts as back.
 // ============================================================
 
 /** Output within this many ms counts as writing. */
 export const WRITING_MS = 3000;
-const CAME = new Set(['match', 'idle']);
 /** Somebody pressed Stop. That says nothing about the lane. */
 const CALLED_OFF = new Set(['cancelled', 'canceled', 'aborted', 'stopped']);
 
@@ -19,12 +23,15 @@ export const emptyTrip = () => ({
   blockId: null,        // the block being run
   kind: null,           // its type
   writer: null,         // lane key with the attached answers
+  answers: null,        // the last wait that brought a named answer home
   reached: [],          // block ids that finished well
   carries: false,       // the current wait collects named answers
   over: false,          // the engine has reported the end
   failedAt: null,       // the block it ended at, when it did not end well
 });
 
+/** What the reason a wait ended really says about the lane. */
+const settledAs = reason => (reason === 'match' ? 'back' : reason === 'idle' ? 'quiet' : 'late');
 const lane = (trip, test) => trip.lanes.find(test);
 const patch = (trip, target, fields) => ({
   ...trip,
@@ -79,16 +86,14 @@ export function reduceTrip(trip, event) {
       if (!event.sessionId || CALLED_OFF.has(event.reason)) return trip;
       const target = lane(trip, item => item.sessionId === event.sessionId);
       if (!target) return trip;
-      const came = event.came ?? CAME.has(event.reason);
-      const next = patch(trip, target, {
-        state: came ? 'back' : 'late', reason: event.reason, since: event.at, parcel: came && trip.carries,
-      });
-      return next;
+      const state = event.came === false ? 'late' : settledAs(event.reason), parcel = state === 'back' && trip.carries;
+      const next = patch(trip, target, { state, reason: event.reason, since: event.at, parcel });
+      return parcel ? { ...next, answers: trip.blockId } : next;
     }
     case 'waited': {
       const target = lane(trip, item => item.sessionId === event.sessionId);
       if (!target || CALLED_OFF.has(event.reason)) return trip;
-      return patch(trip, target, { state: CAME.has(event.reason) ? 'back' : 'late', reason: event.reason, since: event.at });
+      return patch(trip, target, { state: settledAs(event.reason), reason: event.reason, since: event.at });
     }
     case 'exit': {
       const target = lane(trip, item => item.sessionId === event.sessionId);
@@ -112,16 +117,24 @@ export function reduceTrip(trip, event) {
 export const isLive = trip => trip.phase !== 'plan' && !trip.over;
 
 /** Counts for a sign. A lane counts as back only when the engine said so. */
-export function tally(trip) {
+export function tally(trip, now = Infinity) {
   return {
     total: trip.lanes.length,
     ready: trip.lanes.filter(item => item.state === 'back').length,
     late: trip.lanes.filter(item => item.state === 'late').length,
+    quiet: trip.lanes.filter(item => item.state === 'quiet' && !resumed(item, now)).length,
+    // Asked something, and no answer was seen: the run may be over, not done.
+    open: trip.lanes.filter(item => ['quiet', 'out', 'left'].includes(item.state)).length,
   };
 }
 
+/** Went quiet, was let go, and is printing again right now. */
+export const resumed = (item, now) => item.state === 'quiet' && item.seen > item.since && now - item.seen < WRITING_MS;
+
 /** { mood: 'writing' | 'quiet' | …, seconds } for one lane, at a moment. */
 export function laneMood(item, now, live = true) {
+  if (resumed(item, now)) return { mood: 'again', seconds: 0 };
+  if (item.state === 'quiet') return { mood: 'hushed', seconds: 0 };
   if (item.state !== 'out') return { mood: item.state, seconds: 0 };
   if (!live) return { mood: 'unwatched', seconds: 0 };
   const silent = now - item.seen;
@@ -129,7 +142,7 @@ export function laneMood(item, now, live = true) {
 }
 
 /** Only this leaves for the little bus: counts, kinds and states. */
-export function busReport(trip, { lang, night, kindOf, tintOf }) {
+export function busReport(trip, { lang, night, kindOf, tintOf, now = Infinity }) {
   if (trip.phase === 'plan') return null;
   return {
     phase: trip.phase,
@@ -138,7 +151,7 @@ export function busReport(trip, { lang, night, kindOf, tintOf }) {
     seats: trip.lanes.slice(0, 64).map(item => ({
       kind: kindOf(item.profileId), tint: tintOf(item.profileId), parcel: item.parcel,
       // A closed terminal is a dark window, like someone who is out.
-      state: item.state === 'left' ? 'out' : item.state,
+      state: item.state === 'left' || resumed(item, now) ? 'out' : item.state,
     })),
   };
 }

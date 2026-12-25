@@ -161,6 +161,17 @@ test('a finished run leaves one parcel, and opening it opens the main window', (
   assert.equal(windows[0].destroyed, true);
 });
 
+test('a run that only went quiet stays parked: nothing drives off, nothing is delivered', () => {
+  for (const states of [['back', 'quiet'], ['quiet'], ['back', 'late'], ['out']]) {
+    const { bus, windows, timers } = rig();
+    bus.update(trip(states));
+    windows[0].emit('ready-to-show');
+    bus.update(trip(states, 'done'));
+    assert.equal(timers.filter(Boolean).length, 0, states.join());
+    assert.deepEqual([windows[0].sent.at(-1)[1].phase, windows[0].sent.at(-1)[1].leaving], ['done', false]);
+  }
+});
+
 test('only the bus page itself may call back', () => {
   const { bus, windows, handlers, event } = rig();
   bus.update(trip(['out']));

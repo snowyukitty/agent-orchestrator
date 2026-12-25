@@ -201,10 +201,10 @@ export class Stage {
   }
   desk(seat) {
     const i = this.drawn.findIndex(item => item.id === seat.id);
-    const g = make('spot', `<g class="in"><rect class="ring" x="-58" y="-122" width="116" height="170" rx="14"/><rect x="-54" y="-118" width="108" height="164" fill="transparent"/><g class="bod">${A.animal(seat.kind || 'shell', A.tint(seat.tint))}</g>${A.desk()}<g class="papers"></g><g class="pile"></g></g><text class="q1" text-anchor="middle"></text><text class="q2" text-anchor="middle"></text>`);
+    const g = make('spot', `<g class="in"><rect class="ring" x="-58" y="-122" width="116" height="170" rx="14"/><rect x="-54" y="-118" width="108" height="164" fill="transparent"/><g class="bod">${A.animal(seat.kind || 'shell', A.tint(seat.tint))}</g>${A.desk()}<g class="papers"></g><g class="pile"></g><g class="hush" transform="translate(52 -132) scale(.8)" display="none">${A.noWord()}</g></g><text class="q1" text-anchor="middle"></text><text class="q2" text-anchor="middle"></text>`);
     g.dataset.id = seat.id; g.setAttribute('role', 'button'); g.setAttribute('tabindex', '0'); g.setAttribute('aria-label', this.s.words.openTerminalOf?.(seat.name) || seat.name);
     this.$.work.append(g);
-    const d = { id: seat.id, i, g, name: seat.name, bod: g.querySelector('.bod'), t1: g.querySelector('.q1'), t2: g.querySelector('.q2'), papers: g.querySelector('.papers'), pile: g.querySelector('.pile'), base: this.L.trip.to, act: 0, here: false, pop: A.spring(0, 120, 13), sheets: [], label: '' };
+    const d = { id: seat.id, i, g, name: seat.name, bod: g.querySelector('.bod'), t1: g.querySelector('.q1'), t2: g.querySelector('.q2'), papers: g.querySelector('.papers'), pile: g.querySelector('.pile'), hush: g.querySelector('.hush'), base: this.L.trip.to, act: 0, here: false, pop: A.spring(0, 120, 13), sheets: [], label: '' };
     this.desks.set(seat.id, d); return d;
   }
   dropDesk(id) { this.desks.get(id)?.g.remove(); this.desks.delete(id); }
@@ -223,9 +223,12 @@ export class Stage {
       for (let guard = 0; guard < 12; guard++) {
         const seat = this.seat(id), from = this.shown.get(id) || 'aboard', to = seat?.state;
         if (!to || from === to) break;
-        if (to === 'out') await (this.s.writer === id ? this.toWrite(seat, epoch) : this.leave(seat, epoch));
-        else if (to === 'back' && from === 'out' && !this.atDesk(id)) await this.comeBack(seat, epoch);
-        else if (to === 'late' && this.desks.has(id)) A.setFace(this.desks.get(id).bod, true);
+        // Whoever went quiet is still at the desk, so a second message finds it there.
+        if (to === 'out' && from === 'quiet' && this.desks.has(id) && this.s.writer !== id) { /* stays */ }
+        else if (to === 'out') await (this.s.writer === id ? this.toWrite(seat, epoch) : this.leave(seat, epoch));
+        else if ((to === 'quiet' || to === 'late') && !this.desks.has(id)) this.sitDown(seat);
+        else if (to === 'back' && from !== 'aboard' && !this.atDesk(id)) await this.comeBack(seat, epoch);
+        if (to === 'late') A.setFace(this.desks.get(id).bod, true);
         else if (to === 'left') this.dropDesk(id);
         if (epoch !== this.epoch) return;
         this.shown.set(id, to); this.relight(id);
@@ -237,6 +240,8 @@ export class Stage {
   doorAt() { const { L } = this; return { x: L.busX.v + (this.bus.doorX + 32) * L.busS.v, y: L.road.v - 6 }; }
   carrier(seat, at, s) { this.dropActor(seat.id); const a = this.actor({ ...seat, make: '' }); a.state = 'walk'; a.g.removeAttribute('tabindex'); a.g.setAttribute('aria-hidden', 'true'); a.x.v = a.x.to = at.x; a.y.v = a.y.to = at.y; a.s = s; return a; }
 
+  /** Already out before anyone could watch it go. */
+  sitDown(seat) { const d = this.desk(seat); d.pop.to = 1; d.here = true; if (this.atDesk(seat.id)) d.writer = true; }
   async leave(seat, epoch) {
     this.dropDesk(seat.id);
     // One after another through one door.
@@ -333,7 +338,10 @@ export class Stage {
   drawDesk(d, dt, now, calm) {
     const p = this.deskAt(d), away = d.writer ? (d.base - this.L.trip.v) * this.L.W * 1.2 : -(this.L.trip.v - d.base) * PERIOD;
     let moving = calm ? (d.pop.snap(), false) : d.pop.step(dt);
-    const mood = d.walking ? { text: this.s.words.desk?.[d.walking] || '' } : this.s.moodOf?.(d.id, Date.now()) || { text: '' };
+    // A walk may trail the facts. Its label may not: once the lane is settled,
+    // the desk says the same as the seat and the sign.
+    const walking = d.walking && this.seat(d.id)?.state === (d.walking === 'setting' ? 'out' : 'back') && !(d.writer && this.seat(d.id).state === 'back');
+    const mood = walking ? { text: this.s.words.desk?.[d.walking] || '' } : this.s.moodOf?.(d.id, Date.now()) || { text: '' };
     const size = p.s * clamp(d.pop.v, .001, 1.2), place = `translate(${(p.x + away).toFixed(1)} ${p.y.toFixed(1)}) scale(${size.toFixed(4)})`;
     if (place !== d.place) { d.place = place; d.g.setAttribute('transform', place); }
     const said = `${mood.text}|${p.s.toFixed(2)}|${p.w | 0}`;
@@ -347,6 +355,7 @@ export class Stage {
       d.g.setAttribute('aria-description', mood.text);
     }
     d.bod.style.display = d.here ? '' : 'none';
+    if (d.hushed !== !!(mood.hushed && d.here)) { d.hushed = !!(mood.hushed && d.here); d.hush.setAttribute('display', d.hushed ? 'inline' : 'none'); }
     if (!d.here) return moving ? 2 : 0;
     if (mood.writing) {
       d.act = calm ? 0 : Math.min(1, d.act + dt * 2);
@@ -366,7 +375,9 @@ export class Stage {
   drawActor(a, d, calm) {
     let on = false; const held = this.drag?.a === a;
     if (a.path) {
-      on = true; const p = a.path, from = p.pts[p.i], to = p.pts[p.i + 1], len = Math.hypot(to.x - from.x, to.y - from.y) || 1; p.k += p.speed * d / len; a.dist += p.speed * d; const k = Math.min(1, p.k);
+      // Hurry when the facts are already further along than the walk.
+      const truth = this.s.plan ? null : this.seat(a.p.id)?.state, pace = a.path.speed * (truth && truth !== this.shown.get(a.p.id) && truth !== (this.desks.get(a.p.id)?.walking === 'coming' ? 'back' : 'out') ? 2.4 : 1);
+      on = true; const p = a.path, from = p.pts[p.i], to = p.pts[p.i + 1], len = Math.hypot(to.x - from.x, to.y - from.y) || 1; p.k += pace * d / len; a.dist += pace * d; const k = Math.min(1, p.k);
       a.x.v = a.x.to = lerp(from.x, to.x, k); a.y.v = a.y.to = lerp(from.y, to.y, k); a.s = lerp(from.s ?? a.s, to.s ?? from.s ?? a.s, k);
       if (p.k >= 1) { p.i++; p.k = 0; if (p.i >= p.pts.length - 1) { a.path = null; a.state = 'still'; p.done(); } }
     } else {

@@ -94,11 +94,22 @@ export const TEMPLATES = [
           profileId: '',
           text: 'Synthesize the attached research into one decision-ready answer. Reconcile disagreements and name remaining uncertainty.',
           pressEnter: true,
-          expectResult: false,
+          // Silence cannot say that a write-up is finished; a result can.
+          expectResult: true,
           handoffFrom: 'parallel-research-results',
         },
       },
-      { type: 'agentWait', params: { profileId: '', idleMs: 2000, pattern: '', timeoutMs: 120000 } },
+      {
+        id: 'parallel-research-write-up',
+        type: 'agentJoin',
+        params: {
+          idleMs: 0,
+          pattern: '',
+          timeoutMs: 600000,
+          onIncomplete: 'stop',
+          resultName: 'write-up',
+        },
+      },
     ],
   },
   {

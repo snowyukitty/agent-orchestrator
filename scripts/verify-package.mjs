@@ -43,6 +43,7 @@ const required = [
   '/src/js/scene/stage.js',
   '/src/js/stops.mjs',
   '/src/js/trip.mjs',
+  '/src/js/answer-view.mjs',
   '/src/js/window-view.js',
   '/src/main/little-bus.js',
   '/src/main/sample-data.js',

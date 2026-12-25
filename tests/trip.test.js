@@ -21,9 +21,9 @@ test('nobody is out before a message was delivered, and nobody is back before th
   const trip = await load();
   assert.deepEqual(play(trip, OUT.slice(0, 5)).lanes.map(l => l.state), ['aboard', 'aboard']);
   const out = play(trip, OUT);
-  assert.deepEqual(trip.tally(out), { total: 2, ready: 0, late: 0 });
+  assert.deepEqual(trip.tally(out), { total: 2, ready: 0, late: 0, quiet: 0, open: 2 });
   const later = trip.reduceTrip(out, { type: 'output', sessionId: 's1', at: 999999 });
-  assert.deepEqual(trip.tally(later), { total: 2, ready: 0, late: 0 }, 'output is not an answer');
+  assert.deepEqual(trip.tally(later), { total: 2, ready: 0, late: 0, quiet: 0, open: 2 }, 'output is not an answer');
 });
 
 test('a quiet lane is quiet: never finished, never failed', async () => {
@@ -45,10 +45,71 @@ test('answers come home with a parcel, are handed to one writer, and then belong
   assert.equal(trip.reduceTrip(handed, { type: 'complete', status: 'completed' }).phase, 'done');
 });
 
-test('a wait without named answers brings people back without parcels', async () => {
+const WAITED = [...OUT.slice(0, -1), block('join', 'agentJoin', { resultName: '' })];
+
+test('a wait without named answers: a matched text is an answer, silence is not', async () => {
   const trip = await load();
-  const plain = [...OUT.slice(0, -1), block('join', 'agentJoin', { resultName: '' }), { type: 'join', sessionId: 's1', reason: 'idle', at: 2 }];
-  assert.deepEqual(play(trip, plain).lanes.map(l => [l.state, l.parcel]), [['back', false], ['out', false]]);
+  const mixed = play(trip, [...WAITED, { type: 'join', sessionId: 's1', reason: 'match', came: true, at: 2000 }, { type: 'join', sessionId: 's2', reason: 'idle', came: true, at: 3000 }]);
+  assert.deepEqual(mixed.lanes.map(l => [l.state, l.parcel]), [['back', false], ['quiet', false]]);
+  assert.deepEqual(trip.tally(mixed), { total: 2, ready: 1, late: 0, quiet: 1, open: 1 });
+  assert.equal(mixed.answers, null, 'nothing was captured, so there is nothing to read');
+});
+
+test('a run that only saw silence is over, but nowhere called done', async () => {
+  const trip = await load();
+  const { LANGS, signText, wordsFor } = await import('../src/js/words.mjs');
+  const quiet = play(trip, [...WAITED, { type: 'join', sessionId: 's1', reason: 'idle', came: true, at: 2000 }, { type: 'join', sessionId: 's2', reason: 'idle', came: true, at: 3000 }, { type: 'complete', status: 'completed' }]);
+  assert.equal(quiet.phase, 'done', 'the engine did finish its steps');
+  assert.equal(trip.tally(quiet).ready, 0);
+  for (const lang of LANGS) {
+    const { signs, seat, desk, toast } = wordsFor(lang), said = signText(lang, { phase: 'done', ...trip.tally(quiet) });
+    assert.notEqual(said, signs.done);
+    assert.ok(said.includes('2'), said);
+    assert.notEqual(seat.quiet, seat.back); assert.notEqual(seat.quiet, seat.wrote); assert.notEqual(desk.hushed, seat.wrote);
+    assert.notEqual(toast.quiet('Notes'), toast.done('Notes'));
+  }
+  assert.equal(trip.laneMood(quiet.lanes[0], 9000, false).mood, 'hushed');
+});
+
+test('the writer who pauses longer than the idle time and then goes on never “wrote it up”', async () => {
+  const trip = await load();
+  const handed = play(trip, [...OUT, { type: 'join', sessionId: 's1', reason: 'match', at: 2 }, { type: 'join', sessionId: 's2', reason: 'match', at: 3 },
+    block('hand', 'agentSend'), { type: 'sent', sessionIds: ['s1'], handoff: true, at: 10_000 }, block('wait', 'agentWait'),
+    { type: 'output', sessionId: 's1', at: 11_000 }, { type: 'waited', sessionId: 's1', reason: 'idle', at: 13_000 }, { type: 'complete', status: 'completed' }]);
+  const [writer] = handed.lanes;
+  assert.equal(writer.state, 'quiet');
+  assert.equal(trip.laneMood(writer, 13_100, false).mood, 'hushed');
+  const on = trip.reduceTrip(handed, { type: 'output', sessionId: 's1', at: 20_000 });
+  assert.equal(on.lanes[0].state, 'quiet', 'printing again is not an answer either');
+  assert.equal(trip.laneMood(on.lanes[0], 20_500, false).mood, 'again');
+  assert.equal(trip.tally(on, 20_500).quiet, 0, 'the sign may not call it quiet while it prints');
+  assert.equal(trip.tally(on, 20_500).open, 1);
+  assert.equal(trip.laneMood(on.lanes[0], 29_000, false).mood, 'hushed');
+});
+
+test('a pause inside a wait that is still running changes nothing', async () => {
+  const trip = await load();
+  const out = play(trip, OUT);
+  assert.equal(trip.laneMood(out.lanes[0], 60_000).mood, 'quiet');
+  assert.equal(trip.laneMood(trip.reduceTrip(out, { type: 'output', sessionId: 's1', at: 60_000 }).lanes[0], 60_100).mood, 'writing');
+});
+
+test('only an explicit result can be read afterwards, and the last one is the one to read', async () => {
+  const trip = await load();
+  const handed = play(trip, [...OUT, { type: 'join', sessionId: 's1', reason: 'match', came: true, at: 2 }, { type: 'join', sessionId: 's2', reason: 'match', came: true, at: 3 }]);
+  assert.equal(handed.answers, 'join');
+  const end = [block('hand', 'agentSend'), { type: 'sent', sessionIds: ['s1'], handoff: true, at: 4 }, block('write-up', 'agentJoin', { resultName: 'w' }),
+    { type: 'join', sessionId: 's1', reason: 'match', came: true, at: 5 }, { type: 'complete', status: 'completed' }].reduce(trip.reduceTrip, handed);
+  assert.equal(end.answers, 'write-up');
+  assert.deepEqual([end.writer, end.lanes[0].state, end.lanes[0].parcel], ['a', 'back', true]);
+  assert.equal(trip.tally(end).open, 0);
+});
+
+test('nobody waiting is not the same as everybody done', async () => {
+  const trip = await load();
+  const { signText, wordsFor } = await import('../src/js/words.mjs');
+  const end = play(trip, [...OUT.slice(0, -1), { type: 'complete', status: 'completed' }]);
+  assert.equal(signText('en', { phase: 'done', ...trip.tally(end) }), wordsFor('en').signs.last);
 });
 
 test('missing, failed and stopped are three different endings', async () => {
@@ -103,4 +164,11 @@ test('the window speaks three languages with the same keys, and L0/L1/L2 wording
   for (const lang of LANGS) assert.ok(signText(lang, { phase: 'waiting', ready: 0, late: 1, total: 3 }).includes('1'));
   const app = fs.readFileSync(require.resolve('../src/js/app.js'), 'utf8');
   for (const [level, label] of Object.entries(ASSURANCE_LABEL)) assert.ok(app.includes(`'${level}': '${label}'`), level);
+});
+
+test('counts that nobody dates speak of the record, not of the moment', async () => {
+  const trip = await load();
+  const hushed = play(trip, [...WAITED, { type: 'join', sessionId: 's1', reason: 'idle', came: true, at: 2000 }, { type: 'output', sessionId: 's1', at: 2100 }]);
+  assert.equal(trip.tally(hushed).quiet, 1);
+  assert.equal(trip.tally(hushed, 2200).quiet, 0);
 });
