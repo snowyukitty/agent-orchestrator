@@ -39,7 +39,7 @@ svg text { font-family: var(--cond); font-weight: 700; }
 :root:lang(ja) { --cjk: "Noto JP", "Yu Gothic UI", "Hiragino Sans"; }
 :root:is(:lang(ja), :lang(zh-Hant)) { --big: clamp(2.05rem, 4.5vw, 4.1rem); }
 * { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; scrollbar-gutter: stable; }
+html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: #bfeadd; color: #143d3a; font: 500 clamp(1.06rem, .98rem + .35vw, 1.25rem)/1.6 var(--sans); overflow-x: clip; }
 :is(:lang(ja), :lang(zh-Hant)) body { line-height: 1.8; }
 h1, h2 { font-family: var(--cond); font-weight: 800; font-size: var(--big); line-height: 1; margin: 0; letter-spacing: -.008em; text-wrap: balance; }
