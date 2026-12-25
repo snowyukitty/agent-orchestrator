@@ -1,0 +1,99 @@
+// Play the public page the way people do, at five widths in three languages.
+//
+//   npm run verify:site            (or: electron scripts/verify-site.cjs --docs=<folder>)
+//
+// Every page rides one whole trip, twice as fast, and is looked at all the way:
+// nobody and nothing that is said may touch the headline, a name may not sit on
+// the road's line, the current step may not cover its label. Then headings,
+// contrast, overflow and requests. Windows are drawn off screen, use a
+// throwaway data folder and only talk to a server inside this process.
+const { app, BrowserWindow, session } = require('electron');
+const fs = require('node:fs');
+const http = require('node:http');
+const os = require('node:os');
+const path = require('node:path');
+
+const docs = path.resolve(process.argv.find(arg => arg.startsWith('--docs='))?.slice(7) || path.join(__dirname, '..', 'docs'));
+const SIZES = [[320, 640], [390, 844], [768, 1024], [1024, 768], [1440, 900]], LANGS = { en: '', ja: 'ja/', 'zh-Hant': 'zh-Hant/' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.woff2': 'font/woff2' };
+const LIMIT_MS = 150_000;
+const home = fs.mkdtempSync(path.join(os.tmpdir(), 'ao-site-'));
+app.setPath('userData', home); app.on('window-all-closed', () => {});
+const guard = setTimeout(() => { console.error('✗ took too long'); app.exit(1); }, LIMIT_MS);
+
+/** Runs in the page: one whole trip, and everything that was ever wrong. */
+async function ride() {
+  const wrong = new Map(), seen = new Set(), say = (what, detail = '') => { if (!wrong.has(what)) wrong.set(what, detail); };
+  const $ = id => document.getElementById(id), all = (sel, root = document) => [...root.querySelectorAll(sel)];
+  const hit = (a, b, room = 0) => a.width && b.width && a.left < b.right + room && b.left < a.right + room && a.top < b.bottom + room && b.top < a.bottom + room;
+  const lines = (el) => { const range = document.createRange(); range.selectNodeContents(el); return [...range.getClientRects()]; };
+  // A line box is taller than its letters. Trim the air above and below.
+  const letters = (el) => { const size = parseFloat(getComputedStyle(el).fontSize); return lines(el).map((r) => { const mid = r.top + r.height / 2; return { left: r.left, right: r.right, width: r.width, top: mid - size * .46, bottom: mid + size * .46 }; }); };
+  const look = () => {
+    const head = letters($('h1')), text = $('h1').textContent, stage = $('stage'); seen.add(text);
+    const figures = [...all('.actor .bod, .spot .bod, .b-sign rect, .b-parcels g', stage).filter(n => n.getClientRects().length && getComputedStyle(n).display !== 'none' && !(n.closest('.b-parcels') && Number(n.closest('.b-parcels > g')?.getAttribute('opacity') ?? 1) < .1)), $('bubble')];
+    for (const figure of figures) { const box = figure.getBoundingClientRect(); if (head.some(line => hit(line, box))) say(`something touches the headline “${text}”`, `${figure.closest('[data-id]')?.dataset.id || figure.id || figure.parentNode.getAttribute('class')} by ${Math.round(Math.max(...head.map(l => l.bottom)) - box.top)} px`); }
+    for (const actor of all('.actor', stage)) {
+      const name = actor.querySelector('.q1'); if (actor.querySelector('.tag').getAttribute('visibility') !== 'visible' || !name.textContent) continue;
+      if (all('.road .mv rect', stage).some(dash => hit(dash.getBoundingClientRect(), name.getBoundingClientRect()))) say('a name sits on the line of the road', name.textContent);
+    }
+    for (const spot of all('.spot', stage)) for (const label of all('.q1, .q2', spot)) if (label.textContent && label.getClientRects().length) {
+      const walker = all('.actor', stage).find(a => a.dataset.id === spot.dataset.id); if (walker && hit(walker.querySelector('.bod').getBoundingClientRect(), label.getBoundingClientRect())) say('somebody walks over their own name', label.textContent);
+    }
+    const now = document.querySelector('.road li.now');
+    if (now) { const s = getComputedStyle(now, '::before'), size = parseFloat(s.width) + 2 * parseFloat(s.borderTopWidth) * (s.boxSizing === 'border-box' ? 0 : 1), low = now.getBoundingClientRect().top + parseFloat(s.top) + size / 2 + size / 2 * Number(s.scale === 'none' ? 1 : s.scale), label = letters(now.querySelector('b')); if (label.some(line => line.top < low)) say('the current step covers its label', now.dataset.stop); }
+  };
+  let watching = true; const watch = () => { look(); if (watching) requestAnimationFrame(watch); }; await document.fonts.ready;
+  const rest = ms => new Promise(done => realTimeout(done, ms)), until = async (test, what) => { for (let i = 0; i < 300; i++) { if (test()) return; await rest(100); } throw new Error(`did not see: ${what}`); };
+  await until(() => document.querySelector('#stage .actor'), 'the frog at the stop'); await rest(700); watch();
+  const tap = node => { const at = node.getBoundingClientRect(), o = { bubbles: true, pointerId: 1, button: 0, clientX: at.x + at.width / 2, clientY: at.y + at.height / 2 }; $('stage').setPointerCapture = () => {}; node.dispatchEvent(new PointerEvent('pointerdown', o)); $('stage').dispatchEvent(new PointerEvent('pointerup', o)); };
+  const start = $('h1').textContent; tap(document.querySelector('#stage .actor')); await rest(1500); $('go').click();
+  await until(() => !$('more').hidden, 'the call'); const late = $('h1').textContent, sign = document.querySelector('#stage .b-sign .roll').textContent; await rest(2600); $('go').click(); await rest(200); $('more').click();
+  await until(() => $('go').classList.contains('done'), 'the end'); await rest(700); watching = false; look();
+  $('more').click(); if ($('letter').hidden) say('the parcel does not open');
+
+  for (const d of all('details')) d.open = true; for (const b of all('.tty button, .day button')) if (b.getAttribute('aria-expanded') === 'false') b.click();
+  for (const h of all('h1, h2')) { const walk = document.createTreeWalker(h, NodeFilter.SHOW_TEXT); while (walk.nextNode()) { const range = document.createRange(); range.selectNodeContents(walk.currentNode); if (document.documentElement.lang !== 'en' && new Set([...range.getClientRects()].map(r => Math.round(r.top))).size > 1) say('a heading breaks inside a phrase', walk.currentNode.data); } }
+  if (document.documentElement.scrollWidth > innerWidth) say('the page scrolls sideways', document.documentElement.scrollWidth - innerWidth);
+  const light = (c) => { const [r, g, b] = c.match(/[\d.]+/g).map(v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; };
+  for (const el of all('h2, p, b, a, button, summary, label, li span, pre, output, .bar, .lines span')) {
+    if (!el.textContent.trim() || !el.getClientRects().length || getComputedStyle(el).visibility === 'hidden') continue;
+    let on = el; while (on && /rgba\(0, 0, 0, 0\)/.test(getComputedStyle(on).backgroundColor)) on = on.parentElement;
+    const a = light(getComputedStyle(el).color), b = light(on ? getComputedStyle(on).backgroundColor : 'rgb(255,255,255)'), ratio = (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
+    if (ratio < 4.5) say('text is hard to read', `${el.textContent.slice(0, 24)} ${ratio.toFixed(2)}`);
+  }
+  for (const el of all('button, summary, .langs a, input')) if (el.getClientRects().length && el.getBoundingClientRect().height < 40) say('a target is too small', el.textContent.slice(0, 20));
+  for (const el of all('button, .bar, .heard, h1, h2')) if (el.getClientRects().length && el.scrollWidth > el.clientWidth + 1) say('text is cut off', el.textContent.slice(0, 20));
+  return { wrong: [...wrong], heads: seen.size, start, late, sign };
+}
+// Twice as fast; the check itself keeps real time.
+const HURRY = 'window.realTimeout = window.setTimeout.bind(window); window.setTimeout = (act, ms, ...more) => realTimeout(act, (ms || 0) / 2, ...more);';
+
+app.whenReady().then(async () => {
+  const server = http.createServer((request, response) => {
+    let file = path.join(docs, decodeURIComponent(request.url.split('?')[0])); if (request.url.endsWith('/')) file = path.join(file, 'index.html');
+    const inside = !path.relative(docs, file).startsWith('..');
+    fs.readFile(inside ? file : '', (error, bytes) => { response.writeHead(error ? 404 : 200, { 'content-type': TYPES[path.extname(file)] || 'text/plain' }); response.end(bytes || ''); });
+  });
+  await new Promise(done => server.listen(0, '127.0.0.1', done)); const base = `http://127.0.0.1:${server.address().port}/`, remote = new Set();
+  session.defaultSession.webRequest.onBeforeRequest((details, answer) => { const ok = details.url.startsWith(base) || details.url.startsWith('data:'); if (!ok && /^(https?|wss?):/.test(details.url)) remote.add(details.url); answer({ cancel: !ok && /^(https?|wss?):/.test(details.url) }); });
+  let bad = 0; const jobs = SIZES.flatMap(size => Object.entries(LANGS).map(([lang, dir]) => ({ size, lang, dir })));
+  const one = async ({ size: [width, height], lang, dir }) => {
+    const window = new BrowserWindow({ width, height, show: false, frame: false, webPreferences: { offscreen: true, sandbox: true } }), { webContents: page } = window, problems = [];
+    page.on('console-message', (event) => { if (['error', 3].includes(event.level)) problems.push(['error in the page', event.message]); });
+    let seen = {};
+    try {
+      await window.loadURL('about:blank'); // DevTools cannot size a window that never had a page
+      page.debugger.attach('1.3'); await page.debugger.sendCommand('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+      await page.debugger.sendCommand('Page.enable'); await page.debugger.sendCommand('Page.addScriptToEvaluateOnNewDocument', { source: HURRY });
+      await window.loadURL(base + dir); seen = await page.executeJavaScript(`(${ride})()`, true); problems.push(...seen.wrong);
+    } catch (error) { problems.push(['the ride did not finish', error.message]); }
+    window.destroy(); if (problems.length) bad += 1;
+    console.log(`${problems.length ? '✗' : '✓'} ${lang} ${width}×${height}${seen.heads ? `: ${seen.heads} headlines` : ''}`); for (const [what, detail] of problems) console.log(`    ${what}${detail === '' ? '' : ` (${detail})`}`);
+  };
+  await Promise.all(Array.from({ length: 3 }, async () => { while (jobs.length) await one(jobs.shift()); }));
+  if (remote.size) { bad += 1; console.log(`✗ asked for something elsewhere: ${[...remote].join(', ')}`); }
+  console.log(bad ? `${bad} page check(s) failed` : `${SIZES.length * 3} rides, nothing in the way, nothing remote`);
+  clearTimeout(guard); server.close(); app.exit(bad ? 1 : 0);
+});
+app.on('quit', () => { try { fs.rmSync(home, { recursive: true, force: true }); } catch { /* still in use: the system clears its temp folder */ } });

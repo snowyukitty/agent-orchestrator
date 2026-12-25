@@ -171,6 +171,7 @@ npm run sample      # the real app on made-up accounts and simulated terminals
 npm run verify:little-bus # the desktop bus on this computer's real displays
 npm run visual      # normal UI with disposable resume-evidence scenarios
 npm run pictures    # take the README pictures and the page's cards again, from the sample run
+npm run verify:site # ride the public page at five widths in three languages
 npm run site        # write docs/index.html and its two translations from site/
 npm run icons       # regenerate icon.png + icon.ico from src/assets/icon-source.png
 npm run verify      # the complete checkpoint gate used by CI

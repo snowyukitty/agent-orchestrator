@@ -119,6 +119,7 @@ npm test            # test:unit (node --test) + test:app (Electron self-test)
 npm run smoke       # Electron startup/shutdown cleanup path
 npm run sample      # the real app on made-up accounts and simulated terminals
 npm run site        # rebuild the public page after changing site/, src/js/scene, trip, words or cast
+npm run verify:site # after any change to the page, the stage or its words: 15 rides, nothing may touch the headline
 npm run pictures    # README pictures and link cards from the sample run
 npm run verify:task-host   # task host end to end with the fixture provider only
 npm run qualify:task-host -- --confirm-live   # live Codex qualification; owner-authorized only, never in tests

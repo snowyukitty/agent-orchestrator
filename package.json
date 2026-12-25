@@ -20,6 +20,7 @@
     "smoke": "electron . --smoke-test",
     "verify:task-host": "electron . --task-host-fixture",
     "verify:window": "node scripts/verify-window.mjs",
+    "verify:site": "electron scripts/verify-site.cjs",
     "verify:little-bus": "electron . --little-bus-fixture",
     "qualify:task-host": "electron . --task-host-qualify",
     "test": "npm run test:unit && npm run test:app && npm run verify:window",
