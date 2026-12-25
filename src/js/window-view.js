@@ -311,6 +311,13 @@ export class WindowView {
     $('start-cards').addEventListener('click', (e) => { const card = e.target.closest('[data-start]'); if (card) this.app.applyTemplateById(card.dataset.start); });
     $('btn-blank').addEventListener('click', () => this.app.replaceBlocks(this.blankPlan()));
     $('btn-single').addEventListener('click', () => this.openPalette(0));
+    // A team with no question would still cost everyone a turn. Ask for it first.
+    $('btn-run').addEventListener('click', (e) => {
+      const silent = this.planning && groupStops(this.blocks).find(stop => stop.kind === 'ask' && stop.send && !String(stop.send.params.text || '').trim());
+      if (!silent) return;
+      e.stopImmediatePropagation(); this.toast(starts(silent) === 1 ? words().stop.oneHint : words().stop.askHint, null, null, 5000);
+      route.querySelector(`[data-road-text="${CSS.escape(silent.send.id)}"]`)?.focus();
+    }, true);
     $('btn-plan').addEventListener('click', () => this.backToPlan());
   }
 

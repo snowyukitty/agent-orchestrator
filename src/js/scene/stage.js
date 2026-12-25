@@ -14,7 +14,7 @@ const PERIOD = 1700;         // the land repeats after this many px
 const GROUND = 58;           // road below the bus, above the band
 const NS = 'http://www.w3.org/2000/svg';
 /** Typing arms do not need sixty frames a second. */
-const WORK_FRAME_MS = 42;
+const WORK_FRAME_MS = 83;
 const make = (cls, html) => { const g = document.createElementNS(NS, 'g'); g.setAttribute('class', cls); g.innerHTML = html; return g; };
 
 export class Stage {
@@ -395,7 +395,8 @@ export class Stage {
     if (p.trouble) return this.on.trouble(p);
     await this.boardWalk(id); this.boarded(); const seat = this.on.board(id); if (byKey && seat) this.focus(seat); return undefined;
   }
-  tapSeat(id) { if (id === '+') return this.on.everyone(); const seat = this.seat(id), at = this.doorAt(); this.entering = { id: seat?.profileId, x: at.x, y: at.y, s: .9 }; return this.on.alight(id); }
+  tapSeat(id) { if (id === '+') return this.on.everyone(); const seat = this.seat(id), at = this.doorAt(); this.entering = { id: seat?.profileId, x: at.x, y: at.y, s: .9 };
+    const byKey = document.activeElement?.dataset?.id === id; this.on.alight(id); if (byKey && seat) this.focus(seat.profileId); return undefined; }
   listen() {
     const { svg } = this;
     const target = event => event.target.closest?.('.actor,.seat,.spot,.b-driver');
