@@ -7,7 +7,7 @@
   "scope": "../",
   "display": "browser",
   "theme_color": "#bfeadd",
-  "background_color": "#0c1c2c",
+  "background_color": "#fff8ec",
   "icons": [
     {
       "src": "icons/icon-192.png",

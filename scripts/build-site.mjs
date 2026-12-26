@@ -135,7 +135,7 @@ export function build() {
   for (const file of ['noto-tc.woff2', 'noto-jp.woff2', 'OFL-Noto.txt']) out.set(`site/fonts/${file}`, file.endsWith('.txt') ? Buffer.from(text(`site/fonts/${file}`)) : read(`site/fonts/${file}`));
   for (const file of ICONS) out.set(`site/icons/${file}`, file.endsWith('.svg') ? Buffer.from(text(`site/icon/out/${file}`)) : read(`site/icon/out/${file}`));
   const [en] = LANGS, icon = (file, size, extra = {}) => ({ src: `icons/${file}`, sizes: `${size}x${size}`, type: 'image/png', ...extra });
-  out.set('site/app.webmanifest', Buffer.from(`${JSON.stringify({ name: 'Agent Orchestrator', short_name: 'Orchestrator', description: en.description, lang: 'en', start_url: '../', scope: '../', display: 'browser', theme_color: '#bfeadd', background_color: '#0c1c2c', icons: [icon('icon-192.png', 192), icon('icon-512.png', 512), icon('icon-512-maskable.png', 512, { purpose: 'maskable' })] }, null, 2)}\n`));
+  out.set('site/app.webmanifest', Buffer.from(`${JSON.stringify({ name: 'Agent Orchestrator', short_name: 'Orchestrator', description: en.description, lang: 'en', start_url: '../', scope: '../', display: 'browser', theme_color: '#bfeadd', background_color: '#fff8ec', icons: [icon('icon-192.png', 192), icon('icon-512.png', 512), icon('icon-512-maskable.png', 512, { purpose: 'maskable' })] }, null, 2)}\n`));
   out.set('404.html', Buffer.from(lost({ langs: LANGS, site: SITE, icon: text('site/icon/out/favicon.svg'), esc, flow, plain })));
   for (const { file } of WINDOW) out.set(`site/window/${file}`, read(`site/window/${file}`));
   for (const c of LANGS) out.set(CARD(c.lang), read(`site/cards/card-${c.lang}.png`));

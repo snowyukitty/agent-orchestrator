@@ -311,6 +311,9 @@ async function reconcileSessionPromptBindings() {
 
 // ── Tray Icon ────────────────────────────────────────────────
 function getTrayIcon() {
+  // The .ico has a drawing made for 16 pixels, and Windows picks it.
+  const icoPath = path.join(__dirname, 'src', 'assets', 'icon.ico');
+  if (process.platform === 'win32' && fs.existsSync(icoPath)) return nativeImage.createFromPath(icoPath);
   const iconPath = path.join(__dirname, 'src', 'assets', 'icon.png');
   if (fs.existsSync(iconPath)) {
     return nativeImage.createFromPath(iconPath).resize({ width: 16, height: 16 });

@@ -12,7 +12,7 @@ One page, three languages, no framework, and no request to any other site.
 | `start.js` | Chooses between the played and the still version before the first paint; closes the language menus and keeps a choice |
 | `entry.js` | Which language a first visit to the root address opens in |
 | `lost.mjs` | `404.html`: one file for any wrong address, at any depth, on both hosts; everything is inside it |
-| `icon/` | The app's snowflake redrawn as a vector, its IconFlow contract, review and case, and the built files in `out/` |
+| `icon/` | The app's icon, the tortoise who carries the bus, with its IconFlow contract and receipt, the built files in `out/`, and the case of the snowflake it replaced |
 | `window/` | The real window in each language, whole and as the part a phone shows, from `npm run pictures:window` |
 | `DESIGN.md` | Why the page looks like this, what it learned from, and its proof record |
 | `cards/` | Link cards per language, a scene without words, and the poster frame |
@@ -39,7 +39,7 @@ names any character the fonts lack. After changing the drawing kit or the
 headline, run `npm run pictures` and look at the results.
 
 The icons come from `icon/master.svg`. After changing it, review it again with IconFlow (`check`, `review`, `score`,
-`ship`) and run `npm run site`; the check refuses a master that differs from its receipt.
+`ship`) and run `npm run icons` and `npm run site`; the check refuses a master that differs from its receipt.
 
 ## What it may say
 

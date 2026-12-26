@@ -1,30 +1,30 @@
-# The page's icons, from the mark the app already has. Paths start at this file.
+# The icon of the app and its page. Paths start at this file.
 schema_version = 1
 
 [project]
-name = "agent-orchestrator-page"
+name = "agent-orchestrator"
 master = "master.svg"
 output = "out"
 casebook = "casebook"
 
 [brief]
-app_intent = "A Windows app that sends one question to several AI agents and waits for all of them before anybody writes it up."
-user_job = "Let several agents work apart and bring every answer back to one place."
-essence = "gather"
-personality = ["calm", "exact", "a little playful"]
+app_intent = "Sends one question to several AI agents and waits for all of them."
+user_job = "Bring every answer back before anybody writes it up."
+essence = "wait"
+personality = ["patient", "stubborn", "warm"]
 
 [design]
-palette = ["#0c1c2c", "#8eeefa", "#d6fbff"]
-cliches = ["robot head", "speech bubble", "terminal prompt", "sparkle", "node graph", "conductor's baton"]
-signature_device = "The app's existing snowflake: leaf-tipped arms, apart at the ends, that all start from one lit stone."
-device_family = "radial-gather"
-device_detail = "Six arms with solid leaf tips and one pair of vanes each; from 49 px six short arms and a ring of lights join them, from 257 px the fine circuit lines."
-concept_lens = "established mark, redrawn"
+palette = ["#FF6F91", "#FFCB3D", "#3E8DF2", "#2FA790"]
+cliches = ["robot head", "node graph", "conductor's baton", "speech bubble"]
+signature_device = "A cross tortoise in a driver’s cap whose shell is a bus: two windows full, the third still empty."
+device_family = "creature-as-vehicle"
+device_detail = "Three shell stripes and a cap at 16 px; passengers, spectacles and frown from 49 px."
+concept_lens = "a fable turned round: the slow one is slow on purpose"
 
 [build]
-targets = ["web"]
-theme_color = "#bfeadd"
-background_color = "#0c1c2c"
+targets = ["web", "electron"]
+theme_color = "#FFCB3D"
+background_color = "#FFF8EC"
 electron_radius = 0
 tray_ts = false
 tray_svg = ""

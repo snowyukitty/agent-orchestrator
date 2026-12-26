@@ -186,7 +186,7 @@ npm run visual      # normal UI with disposable resume-evidence scenarios
 npm run pictures    # take the README pictures and the page's cards again, from the sample run
 npm run verify:site # ride the public page at six widths in three languages
 npm run site        # write docs/index.html and its two translations from site/
-npm run icons       # regenerate icon.png + icon.ico from src/assets/icon-source.png
+npm run icons       # put the built app icon from site/icon/ into src/assets/
 npm run verify      # the complete checkpoint gate used by CI
 npm run release     # from a clean commit: build, zip, unpack again, compare, SHA256SUMS.txt
 npm run verify:routed -- --confirm-live   # opt-in gate: two real routed accounts

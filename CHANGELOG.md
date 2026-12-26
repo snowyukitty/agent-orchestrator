@@ -3,6 +3,12 @@
 Every notable change to Agent Orchestrator, newest first. The README keeps only
 the product story; this file keeps the history.
 
+## Unreleased
+
+- **A new icon.** A tortoise in a driver's cap carries the bus on his back and
+  waits: two windows are lit, the third is still empty. The tray now uses the
+  drawing made for its size.
+
 ## v0.5.0 - 2026-12-26 (The bus stop)
 
 The first version with a download.
