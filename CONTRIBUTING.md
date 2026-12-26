@@ -1,6 +1,6 @@
 # Contributing
 
-Small, focused changes are welcome. For a substantial feature or a change to
+Issues and pull requests are very welcome, above all small, focused ones. For a substantial feature or a change to
 account routing, persistence, scheduling, or process cleanup, open an issue
 first so the boundary and migration plan can be reviewed.
 
@@ -38,5 +38,6 @@ Please also:
 - describe checks actually run and any manual verification still required.
 
 Security-sensitive reports belong in a private vulnerability report, not a
-public issue. The project is under the
-[MIT licence](LICENSE); by sending a change you agree that it is too.
+public issue. The code is under the
+[MIT licence](LICENSE); by sending a change you agree that it is too. For
+drawings, see [ARTWORK.md](ARTWORK.md).

@@ -5,13 +5,14 @@ the design, the bus and everybody on it, the drawings, the words and the code.
 
 If you use some of it, this line is ready to copy:
 
-> Agent Orchestrator by Snowy (https://github.com/snowyukitty/agent-orchestrator), MIT licence
+> Agent Orchestrator by Snowy (https://github.com/snowyukitty/agent-orchestrator)
 
 ## If you make your own version
 
-You are welcome to. A friendly request, and not a condition of the licence:
-please give it a name and an icon of its own, so that people can tell the two
-apart. The project's one licence is the [MIT licence](LICENSE).
+You are welcome to build on the code, which is under the [MIT licence](LICENSE).
+The frog, the other animals, the bus, the icon and the name stay Snowy's: a
+version you publish needs its own. [ARTWORK.md](ARTWORK.md) says what you may
+do without asking.
 
 ## Work by others
 

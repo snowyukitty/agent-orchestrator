@@ -206,6 +206,7 @@ manual check live in [`AGENTS.md`](AGENTS.md).
 **Release history**: [`CHANGELOG.md`](CHANGELOG.md)
 
 An early version. The code is open source under the [MIT licence](LICENSE);
+the drawings, the icon and the name are Snowy's own, with terms in [ARTWORK.md](ARTWORK.md);
 what others made and it uses is in [CREDITS.md](CREDITS.md).
 
 Made by [Snowy](https://github.com/snowyukitty). If you make your own version,

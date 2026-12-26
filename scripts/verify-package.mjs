@@ -169,6 +169,7 @@ const beside = name => {
 };
 if (!beside('LICENSE.txt').includes('Copyright (c) 2026 Snowy (snowyukitty)')) throw new Error('LICENSE.txt is not this project\'s licence.');
 if (!beside('README.txt').includes(`Agent Orchestrator ${manifest.version}`)) throw new Error('README.txt speaks of another version.');
+if (!beside('ARTWORK.txt').includes('All rights reserved')) throw new Error('ARTWORK.txt does not hold the terms of the drawings.');
 beside('LICENSE.electron.txt');
 if (beside('LICENSES.chromium.html').length < 1_000_000) throw new Error('LICENSES.chromium.html looks cut short.');
 const notices = beside('THIRD-PARTY-NOTICES.txt');

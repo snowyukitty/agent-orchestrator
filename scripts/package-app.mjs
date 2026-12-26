@@ -43,8 +43,8 @@ export function notices() {
   const line = '='.repeat(72);
   return windowsText(`Agent Orchestrator contains work by others. Their licences follow.
 Chromium, Node.js and what they contain are in LICENSES.chromium.html.
-The drawings, characters and icon are original work by Snowy, under the
-project's own MIT licence in LICENSE.txt.
+The drawings, characters, icon and name are original work by Snowy. Their
+terms are in ARTWORK.txt; the MIT licence in LICENSE.txt is for the code.
 
 ${NOTICES.map(([name, pkg, file]) => `${line}\n${name}${pkg ? ` ${JSON.parse(readFileSync(path.join(root, 'node_modules', pkg, 'package.json'), 'utf8')).version}` : ''}\n${line}\n\n${readFileSync(path.join(root, file), 'utf8').trim()}\n`).join('\n')}`);
 }
@@ -61,6 +61,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   });
   renameSync(path.join(out, 'LICENSE'), path.join(out, 'LICENSE.electron.txt'));
   copyFileSync(path.join(root, 'LICENSE'), path.join(out, 'LICENSE.txt'));
+  writeFileSync(path.join(out, 'ARTWORK.txt'), `\ufeff${windowsText(readFileSync(path.join(root, 'ARTWORK.md'), 'utf8'))}`);
   writeFileSync(path.join(out, 'THIRD-PARTY-NOTICES.txt'), notices());
   // The mark at the front tells an old Notepad that this is UTF-8.
   writeFileSync(path.join(out, 'README.txt'), `\ufeff${windowsText(readFileSync(path.join(root, 'packaging/README.txt'), 'utf8').replace('{version}', version))}`);
