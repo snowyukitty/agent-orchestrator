@@ -6,35 +6,35 @@
       "file": "card-en.png",
       "width": 1200,
       "height": 630,
-      "sha256": "9c56f7702b02dad151f17ce8e19a5a5485a1125d162b549fd57c593d197ea97e",
+      "sha256": "77d4e60cd7f372bdf6e77ac88fa1355da8128ce8f6b94097dfe9809bfab5eb48",
       "says": "Link preview: two are back, the frog is not"
     },
     {
       "file": "card-ja.png",
       "width": 1200,
       "height": 630,
-      "sha256": "3286907e7ce041cdfba1b655083e6d6a39be994e709736e141b3e5e5132b1aa3",
+      "sha256": "bc4afd676c20d0c4351d60a9edec193e858b301e3bfb034a6b36557908b6f5a7",
       "says": "Link preview: two are back, the frog is not"
     },
     {
       "file": "card-zh-Hant.png",
       "width": 1200,
       "height": 630,
-      "sha256": "50e60dbd9c489aa945365ede0536d3378f21cc368b363416c8ee495ae20021e3",
+      "sha256": "22a829ad480a55a010be82ae93cb025b110308cac0ee85369006dc501f332ef5",
       "says": "Link preview: two are back, the frog is not"
     },
     {
       "file": "scene.png",
       "width": 2400,
       "height": 1260,
-      "sha256": "98f92e84a829990ea678c21259e065a228dee494404d295aa4d1d847ea65d082",
+      "sha256": "a2b6bc390c76524d98f678a01280d1e82a66b1ad9fc29a5ca5b9faee744dd097",
       "says": "The same scene without a headline"
     },
     {
       "file": "poster.png",
       "width": 1920,
       "height": 1080,
-      "sha256": "c16e70518f48d45e72c27690be80c76b5b6c46da57626ebc628ab787f71e67a7",
+      "sha256": "ba12dc8ade4a0ba9db96fa025500cbb2b927d8713402880b14e0fc124db12a6a",
       "says": "The poster frame"
     }
   ]

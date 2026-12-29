@@ -8,6 +8,9 @@ the product story; this file keeps the history.
 - **A new icon.** A tortoise in a driver's cap carries the bus on his back and
   waits: two windows are lit, the third is still empty. The tray now uses the
   drawing made for its size.
+- **Clearer drawings.** The printed dots now stay at the shaded edge of a shape
+  instead of covering it, and the frog is a deeper green than the hills, so a
+  small picture of the stop still reads.
 
 ## v0.5.0 - 2026-12-26 (The bus stop)
 

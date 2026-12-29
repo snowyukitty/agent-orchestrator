@@ -17,12 +17,12 @@ const { P, INK } = A;
 /** The kit's printed shading needs a canvas; here it is a handful of drawn dots. */
 function speckle(id, w, h, count, size, color, units = 'width="1" height="1" patternContentUnits="objectBoundingBox"') {
   let seed = id.length * 7919 + w, d = ''; const next = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  for (let i = 0; i < count;) { const x = next(), y = next(); if (next() > y ** 3) continue; i += 1; d += `M${Math.round(x * w)} ${Math.round(y * h)}h${size}v${size}h-${size}z`; }
+  for (let i = 0; i < count;) { const x = next(), y = next(); if (next() > y ** 7) continue; i += 1; d += `M${Math.round(x * w)} ${Math.round(y * h)}h${size}v${size}h-${size}z`; }
   const dots = `<path d="${d}" fill="${color}"/>`;
   return `<pattern id="sp-${id}" ${units}>${units.includes('userSpace') ? dots : `<g transform="scale(${1 / w} ${1 / h})">${dots}</g>`}</pattern>`;
 }
-const defs = () => `<defs>${speckle('ink', 128, 128, 260, 2, 'rgba(20,61,58,.45)')}${speckle('plum', 160, 160, 260, 2, 'rgba(90,42,96,.5)')}${speckle('road', 700, 360, 620, 2, 'rgba(255,220,220,.3)', 'patternUnits="userSpaceOnUse" width="700" height="360" y="724"')}`
-  + `${speckle('hill', 700, 360, 1500, 3, 'rgba(20,90,80,.42)', 'patternUnits="userSpaceOnUse" width="700" height="360" y="430"')}</defs>`;
+const defs = () => `<defs>${speckle('ink', 128, 128, 150, 2, 'rgba(20,61,58,.3)')}${speckle('plum', 160, 160, 150, 2, 'rgba(90,42,96,.3)')}${speckle('road', 700, 360, 260, 2, 'rgba(255,220,220,.2)', 'patternUnits="userSpaceOnUse" width="700" height="360" y="724"')}`
+  + `${speckle('hill', 700, 360, 420, 2, 'rgba(20,90,80,.28)', 'patternUnits="userSpaceOnUse" width="700" height="360" y="430"')}</defs>`;
 
 /** Where the round sign should be: the same pole, the same size, and it is a sweet. */
 function lollipop() {

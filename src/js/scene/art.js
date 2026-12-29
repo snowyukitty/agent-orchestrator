@@ -25,21 +25,23 @@ function speckle(name, color, w, h, dir, density, dot) {
   for (let i = 0; i < n; i++) {
     const x = r() * w, y = r() * h;
     const k = dir === 'down' ? y / h : dir === 'up' ? 1 - y / h : dir === 'right' ? x / w : 1 - x / w;
-    if (r() > k * k * k) continue;
+    if (r() > k ** 7) continue;
     const s = dot * (0.6 + r() * 0.9);
     g.fillRect(x, y, s, s);
   }
   return c.toDataURL();
 }
+// The dots stay at the edge that turns away from the light: a face, a hill or the
+// sky keeps its flat colour, so it still reads when the whole scene is a thumbnail.
 const SPECK = {
-  ink: ['rgba(20,61,58,.55)', 128, 128, 'down', 0.5, 1.5],
-  plum: ['rgba(90,42,96,.6)', 160, 160, 'down', 0.45, 1.6],
-  plumL: ['rgba(120,30,70,.5)', 640, 200, 'down', 0.4, 1.7],
-  creamUp: ['rgba(255,248,230,.75)', 160, 160, 'up', 0.35, 1.6],
-  hill: ['rgba(20,90,80,.55)', 1400, 360, 'down', 0.2, 1.7],
-  hillUp: ['rgba(255,250,215,.6)', 1400, 420, 'up', 0.22, 1.9],
-  sky: ['rgba(255,252,238,.6)', 1400, 600, 'down', 0.2, 2],
-  road: ['rgba(255,220,220,.28)', 1400, 90, 'up', 0.25, 1.8],
+  ink: ['rgba(20,61,58,.34)', 192, 192, 'down', 0.4, 1.3],
+  plum: ['rgba(90,42,96,.34)', 192, 192, 'down', 0.36, 1.3],
+  plumL: ['rgba(120,30,40,.34)', 640, 200, 'down', 0.34, 1.4],
+  creamUp: ['rgba(255,248,230,.6)', 160, 160, 'up', 0.3, 1.4],
+  hill: ['rgba(20,90,80,.3)', 1400, 360, 'down', 0.12, 1.5],
+  hillUp: ['rgba(255,250,215,.45)', 1400, 420, 'up', 0.1, 1.5],
+  sky: ['rgba(255,252,238,.4)', 1400, 600, 'down', 0.06, 1.8],
+  road: ['rgba(255,220,220,.2)', 1400, 90, 'up', 0.12, 1.5],
 };
 /** Pattern definitions; name only the ones a page draws with. */
 function defs(names = Object.keys(SPECK)) {
@@ -84,8 +86,8 @@ const arms = (color, w = 10) =>
 
 const ANIMALS = {
   frog(c) {
-    const g = '#74bf4b';
-    return legs('#5aa53b') +
+    const g = '#3fa34d';   // darker than any hill he stands in front of
+    return legs('#2c8040') +
       pa('M -24 -13 C -30 -42 -19 -60 0 -60 C 19 -60 30 -42 24 -13 Q 0 -3 -24 -13 Z', g, 'ink') +
       el(0, -27, 14, 16, P.lime) + arms(g) + scarf(c) +
       `<g class="head">${el(-19, -101, 14, 14, g)}${el(19, -101, 14, 14, g)}` +
