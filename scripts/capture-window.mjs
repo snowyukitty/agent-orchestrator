@@ -1,21 +1,23 @@
 #!/usr/bin/env node
 // Take the page's pictures of the real window, once in each language.
 //
-//   npm run pictures:window
+//   npm run pictures:window              # every language
+//   npm run pictures:window -- ja        # one of them; the others keep their pictures
 //
 // The same sample run as the README's: made-up accounts, simulated terminals,
 // a throwaway folder. Each picture is kept whole, and once more as the part to
 // look at on a phone; the page links that part to the whole. Sizes and SHA-256
 // go into a manifest, which `npm run check` compares. Look before committing.
 import { createHash } from 'node:crypto';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { COPY } from '../site/copy.mjs';
 import { here, openSample, sleep, until } from './sample-window.mjs';
 
 const OUT = path.join(here, 'site/window'), SCALE = 1.5, pictures = [];
 const VIEW = { width: 1280, height: 800, deviceScaleFactor: SCALE, mobile: false };
-const SMALL = { width: 1000, height: 600, deviceScaleFactor: 2, mobile: false }; // the smallest window the app opens
+const CLOSE = { ...VIEW, deviceScaleFactor: 3 }; // for the parts: a phone shows them 350 wide, with three pixels to one
+const SMALL = { width: 1000, height: 600, deviceScaleFactor: 3, mobile: false }; // the smallest window the app opens
 let page, send;
 const wait = async (test, what, ms) => { if (!await until(() => page(test), ms)) throw new Error(`did not see: ${what}`); };
 async function shoot(file, [x, y, width, height], says, view = VIEW) {
@@ -25,11 +27,14 @@ async function shoot(file, [x, y, width, height], says, view = VIEW) {
   writeFileSync(path.join(OUT, file), bytes); console.log(file, bytes.length);
   pictures.push({ file, width: width * view.deviceScaleFactor, height: height * view.deviceScaleFactor, sha256: createHash('sha256').update(bytes).digest('hex'), says });
 }
-async function picture(name, part, says) { await sleep(900); await shoot(`${name}.webp`, [0, 0, 1280, 800], says); await shoot(`${name}-part.webp`, part, `${says}; a part of it`); }
+async function picture(name, part, says) { await sleep(900); await shoot(`${name}.webp`, [0, 0, 1280, 800], says); await send('Emulation.setDeviceMetricsOverride', CLOSE); await sleep(900); await shoot(`${name}-part.webp`, part, `${says}; a part of it`, CLOSE); await send('Emulation.setDeviceMetricsOverride', VIEW); await sleep(600); }
 
 try {
   mkdirSync(OUT, { recursive: true });
-  for (const lang of Object.keys(COPY)) {
+  const all = Object.keys(COPY), chosen = process.argv.slice(2), langs = chosen.length ? all.filter(lang => chosen.includes(lang)) : all;
+  if (langs.length < chosen.length) throw new Error(`languages: ${all.join(', ')}`);
+  const kept = chosen.length ? JSON.parse(readFileSync(path.join(OUT, 'manifest.json'), 'utf8')).pictures : [];
+  for (const lang of langs) {
     const sample = await openSample({ limit: 170_000 }); ({ page, send } = sample);
     try {
       await send('Emulation.setDeviceMetricsOverride', VIEW);
@@ -56,6 +61,8 @@ try {
       await picture(`${lang}-answer`, [760, 0, 520, 700], 'The write-up opened, with the warning above it');
     } finally { await sample.stop(); }
   }
+  pictures.push(...kept.filter(one => !pictures.some(now => now.file === one.file)));
+  pictures.sort((a, b) => all.findIndex(l => a.file.startsWith(`${l}-`)) - all.findIndex(l => b.file.startsWith(`${l}-`)));
   writeFileSync(path.join(OUT, 'manifest.json'), `${JSON.stringify({ made: 'npm run pictures:window', disclosure: 'Sample data: made-up accounts and simulated terminals. No agent, account or file of anybody was used.', pictures }, null, 2)}\n`);
 } catch (error) { console.error(`✗ ${error.message}`); process.exitCode = 1; }
 process.exit();

@@ -11,6 +11,8 @@ the product story; this file keeps the history.
 - **Clearer drawings.** The printed dots now stay at the shaded edge of a shape
   instead of covering it, and the frog is a deeper green than the hills, so a
   small picture of the stop still reads.
+- **Sharper pictures on the page.** The close-ups of the window are taken with
+  three pixels to one, so they stay sharp on a phone.
 
 ## v0.5.0 - 2026-12-26 (The bus stop)
 
