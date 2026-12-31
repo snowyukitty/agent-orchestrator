@@ -17,6 +17,7 @@ import { RELEASE } from '../site/release.mjs';
 import { phrases, plain } from '../site/marks.mjs';
 import * as pic from '../site/pictures.mjs';
 import { lost } from '../site/lost.mjs';
+import { languageMenu } from '../site/menu/menu.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), docs = path.join(root, 'docs');
 const read = file => readFileSync(path.join(root, file));
@@ -63,6 +64,7 @@ ${LANGS.map(l => `<link rel="alternate" hreflang="${l.lang}" href="${SITE}${l.di
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="${up}site/page.css">
 ${c.dir ? '' : '<script src="site/entry.js"></script>\n'}<script src="${up}site/start.js"></script>
+<script src="${up}site/langswitch.js" defer></script>
 <script type="module" src="${up}site/page.js"></script>
 </head>`;
 }
@@ -70,7 +72,7 @@ ${c.dir ? '' : '<script src="site/entry.js"></script>\n'}<script src="${up}site/
 function page(c) {
   const up = c.dir ? '../' : '', h = c.hero, names = Object.values(CAST).filter(x => !['Shell', 'Codex'].includes(x.name)).map(x => x.name).join(c.lang === 'en' ? ', ' : '、');
   const fill = value => value.replace('{agents}', names).replace('{unofficial}', wordsFor(c.lang).unaffiliated).replace('{version}', RELEASE.version).replace('{size}', RELEASE.megabytes);
-  const langs = `<details class="langs"><summary aria-label="${esc(`${c.code} ${c.label}${c.lang === 'en' ? ', ' : '、'}${c.langs}`)}">${c.code}</summary><ul>${LANGS.map(l => `<li><a href="${up}${l.dir ? `${l.dir}/` : c.dir ? '?lang=en' : './?lang=en'}" hreflang="${l.lang}" lang="${l.lang}"${l === c ? ' aria-current="true"' : ''}><span class="code">${l.code}</span> ${esc(l.label)}</a></li>`).join('')}</ul></details>`;
+  const langs = attributes => languageMenu(c, LANGS, l => up + (l.dir ? `${l.dir}/` : c.dir ? '?lang=en' : './?lang=en'), { attributes });
   const section = (id, n, body) => `<section class="${id}" id="${id}">${edge(n)}<div class="in">${body}</div></section>`;
   const said = (value, extra = '') => `<p class="said" ${extra}>${flow(value)}</p>`;
   const back = signText(c.lang, { phase: 'waiting', ready: 2, total: 3 });
@@ -86,7 +88,7 @@ function page(c) {
 <body>
 <!-- Written by scripts/build-site.mjs from site/. Change it there. -->
 <a class="skip" href="#real">${esc(c.skip)}</a>
-<header class="top"><div class="who"><a class="name" href="./">Agent Orchestrator</a><p class="tag">${flow(c.tag)} <a href="#get">${esc(c.get.short)}</a></p></div>${langs}</header>
+<header class="top"><div class="who"><a class="name" href="./">Agent Orchestrator</a><p class="tag">${flow(c.tag)} <a href="#get">${esc(c.get.short)}</a></p></div>${langs('')}</header>
 <main>
 <section class="hero" id="hero">
 <div class="scene"><svg id="stage" role="group" aria-label="${esc(h.sim)}" hidden></svg><svg class="still" viewBox="0 0 1440 620" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${pic.poster(c, { back, frog: 1.85 })}</svg><svg class="still phone" viewBox="0 0 640 1060" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${pic.poster(c, { back, w: 640, h: 1060, road: 930, bus: 1, frog: 1.7, frogX: 150, frogY: 628, k: 2.5 })}</svg></div>
@@ -115,7 +117,7 @@ npm ci
 npm run sample</pre><p><a href="${REPO}/blob/main/docs/getting-started.md">${esc(c.now.guide)}</a></p></details>`)}
 <div class="leaving">${pic.leaving()}</div>
 </main>
-<footer><p><a href="${MAKER}">${esc(wordsFor(c.lang).madeBy)}</a></p><p>${flow(wordsFor(c.lang).unaffiliated)}</p><p>${flow(c.foot.fonts)}</p><p>${flow(c.foot.none)}</p><p>${flow(c.foot.entry)}</p>${langs}</footer>
+<footer><p><a href="${MAKER}">${esc(wordsFor(c.lang).madeBy)}</a></p><p>${flow(wordsFor(c.lang).unaffiliated)}</p><p>${flow(c.foot.fonts)}</p><p>${flow(c.foot.none)}</p><p>${flow(c.foot.entry)}</p>${langs(' data-align="start"')}</footer>
 <button class="corner" id="corner" type="button" aria-label="${esc(c.corner)}" hidden><svg aria-hidden="true"></svg></button>
 <script type="application/json" id="copy">${JSON.stringify(copy).replace(/</g, '\\u003c')}</script>
 </body>
@@ -127,16 +129,16 @@ export function build() {
   const out = new Map();
   for (const c of LANGS) out.set(path.join(c.dir, 'index.html'), Buffer.from(page(c).replaceAll('url(#sp-hill)', 'url(#sp-still)')));
   for (const [from, to] of Object.entries(SHARED)) out.set(`site/${to}`, Buffer.from(text(`src/js/${from}`).replace(/(from '\.[^']*)\.mjs'/g, "$1.js'")));
-  for (const [from, to] of [['page.js', 'page.js'], ['pictures.mjs', 'pictures.js'], ['marks.mjs', 'marks.js'], ['start.js', 'start.js'], ['entry.js', 'entry.js']]) out.set(`site/${to}`, Buffer.from(text(`site/${from}`).replaceAll('../src/js/', './').replace(/(from '\.[^']*)\.mjs'/g, "$1.js'")));
+  for (const [from, to] of [['page.js', 'page.js'], ['pictures.mjs', 'pictures.js'], ['marks.mjs', 'marks.js'], ['start.js', 'start.js'], ['entry.js', 'entry.js'], ['menu/langswitch.js', 'langswitch.js']]) out.set(`site/${to}`, Buffer.from(text(`site/${from}`).replaceAll('../src/js/', './').replace(/(from '\.[^']*)\.mjs'/g, "$1.js'")));
   // The colours and letters of the window come first; the page adds to them.
-  out.set('site/page.css', Buffer.from(text('src/styles/tokens.css').replaceAll('../fonts/', 'fonts/').replaceAll('format("woff2");', 'format("woff2"); font-display: swap;') + text('site/page.css')));
+  out.set('site/page.css', Buffer.from(text('src/styles/tokens.css').replaceAll('../fonts/', 'fonts/').replaceAll('format("woff2");', 'format("woff2"); font-display: swap;') + text('site/menu/langswitch.css') + text('site/menu/route.css') + text('site/page.css')));
   for (const font of FONTS) out.set(`site/fonts/${font}.woff2`, read(`src/fonts/${font}.woff2`));
   out.set('site/fonts/OFL-Barlow.txt', Buffer.from(text('src/fonts/OFL-Barlow.txt')));
-  for (const file of ['noto-tc.woff2', 'noto-jp.woff2', 'OFL-Noto.txt']) out.set(`site/fonts/${file}`, file.endsWith('.txt') ? Buffer.from(text(`site/fonts/${file}`)) : read(`site/fonts/${file}`));
+  for (const file of ['noto-tc.woff2', 'noto-jp.woff2', 'names-ja.woff2', 'names-zh.woff2', 'OFL-Noto.txt']) out.set(`site/fonts/${file}`, file.endsWith('.txt') ? Buffer.from(text(`site/fonts/${file}`)) : read(`site/fonts/${file}`));
   for (const file of ICONS) out.set(`site/icons/${file}`, file.endsWith('.svg') ? Buffer.from(text(`site/icon/out/${file}`)) : read(`site/icon/out/${file}`));
   const [en] = LANGS, icon = (file, size, extra = {}) => ({ src: `icons/${file}`, sizes: `${size}x${size}`, type: 'image/png', ...extra });
   out.set('site/app.webmanifest', Buffer.from(`${JSON.stringify({ name: 'Agent Orchestrator', short_name: 'Orchestrator', description: en.description, lang: 'en', start_url: '../', scope: '../', display: 'browser', theme_color: '#bfeadd', background_color: '#fff8ec', icons: [icon('icon-192.png', 192), icon('icon-512.png', 512), icon('icon-512-maskable.png', 512, { purpose: 'maskable' })] }, null, 2)}\n`));
-  out.set('404.html', Buffer.from(lost({ langs: LANGS, site: SITE, icon: text('site/icon/out/favicon.svg'), esc, flow, plain })));
+  out.set('404.html', Buffer.from(lost({ langs: LANGS, site: SITE, icon: text('site/icon/out/favicon.svg'), menuCss: text('site/menu/langswitch.css') + text('site/menu/route.css'), menuScript: text('site/menu/langswitch.js'), esc, flow, plain })));
   for (const { file } of WINDOW) out.set(`site/window/${file}`, read(`site/window/${file}`));
   for (const c of LANGS) out.set(CARD(c.lang), read(`site/cards/card-${c.lang}.png`));
   return out;

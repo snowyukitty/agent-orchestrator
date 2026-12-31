@@ -52,6 +52,6 @@ test('only the English page loads it, and both menus of every page lead to Engli
   for (const dir of ['', 'ja/', 'zh-Hant/']) {
     const html = fs.readFileSync(path.join(__dirname, '..', 'docs', dir, 'index.html'), 'utf8');
     assert.equal(html.includes('site/entry.js'), dir === ''); assert.equal([...html.matchAll(/href="[^"]*\?lang=en" hreflang="en"/g)].length, 2);
-    assert.equal([...html.matchAll(/<summary aria-label="(en|ja|zh) [^"]+">\1<\/summary>/g)].length, 2);
+    assert.equal([...html.matchAll(/<span class="lang-now" lang="([\w-]+)">(English|日本語|中文)<\/span>/g)].filter(([, lang, name]) => html.includes(`<html lang="${lang}">`) && html.includes(`lang="${lang}" aria-current="true">${name}</a>`)).length, 2); // the button says the page's own language, by name
   }
 });

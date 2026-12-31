@@ -1,0 +1,19 @@
+/* The language menu: the sign on the roof of the bus, and its route. The bus stands at the language in use.
+   Behaviour and layout are langswitch.js and langswitch.css, shared by several sites and never edited here. */
+.lang-menu { --lang-button: 44px; --lang-gap: 6px; flex: none; color: #143d3a; font: 600 18px/1.2 Barlow, "Names ja", "Names zh", sans-serif; }
+.lang-menu :lang(ja) { font-family: Barlow, "Names ja", "Hiragino Sans", "Yu Gothic UI", Meiryo, sans-serif; }
+.lang-menu :lang(zh-Hant) { font-family: Barlow, "Names zh", "Microsoft JhengHei UI", "PingFang TC", sans-serif; }
+.lang-menu summary { padding: 0 12px; border: 4px solid #143d3a; border-radius: 9px; background: #0c2725; color: #ffd98a; }
+.lang-menu summary:hover { background: #143d3a; }
+.lang-sign { width: 21px; height: 21px; }
+.lang-list { min-width: 184px; border: 4px solid #143d3a; border-radius: 9px; background: #fffaec; }
+.lang-list a { position: relative; min-height: 48px; padding: 0 18px 0 66px; }
+.lang-list a::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 50px; box-sizing: border-box; border-right: 4px solid #143d3a; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='5.8' fill='%23fffaec' stroke='%23143d3a' stroke-width='3'/%3E%3C/svg%3E") center / 16px no-repeat, linear-gradient(#fffaec 0 0) center top -7px / 3px 14px no-repeat, #5a3f94; }
+.lang-list a:hover { background: #ffe9b0; }
+.lang-list [aria-current] { background: #a5e08c; }
+.lang-list [aria-current]::after { content: ""; position: absolute; left: 6px; top: 5px; width: 34px; height: 36px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 36'%3E%3Cpath d='M7 29h6v5H7zM21 29h6v5h-6z' fill='%23143d3a'/%3E%3Crect x='3.5' y='3.5' width='27' height='26' rx='6' fill='%23ee5628' stroke='%23143d3a' stroke-width='3'/%3E%3Cpath d='M8 9h18v9H8z' fill='%23ffe2a0' stroke='%23143d3a' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath d='M11 6h12' stroke='%23ffe2a0' stroke-width='2'/%3E%3Ccircle cx='9.5' cy='24' r='2.4' fill='%23fffaec'/%3E%3Ccircle cx='24.5' cy='24' r='2.4' fill='%23fffaec'/%3E%3C/svg%3E") center / contain no-repeat; }
+.lang-menu :focus-visible { outline: 3px solid #ee5628; outline-offset: 2px; }
+.lang-list :focus-visible { outline-offset: -4px; }
+@media (prefers-reduced-motion: no-preference) { .lang-list [aria-current]::after { animation: pull-in .5s cubic-bezier(.2, .8, .3, 1); } }
+@keyframes pull-in { from { transform: translateY(-46px); } }
+@media (forced-colors: active) { .lang-list [aria-current] { outline: 2px solid; outline-offset: -4px; } }

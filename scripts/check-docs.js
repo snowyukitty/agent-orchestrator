@@ -79,7 +79,7 @@ for (const [lang, dir] of Object.entries(PAGES)) {
   must("default-src 'none'", 'keep its strict content policy');
   must(lang === 'en' ? "connect-src 'self'" : "connect-src 'none'", lang === 'en' ? 'allow its own host and nothing else' : 'keep connections disabled');
   if (html.includes('site/entry.js') !== (lang === 'en')) fail(`${name}: only the English page chooses a language on a first visit`);
-  if (html.split('<details class="langs">').length !== 3) fail(`${name} must have the language menu at the top and at the foot`);
+  if (html.split('<details class="lang-menu"').length !== 3) fail(`${name} must have the language menu at the top and at the foot`);
   must('class="skip"', 'keep its skip link');
   for (const name of SHOTS) must(`site/window/${lang}-${name}.webp" width="1920"`, `show the real window (${name})`);
   must('href="#now"', 'say near the top what a visitor can do today');

@@ -70,12 +70,12 @@ async function ride() {
   if (shots[0].getBoundingClientRect().width < Math.min(innerWidth, 1440) * .82) say('the real window is smaller than the drawings', Math.round(shots[0].getBoundingClientRect().width));
 
   // Both language menus: open, on the screen, shut by Escape, and English is where the link says.
-  const menus = all('.langs'); if (menus.length !== 2) say('the language menu is not at the top and at the foot', menus.length);
+  const menus = all('.lang-menu'); if (menus.length !== 2) say('the language menu is not at the top and at the foot', menus.length);
   for (const menu of menus) {
-    menu.scrollIntoView({ block: 'center' }); menu.open = true; const list = menu.querySelector('ul').getBoundingClientRect();
+    menu.scrollIntoView({ block: 'center' }); menu.open = true; await rest(60); const list = menu.querySelector('ul').getBoundingClientRect();
     if (list.left < 0 || list.right > innerWidth || list.top < 0 || list.bottom > innerHeight) say('a language menu opens off the screen', `${Math.round(list.top)} to ${Math.round(list.bottom)}`);
     for (const a of menu.querySelectorAll('a')) if (a.getBoundingClientRect().height > 50) say('a language takes two lines', a.textContent);
-    dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); if (menu.open) say('Escape does not shut a language menu');
+    menu.querySelector('a').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); if (menu.open) say('Escape does not shut a language menu');
   }
   for (const d of all('details')) d.open = true; for (const b of all('.tty button, .day button')) if (b.getAttribute('aria-expanded') === 'false') b.click();
   for (const h of all('h1, h2')) { const walk = document.createTreeWalker(h, NodeFilter.SHOW_TEXT); while (walk.nextNode()) { const range = document.createRange(); range.selectNodeContents(walk.currentNode); if (document.documentElement.lang !== 'en' && new Set([...range.getClientRects()].map(r => Math.round(r.top))).size > 1) say('a heading breaks inside a phrase', walk.currentNode.data); } }
@@ -87,7 +87,7 @@ async function ride() {
     const a = light(getComputedStyle(el).color), b = light(on ? getComputedStyle(on).backgroundColor : 'rgb(255,255,255)'), ratio = (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
     if (ratio < 4.5) say('text is hard to read', `${el.textContent.slice(0, 24)} ${ratio.toFixed(2)}`);
   }
-  for (const el of all('button, summary, .langs a, input')) if (el.getClientRects().length && el.getBoundingClientRect().height < 40) say('a target is too small', el.textContent.slice(0, 20));
+  for (const el of all('button, summary, .lang-list a, input')) if (el.getClientRects().length && el.getBoundingClientRect().height < 40) say('a target is too small', el.textContent.slice(0, 20));
   for (const el of all('button, .bar, .heard, h1, h2')) if (el.getClientRects().length && el.scrollWidth > el.clientWidth + 1) say('text is cut off', el.textContent.slice(0, 20));
   return { wrong: [...wrong], heads: seen.size, start, late, sign };
 }
@@ -99,7 +99,7 @@ async function astray() {
   const sweet = box(document.querySelector('.tongue').previousElementSibling.previousElementSibling.previousElementSibling), words = box(a.querySelector('p')), home = box(a.querySelector('.home'));
   if (words.bottom > sweet.top && words.right > sweet.left) say('the lollipop stands in the words', Math.round(words.bottom - sweet.top)); if (home.top < words.bottom || home.height < 44) say('the way home is hidden or too small');
   if (home.bottom > document.documentElement.scrollHeight || document.documentElement.scrollWidth > innerWidth) say('the page is cut off');
-  const menu = document.querySelector('.langs'), other = seen.lang === 'ja' ? 'zh' : 'ja'; menu.open = true; menu.querySelector(`[data-code="${other}"]`).click();
+  const menu = document.querySelector('.lang-menu'), other = seen.lang === 'ja' ? 'zh' : 'ja'; menu.open = true; menu.querySelector(`[data-code="${other}"]`).click();
   if (!document.documentElement.lang.startsWith(other) || menu.open || localStorage.getItem('agent-orchestrator.lang') !== other) say('the menu does not change the language in place'); localStorage.clear();
   const back = await fetch(seen.home).catch(() => null); if (back && !back.ok) say('the way home leads nowhere', seen.home);
   return { wrong, ...seen };

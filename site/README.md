@@ -9,14 +9,15 @@ One page, three languages, no framework, and no request to any other site.
 | `pictures.mjs` | Still pictures, drawn with the app's kit; also the no-script version |
 | `page.js`, `page.css` | What answers when somebody plays |
 | `marks.mjs` | Where a Chinese or Japanese line may end: after a mark, or at a `\|` in the copy |
-| `start.js` | Chooses between the played and the still version before the first paint; closes the language menus and keeps a choice |
+| `start.js` | Chooses between the played and the still version before the first paint; keeps the language somebody picked |
+| `menu/` | The language menu: `langswitch.js` and `langswitch.css` are its behaviour and layout, shared by several sites and never edited here; `route.css` draws the sign on the roof and the route, with the bus at the language in use; `menu.mjs` is the markup, for the page and `404.html` |
 | `entry.js` | Which language a first visit to the root address opens in |
 | `lost.mjs` | `404.html`: one file for any wrong address, at any depth, on both hosts; everything is inside it |
 | `icon/` | The app's icon, the tortoise who carries the bus, with its IconFlow contract and receipt, the built files in `out/`, and the case of the snowflake it replaced |
 | `window/` | The real window in each language, whole and as the part a phone shows, from `npm run pictures:window` |
 | `DESIGN.md` | Why the page looks like this, what it learned from, and its proof record |
 | `cards/` | Link cards per language, a scene without words, and the poster frame |
-| `fonts/` | Noto Sans TC and JP cut to the characters in use, with their licence |
+| `fonts/` | Noto Sans TC and JP cut to the characters in use, with their licence; `names-*` hold only the names in the language menu |
 
 `npm run site` writes the page into `docs/`, together with copies of the app's
 own `scene/`, `trip`, `words` and `cast` modules. The trip on the page is the

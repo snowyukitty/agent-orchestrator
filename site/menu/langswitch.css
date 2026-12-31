@@ -1,0 +1,18 @@
+/* Layout every language menu shares. No colour, border, corner, font or shadow: those are the site's.
+   What it fixes is alignment: the list starts and ends on the button's edge, every name starts on one line,
+   and the name sits in the middle of the button whatever its script. */
+.lang-menu { position: relative; width: max-content; }
+.lang-menu summary { position: relative; display: flex; align-items: center; justify-content: center; gap: .5em; min-height: var(--lang-button, 44px); min-width: var(--lang-button, 44px);
+  box-sizing: border-box; cursor: pointer; list-style: none; user-select: none; white-space: nowrap; line-height: 1.2; -webkit-tap-highlight-color: transparent; }
+/* --lang-button is the height of the controls beside it. A finger always gets 44 px, however low the button is drawn. */
+.lang-menu summary::before { content: ""; position: absolute; inset: min(0px, calc((var(--lang-button, 44px) - 44px) / 2)) 0; }
+.lang-menu summary::-webkit-details-marker { display: none; }
+.lang-now, .lang-code { text-box: trim-both cap alphabetic; } /* the middle of the letters, not of the line around them */
+.lang-sign { flex: none; width: 1.25em; height: 1.25em; }
+.lang-list { position: absolute; z-index: 50; inset: calc(100% + var(--lang-gap, 6px)) 0 auto auto; box-sizing: border-box; min-width: 100%;
+  width: max-content; max-width: calc(100vw - 16px); margin: 0; padding: 0; list-style: none; overflow: auto; overscroll-behavior: contain; }
+.lang-menu[data-align=start] .lang-list { inset-inline: 0 auto; }
+.lang-menu[data-side=up] .lang-list { inset-block: auto calc(100% + var(--lang-gap, 6px)); }
+.lang-list a { display: flex; align-items: center; min-height: 44px; box-sizing: border-box; color: inherit; text-decoration: none; white-space: nowrap; line-height: 1.2; }
+/* The purpose of the button, for a screen reader only. */
+.lang-hint { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

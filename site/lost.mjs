@@ -11,6 +11,7 @@
 import { createHash } from 'node:crypto';
 import * as A from '../src/js/scene/art.js';
 import { at, bus, road } from './pictures.mjs';
+import { languageMenu } from './menu/menu.mjs';
 
 const { P, INK } = A;
 
@@ -56,16 +57,13 @@ h1:is(:lang(ja), :lang(zh-Hant)) { font-weight: 900; font-size: clamp(min(1.75re
 .home { display: inline-block; margin-top: 16px; background: ${INK}; color: #fffaec; border-radius: 99px; padding: 13px 28px; font-weight: 700; line-height: 1.35; text-decoration: none; } .home:hover { background: #0b2523; }
 :focus-visible { outline: 4px solid #c93a1c; outline-offset: 3px; border-radius: 6px; } .js .home:focus-visible { outline-color: #ffbf80; }
 .scene { display: block; width: 100%; height: 460px; overflow: visible; pointer-events: none; }
-.langs { display: none; position: relative; font: 700 1.1rem/1.3 Barlow, var(--cjk), sans-serif; } .js .langs { display: block; } .langs summary { list-style: none; cursor: pointer; background: ${INK}; color: #fffaec; border-radius: 99px; padding: 9px 20px; min-height: 44px; line-height: 26px; } .langs summary::-webkit-details-marker { display: none; }
-.langs summary::after { content: ""; display: inline-block; width: 8px; height: 8px; margin: 0 0 3px 10px; border: solid; border-width: 0 3px 3px 0; rotate: 45deg; }
-.langs ul { position: absolute; right: 0; top: calc(100% + 8px); margin: 0; padding: 8px; list-style: none; background: #fffaec; border-radius: 18px; min-width: 178px; } .langs a { display: flex; align-items: center; white-space: nowrap; min-height: 44px; padding: 9px 16px; border-radius: 12px; color: inherit; text-decoration: none; font-weight: 500; font-family: Barlow, var(--cjk), sans-serif; } .langs a:hover { background: #c6ea9f; } .langs b { min-width: 2em; }
-.langs [aria-current] { font-weight: 700; } .langs [aria-current]::after { content: ""; width: 7px; height: 13px; margin: 0 4px 4px auto; border: solid; border-width: 0 3px 3px 0; rotate: 45deg; translate: 8px 0; }
+html:not(.js) .lang-menu { display: none; }
 .js body { height: 100svh; min-height: 600px; display: flex; flex-direction: column; position: relative; } .js article { padding-bottom: 14px; } .js .scene { flex: 1 1 0; min-height: 0; }
 .js .home { position: absolute; z-index: 3; left: 50%; translate: -50%; bottom: max(22px, 3.4svh); margin: 0; white-space: nowrap; background: #fffaec; color: ${INK}; } .js .home:hover { background: #c6ea9f; } .js main { position: static; }
 .tongue { stroke-dasharray: 100 200; animation: lick 5s ease-in-out infinite; } @keyframes lick { 0%, 62%, 100% { stroke-dashoffset: 0; } 70%, 76% { stroke-dashoffset: 100; opacity: 1; } 77%, 80% { stroke-dashoffset: 101; } 88% { stroke-dashoffset: 0; } }
 @media (max-height: 520px) and (min-width: 600px) { .js body { min-height: 340px; } .extra { display: none; } .js article { width: 52%; text-align: left; padding: 0; } .js article p { margin-left: 0; font-size: 1rem; } .js h1 { font-size: 1.7rem; } .js .scene { position: absolute; left: 50%; bottom: 0; width: 50%; height: calc(100% - 62px); min-height: 0; } .js .home { left: clamp(20px, 5vw, 72px); translate: none; bottom: 16px; } }
 @media (prefers-reduced-motion: reduce) { .tongue { animation: none; } }
-@media (forced-colors: active) { .home, .langs summary { border: 2px solid ButtonBorder; } }
+@media (forced-colors: active) { .home, .lang-menu summary { border: 2px solid ButtonBorder; } }
 `;
 
 // Runs before the first paint. It asks nobody anything; it loads the page's own letters and reads or keeps the one choice.
@@ -74,43 +72,40 @@ const $$ = (sel) => document.querySelectorAll(sel), root = document.documentElem
 const base = location.pathname.startsWith('/agent-orchestrator/') ? '/agent-orchestrator/' : '/', first = location.pathname.slice(base.length).split('/')[0].toLowerCase();
 const saved = () => { try { return localStorage.getItem('agent-orchestrator.lang'); } catch { return null; } };
 let now = first === 'ja' ? 'ja' : /^zh(-|$)/.test(first) ? 'zh' : ['en', 'ja', 'zh'].includes(saved()) ? saved() : 'en';
-for (const [name, weight, file] of [['Barlow', '600', 'barlow-600'], ['Barlow', '700', 'barlow-700'], ['Barlow Condensed', '800', 'barlow-condensed-800'], ['Noto TC', '500 900', 'noto-tc'], ['Noto JP', '500 900', 'noto-jp']]) document.fonts.add(new FontFace(name, 'url(' + base + 'site/fonts/' + file + '.woff2)', { weight, display: 'swap' }));
+for (const [name, weight, file] of [['Barlow', '600', 'barlow-600'], ['Barlow', '700', 'barlow-700'], ['Barlow Condensed', '800', 'barlow-condensed-800'], ['Noto TC', '500 900', 'noto-tc'], ['Noto JP', '500 900', 'noto-jp'], ['Names ja', '100 900', 'names-ja'], ['Names zh', '100 900', 'names-zh']]) document.fonts.add(new FontFace(name, 'url(' + base + 'site/fonts/' + file + '.woff2)', { weight, display: 'swap' }));
 function show() {
   for (const a of $$('article')) { a.hidden = a.dataset.code !== now; if (!a.hidden) { root.lang = a.lang; document.title = a.dataset.title; } }
-  for (const s of $$('.langs summary')) { s.textContent = now; s.setAttribute('aria-label', s.dataset[now]); }
-  for (const a of $$('.langs a')) if (a.dataset.code === now) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
+  const menu = document.querySelector('.lang-menu'); window.langswitch.mark(menu, root.lang); menu.querySelector('.lang-hint').textContent = document.querySelector('article:not([hidden])').dataset.hint;
 }
 document.addEventListener('DOMContentLoaded', () => {
   for (const a of $$('a[data-to]')) a.href = base + a.dataset.to; show();
-  const menu = document.querySelector('.langs'), shut = () => { menu.open = false; };
-  document.addEventListener('click', (e) => {
-    const a = e.target.closest('.langs a'); if (!menu.contains(e.target)) return shut(); if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
-    e.preventDefault(); now = a.dataset.code; try { localStorage.setItem('agent-orchestrator.lang', now); } catch { /* only this page then */ } show(); shut(); menu.firstElementChild.focus();
+  addEventListener('langswitch', (e) => {
+    e.preventDefault(); now = e.target.querySelector('a[hreflang="' + e.detail.lang + '"]').dataset.code; try { localStorage.setItem('agent-orchestrator.lang', now); } catch { /* only this page then */ } show();
   });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && menu.open) { shut(); menu.firstElementChild.focus(); } });
 });
 `;
 
-export function lost({ langs, site, icon, esc, flow, plain }) {
-  const to = l => (l.dir ? `${l.dir}/` : '?lang=en'), title = l => `${plain(l.lost.h)} · Agent Orchestrator`, label = l => `${l.code} ${l.label}${l.lang === 'en' ? ', ' : '、'}${l.langs}`;
+export function lost({ langs, site, icon, menuCss, menuScript, esc, flow, plain }) {
+  const script = SCRIPT + menuScript;
+  const to = l => (l.dir ? `${l.dir}/` : '?lang=en'), title = l => `${plain(l.lost.h)} · Agent Orchestrator`;
   return `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-${createHash('sha256').update(SCRIPT).digest('base64')}'; style-src 'unsafe-inline'; img-src data:; font-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-${createHash('sha256').update(script).digest('base64')}'; style-src 'unsafe-inline'; img-src data:; font-src 'self'; base-uri 'none'; form-action 'none'">
 <title>${esc(title(langs[0]))}</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#bfeadd">
 <link rel="icon" href="data:image/svg+xml;base64,${Buffer.from(icon).toString('base64')}" type="image/svg+xml">
-<style>${STYLE}</style>
-<script>${SCRIPT}</script>
+<style>${menuCss}${STYLE}</style>
+<script>${script}</script>
 </head>
 <body>
 <!-- Written by scripts/build-site.mjs from site/lost.mjs and site/copy.mjs. Change it there. -->
-<header class="top"><span>Agent Orchestrator</span><details class="langs"><summary aria-label="${esc(label(langs[0]))}" ${langs.map(l => `data-${l.code}="${esc(label(l))}"`).join(' ')}>en</summary><ul>${langs.map(l => `<li><a href="${site}${to(l)}" data-to="${to(l)}" data-code="${l.code}" hreflang="${l.lang}" lang="${l.lang}"><b>${l.code}</b> ${esc(l.label)}</a></li>`).join('')}</ul></details></header>
+<header class="top"><span>Agent Orchestrator</span>${languageMenu(langs[0], langs, l => site + to(l), { more: l => ` data-to="${to(l)}" data-code="${l.code}"`, attributes: '' })}</header>
 <main>${langs.map(l => `
-<article lang="${l.lang}" data-code="${l.code}" data-title="${esc(title(l))}"><small>404</small><h1>${flow(l.lost.h)}</h1><p>${flow(l.lost.p)}</p><a class="home" href="${site}${to(l)}" data-to="${to(l)}">${esc(l.lost.home)}</a></article>`).join('')}
+<article lang="${l.lang}" data-code="${l.code}" data-title="${esc(title(l))}" data-hint="${esc(l.langs)}"><small>404</small><h1>${flow(l.lost.h)}</h1><p>${flow(l.lost.p)}</p><a class="home" href="${site}${to(l)}" data-to="${to(l)}">${esc(l.lost.home)}</a></article>`).join('')}
 </main>
 ${scene()}
 </body>

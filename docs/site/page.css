@@ -31,9 +31,48 @@ svg text { font-family: var(--cond); font-weight: 700; }
 .roll { font-size: 31px; letter-spacing: .01em; }
 .nm { font-size: 19px; fill: #143d3a; }
 .sb { font: 600 14px var(--sans); fill: #143d3a; }
+/* Layout every language menu shares. No colour, border, corner, font or shadow: those are the site's.
+   What it fixes is alignment: the list starts and ends on the button's edge, every name starts on one line,
+   and the name sits in the middle of the button whatever its script. */
+.lang-menu { position: relative; width: max-content; }
+.lang-menu summary { position: relative; display: flex; align-items: center; justify-content: center; gap: .5em; min-height: var(--lang-button, 44px); min-width: var(--lang-button, 44px);
+  box-sizing: border-box; cursor: pointer; list-style: none; user-select: none; white-space: nowrap; line-height: 1.2; -webkit-tap-highlight-color: transparent; }
+/* --lang-button is the height of the controls beside it. A finger always gets 44 px, however low the button is drawn. */
+.lang-menu summary::before { content: ""; position: absolute; inset: min(0px, calc((var(--lang-button, 44px) - 44px) / 2)) 0; }
+.lang-menu summary::-webkit-details-marker { display: none; }
+.lang-now, .lang-code { text-box: trim-both cap alphabetic; } /* the middle of the letters, not of the line around them */
+.lang-sign { flex: none; width: 1.25em; height: 1.25em; }
+.lang-list { position: absolute; z-index: 50; inset: calc(100% + var(--lang-gap, 6px)) 0 auto auto; box-sizing: border-box; min-width: 100%;
+  width: max-content; max-width: calc(100vw - 16px); margin: 0; padding: 0; list-style: none; overflow: auto; overscroll-behavior: contain; }
+.lang-menu[data-align=start] .lang-list { inset-inline: 0 auto; }
+.lang-menu[data-side=up] .lang-list { inset-block: auto calc(100% + var(--lang-gap, 6px)); }
+.lang-list a { display: flex; align-items: center; min-height: 44px; box-sizing: border-box; color: inherit; text-decoration: none; white-space: nowrap; line-height: 1.2; }
+/* The purpose of the button, for a screen reader only. */
+.lang-hint { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* The language menu: the sign on the roof of the bus, and its route. The bus stands at the language in use.
+   Behaviour and layout are langswitch.js and langswitch.css, shared by several sites and never edited here. */
+.lang-menu { --lang-button: 44px; --lang-gap: 6px; flex: none; color: #143d3a; font: 600 18px/1.2 Barlow, "Names ja", "Names zh", sans-serif; }
+.lang-menu :lang(ja) { font-family: Barlow, "Names ja", "Hiragino Sans", "Yu Gothic UI", Meiryo, sans-serif; }
+.lang-menu :lang(zh-Hant) { font-family: Barlow, "Names zh", "Microsoft JhengHei UI", "PingFang TC", sans-serif; }
+.lang-menu summary { padding: 0 12px; border: 4px solid #143d3a; border-radius: 9px; background: #0c2725; color: #ffd98a; }
+.lang-menu summary:hover { background: #143d3a; }
+.lang-sign { width: 21px; height: 21px; }
+.lang-list { min-width: 184px; border: 4px solid #143d3a; border-radius: 9px; background: #fffaec; }
+.lang-list a { position: relative; min-height: 48px; padding: 0 18px 0 66px; }
+.lang-list a::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 50px; box-sizing: border-box; border-right: 4px solid #143d3a; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='5.8' fill='%23fffaec' stroke='%23143d3a' stroke-width='3'/%3E%3C/svg%3E") center / 16px no-repeat, linear-gradient(#fffaec 0 0) center top -7px / 3px 14px no-repeat, #5a3f94; }
+.lang-list a:hover { background: #ffe9b0; }
+.lang-list [aria-current] { background: #a5e08c; }
+.lang-list [aria-current]::after { content: ""; position: absolute; left: 6px; top: 5px; width: 34px; height: 36px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 36'%3E%3Cpath d='M7 29h6v5H7zM21 29h6v5h-6z' fill='%23143d3a'/%3E%3Crect x='3.5' y='3.5' width='27' height='26' rx='6' fill='%23ee5628' stroke='%23143d3a' stroke-width='3'/%3E%3Cpath d='M8 9h18v9H8z' fill='%23ffe2a0' stroke='%23143d3a' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath d='M11 6h12' stroke='%23ffe2a0' stroke-width='2'/%3E%3Ccircle cx='9.5' cy='24' r='2.4' fill='%23fffaec'/%3E%3Ccircle cx='24.5' cy='24' r='2.4' fill='%23fffaec'/%3E%3C/svg%3E") center / contain no-repeat; }
+.lang-menu :focus-visible { outline: 3px solid #ee5628; outline-offset: 2px; }
+.lang-list :focus-visible { outline-offset: -4px; }
+@media (prefers-reduced-motion: no-preference) { .lang-list [aria-current]::after { animation: pull-in .5s cubic-bezier(.2, .8, .3, 1); } }
+@keyframes pull-in { from { transform: translateY(-46px); } }
+@media (forced-colors: active) { .lang-list [aria-current] { outline: 2px solid; outline-offset: -4px; } }
 
 /* ── The public page ── */
 @font-face { font-family: "Noto TC"; font-weight: 500 900; font-display: swap; src: url(fonts/noto-tc.woff2) format("woff2"); }
+@font-face { font-family: "Names ja"; font-weight: 100 900; font-display: swap; src: url(fonts/names-ja.woff2) format("woff2"); } /* the names in the language menu, 5 KB */
+@font-face { font-family: "Names zh"; font-weight: 100 900; font-display: swap; src: url(fonts/names-zh.woff2) format("woff2"); }
 @font-face { font-family: "Noto JP"; font-weight: 500 900; font-display: swap; src: url(fonts/noto-jp.woff2) format("woff2"); }
 :root { --cjk: "Noto TC", "Microsoft JhengHei UI", "PingFang TC"; --pad: clamp(20px, 5vw, 72px); --big: clamp(2.5rem, 5.6vw, 5rem); }
 :root:lang(ja) { --cjk: "Noto JP", "Yu Gothic UI", "Hiragino Sans"; }
@@ -54,9 +93,7 @@ button, input { font: inherit; color: inherit; } button, summary { cursor: point
 .paper-defs { position: absolute; width: 0; height: 0; } svg { display: block; max-width: 100%; }
 
 .top { position: absolute; z-index: 5; inset: 0 0 auto; display: flex; justify-content: space-between; align-items: center; padding: 16px var(--pad); }
-.who { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 22px; min-width: 0; } .name { font: 800 1.35rem/1 var(--cond); text-decoration: none; padding: 12px 0; } .tag { font-size: 1rem; line-height: 1.35; font-weight: 600; } .langs { flex: none; }
-.langs { position: relative; } .langs summary { list-style: none; background: #143d3a; color: #fffaec; border-radius: 99px; padding: 9px 20px; min-height: 44px; font-weight: 700; line-height: 26px; } .langs summary::-webkit-details-marker { display: none; }
-.langs ul { position: absolute; right: 0; top: calc(100% + 8px); margin: 0; padding: 8px; list-style: none; background: #fffaec; border-radius: 18px; min-width: 178px; } .langs a { display: flex; align-items: center; white-space: nowrap; min-height: 44px; line-height: 1.3; padding: 9px 16px; border-radius: 12px; text-decoration: none; } .langs a:hover { background: #c6ea9f; } .langs [aria-current] { font-weight: 700; } .langs [aria-current]::after { content: ""; width: 7px; height: 13px; margin: 0 4px 4px auto; border: solid; border-width: 0 3px 3px 0; rotate: 45deg; translate: 8px 0; } .langs .code { min-width: 2em; font-weight: 700; } .langs summary::after { content: ""; display: inline-block; width: 8px; height: 8px; margin: 0 0 3px 10px; border: solid; border-width: 0 3px 3px 0; rotate: 45deg; }
+.who { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 22px; min-width: 0; } .name { font: 800 1.35rem/1 var(--cond); text-decoration: none; padding: 12px 0; } .tag { font-size: 1rem; line-height: 1.35; font-weight: 600; }
 
 /* The stop */
 .hero { position: relative; background: var(--bg); }
@@ -126,7 +163,7 @@ main > section { position: relative; } .in { padding: 72px var(--pad) 128px; max
 .driver summary { font: 700 1.5rem/1.35 var(--cond); padding: 18px 44px 18px 0; list-style: none; position: relative; } .driver summary::after { content: ""; position: absolute; right: 8px; top: 24px; width: 13px; height: 13px; border: solid #ffbf80; border-width: 0 4px 4px 0; rotate: 45deg; transition: rotate .2s; } .driver [open] summary::after { rotate: 225deg; top: 32px; } .driver details p { padding: 0 44px 22px 0; }
 .now { --here: #ffb287; } .now .in { padding-bottom: 60px; } .now .in > p { margin-top: 20px; max-width: 36em; } .source { margin-top: 30px; max-width: 760px; } .source summary { padding: 10px 0; text-decoration: underline; text-underline-offset: .25em; } .source p { margin: 10px 0; } pre { background: #0b2725; color: #d6ecc0; border-radius: 16px; padding: 20px 24px; font: 500 1rem/1.8 var(--mono); overflow-x: auto; margin: 16px 0; }
 .leaving { background: #ffb287; } .leaving svg { width: 100%; height: clamp(230px, 29vw, 420px); }
-footer { background: #5a3a78; color: #fff4df; padding: 34px var(--pad) 90px; font-size: .95rem; display: grid; gap: 8px; } footer p { max-width: 46em; } footer .langs { justify-self: start; margin-top: 14px; color: #143d3a; } footer .langs summary { background: #fff4df; color: #143d3a; } footer .langs ul { left: 0; right: auto; top: auto; bottom: calc(100% + 8px); }
+footer { background: #5a3a78; color: #fff4df; padding: 34px var(--pad) 90px; font-size: .95rem; display: grid; gap: 8px; } footer p { max-width: 46em; } footer .lang-menu { justify-self: start; margin-top: 14px; } footer .lang-list { inset-block: auto calc(100% + var(--lang-gap)); }
 .corner { position: fixed; right: 18px; bottom: 0; width: 210px; border: 0; background: none; padding: 0; z-index: 6; } .corner svg { width: 100%; }
 
 @media (max-width: 900px) {
@@ -142,11 +179,11 @@ footer { background: #5a3a78; color: #fff4df; padding: 34px var(--pad) 90px; fon
 }
 @media (max-width: 350px) { .words { top: 6.6rem; } .scene { height: max(736px, 82svh); } }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition: none !important; animation: none !important; } }
-@media (forced-colors: active) { .btn, .go, .pick button, .tty button, .day button, .open-it summary, .langs summary, .langs ul { border: 2px solid ButtonBorder; } .front input, .heard, .paper { border: 2px solid; } .edge { display: none; } [aria-pressed="true"], .road li.now::before { forced-color-adjust: none; background: Highlight !important; color: HighlightText !important; } .road li.past::before { forced-color-adjust: none; background: CanvasText; border-color: CanvasText; } .road li::after { background: CanvasText; } }
+@media (forced-colors: active) { .btn, .go, .pick button, .tty button, .day button, .open-it summary, .lang-menu summary, .lang-list { border: 2px solid ButtonBorder; } .front input, .heard, .paper { border: 2px solid; } .edge { display: none; } [aria-pressed="true"], .road li.now::before { forced-color-adjust: none; background: Highlight !important; color: HighlightText !important; } .road li.past::before { forced-color-adjust: none; background: CanvasText; border-color: CanvasText; } .road li::after { background: CanvasText; } }
 /* On paper: ink on white, what needs a finger left out */
 @media print {
   @page { margin: 16mm; }
   body, .desk, .five, .driver, footer { color: #111; background: #fff; } main > section, .band, .hero { background: #fff; }
-  .langs, .skip, .edge, .bubble, .go, .band, .corner, .clock, .pick, .front, .leaving, .btn, .open-it summary, .shot a span, #put { display: none !important; }
+  .lang-menu, .skip, .edge, .bubble, .go, .band, .corner, .clock, .pick, .front, .leaving, .btn, .open-it summary, .shot a span, #put { display: none !important; }
   .scene { height: 90mm; } #five-pic { height: auto; } .peek { display: none; } .lines, pre { color: #111; background: none; min-height: 0; } .ttys, .days { grid-template-columns: repeat(3, 1fr); gap: 5mm; margin-top: 5mm; } .in { padding: 8mm 0; } h1, h2 { break-after: avoid; font-size: 24pt; } .shot, .tty, .day, .ears { break-inside: avoid; } .shot { grid-template-columns: 1fr; }
 }
