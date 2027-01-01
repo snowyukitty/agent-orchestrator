@@ -5,7 +5,7 @@
 .lang-menu summary { position: relative; display: flex; align-items: center; justify-content: center; gap: .5em; min-height: var(--lang-button, 44px); min-width: var(--lang-button, 44px);
   box-sizing: border-box; cursor: pointer; list-style: none; user-select: none; white-space: nowrap; line-height: 1.2; -webkit-tap-highlight-color: transparent; }
 /* --lang-button is the height of the controls beside it. A finger always gets 44 px, however low the button is drawn. */
-.lang-menu summary::before { content: ""; position: absolute; inset: min(0px, calc((var(--lang-button, 44px) - 44px) / 2)) 0; }
+.lang-menu summary::before { content: ""; position: absolute; inset: 50% 0 auto; height: max(100%, 44px); transform: translateY(-50%); } /* from the middle, so that a border does not eat into it */
 .lang-menu summary::-webkit-details-marker { display: none; }
 .lang-now, .lang-code { text-box: trim-both cap alphabetic; } /* the middle of the letters, not of the line around them */
 .lang-sign { flex: none; width: 1.25em; height: 1.25em; }
