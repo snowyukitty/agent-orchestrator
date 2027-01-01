@@ -52,8 +52,8 @@
     "sortablejs": "^1.15.6"
   },
   "overrides": {
-    "glob": "^14.0.3",
-    "minimatch": "^11.0.3"
+    "glob": "^15.0.21",
+    "minimatch": "^11.0.33"
   },
   "allowScripts": {
     "electron@43.4.1": true,
