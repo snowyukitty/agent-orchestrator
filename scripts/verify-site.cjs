@@ -103,8 +103,8 @@ async function leave([to, section]) {
 /** Runs in the page that arrives. */
 async function arrive([section]) {
   const rest = ms => new Promise(done => realTimeout(done, ms)); await document.fonts.ready; await rest(1500);
-  const seats = [...document.getElementById('passing').content.querySelectorAll('[data-rider]')].map(seat => seat.dataset.rider).join();
-  return { lang: document.documentElement.lang, top: document.querySelector(`${section} h2`).getBoundingClientRect().top, left: document.querySelectorAll('#stage .actor').length, seats, name: document.getElementById('passing').content.querySelector('text').textContent, now: document.querySelector('.lang-now').textContent, over: document.querySelectorAll('.lang-light').length };
+  const seats = [...document.getElementById('coming').content.querySelectorAll('[data-rider]')].map(seat => seat.dataset.rider).sort().join();
+  return { lang: document.documentElement.lang, top: document.querySelector(`${section} h2`).getBoundingClientRect().top, left: document.querySelectorAll('#stage .actor').length, seats, name: document.getElementById('coming').content.querySelector('text').textContent, now: document.querySelector('.lang-now').textContent, over: document.querySelectorAll('.lang-light').length };
 }
 /** Runs in the page for an address that does not exist. */
 async function astray() {
@@ -156,7 +156,7 @@ app.whenReady().then(async () => {
       await window.loadURL(base + from); const gone = new Promise(done => page.once('did-finish-load', done)), top = await page.executeJavaScript(`(${leave})(${JSON.stringify([to, section])})`, true);
       await gone; const seen = await page.executeJavaScript(`(${arrive})(${JSON.stringify([section])})`, true);
       if (seen.lang !== to) problems.push(['another language than chosen', seen.lang]); if (Math.abs(seen.top - top) > 24) problems.push(['the reader lost their place', `${Math.round(top)} to ${Math.round(seen.top)}`]);
-      if (seen.left) problems.push(['the frog was put out of the bus', seen.left]); if (seen.seats !== 'sheep,beaver,frog' || seen.name !== seen.now) problems.push(['the bus that drives past is not this one', `${seen.seats} ${seen.name}`]); if (seen.over) problems.push(['the bus did not drive on']);
+      if (seen.left) problems.push(['the frog was put out of the bus', seen.left]); if (seen.seats !== 'beaver,frog,sheep' || seen.name !== seen.now) problems.push(['the bus that comes is not this one', `${seen.seats} ${seen.name}`]); if (seen.over) problems.push(['the bus did not drive on']);
     } catch (error) { problems.push(['the change did not finish', error.message]); }
     window.destroy(); if (problems.length) bad += 1;
     console.log(`${problems.length ? '✗' : '✓'} ${width}×${height} to ${to}, at ${section}`); for (const [what, detail = ''] of problems) console.log(`    ${what} (${detail})`);

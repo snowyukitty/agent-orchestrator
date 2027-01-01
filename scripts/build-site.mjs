@@ -121,7 +121,7 @@ npm run sample</pre><p><a href="${REPO}/blob/main/docs/getting-started.md">${esc
 <footer><p><a href="${MAKER}">${esc(wordsFor(c.lang).madeBy)}</a></p><p>${flow(wordsFor(c.lang).unaffiliated)}</p><p>${flow(c.foot.fonts)}</p><p>${flow(c.foot.none)}</p><p>${flow(c.foot.entry)}</p>${langs(' data-align="start"')}</footer>
 <button class="corner" id="corner" type="button" aria-label="${esc(c.corner)}" hidden><svg aria-hidden="true"></svg></button>
 <script type="application/json" id="copy">${JSON.stringify(copy).replace(/</g, '\\u003c')}</script>
-<template id="passing">${pic.passing(c)}</template>
+<template id="coming">${pic.coming(c)}</template>
 <i id="page-end" hidden></i>
 </body>
 </html>

@@ -1,14 +1,21 @@
-/* After the choice: the bus drives past, so near that it fills the window, and behind it the page is in the other language.
-   The edge between the two pages is always behind the bus. crossing.js keeps the reader's place and makes the layer; start.js puts the bus in it. */
-@property --lang-seam { syntax: "<length>"; inherits: true; initial-value: 0px; }
-.lang-crossing { --bus-tall: 104lvh; --bus-long: calc(var(--bus-tall) * 578 / 214); --bus-time: 1.7s;
-  --bus-gait: linear(0, 0.1, 0.195, 0.279, 0.349, 0.404, 0.445, 0.475, 0.5, 0.525, 0.555, 0.596, 0.651, 0.721, 0.805, 0.9, 1); }
-.lang-light { inset: -2lvh auto auto 0 !important; width: var(--bus-long); height: var(--bus-tall); } .lang-light svg { width: 100%; height: 100%; max-width: none; }
-.lang-light text { font-family: "Barlow Condensed", "Names ja", "Names zh", sans-serif; } .lang-light .wheel { transform-box: fill-box; transform-origin: center; animation: lang-wheel .55s linear infinite; }
-.lang-crossing .lang-list { view-transition-name: none !important; } .lang-leaving .lang-list [aria-current]::after { animation: none; }
+/* After the choice: the bus that stands in the menu leaves its stop and comes to the reader. Its windscreen shows the page in the other language;
+   everybody aboard ducks, and the reader is through. One clock on :root moves the bus and cuts the new page, so the glass and the page never part.
+   crossing.js keeps the reader's place and makes the layer; start.js puts the bus in it. */
+@property --bus { syntax: "<length>"; inherits: true; initial-value: 36px; } /* its height */
+@property --glass-x { syntax: "<length>"; inherits: true; initial-value: 0px; } @property --glass-y { syntax: "<length>"; inherits: true; initial-value: 0px; } /* the middle of the windscreen, in the window */
+@property --duck { syntax: "<number>"; inherits: true; initial-value: 0; } @property --lit { syntax: "<number>"; inherits: true; initial-value: 1; }
+:root { --bus-time: 1.7s; }
+:root:has(> body > .lang-light) { animation: bus-comes var(--bus-time) both; }
+@keyframes bus-comes {
+  0% { --bus: 38px; --glass-x: calc(var(--lang-x) + 23px); --glass-y: calc(var(--lang-y) - 4px); --duck: 0; --lit: 1; animation-timing-function: cubic-bezier(.3, 0, .15, 1); }
+  42% { --bus: min(72vh, 98vw); --glass-x: 50vw; --glass-y: 44vh; --duck: 0; --lit: 1; animation-timing-function: linear; }
+  64% { --bus: min(80vh, 110vw); --glass-x: 50vw; --glass-y: 45vh; --duck: 0; --lit: 0; animation-timing-function: cubic-bezier(.6, .04, .9, .5); }
+  100% { --bus: max(170vw, 370vh); --glass-x: 50vw; --glass-y: 50vh; --duck: 1; --lit: 0; }
+}
+.lang-light { overflow: hidden; } .lang-light svg { position: absolute; max-width: none; height: var(--bus); width: calc(var(--bus) * 340 / 360); left: calc(var(--glass-x) - var(--bus) * 170 / 360); top: calc(var(--glass-y) - var(--bus) * 150 / 360); }
+.lang-light text { font-family: "Barlow Condensed", "Names ja", "Names zh", sans-serif; } .lang-light .glow { opacity: var(--lit); } .lang-light .riders { transform: translateY(calc(var(--duck) * 400px)); }
+.lang-crossing .lang-list { view-transition-name: none !important; } .lang-leaving .lang-list [aria-current]::after { visibility: hidden; } /* it has left its stop */
 .lang-crossing::view-transition-group(root), .lang-crossing::view-transition-old(root), .lang-crossing::view-transition-new(root), .lang-crossing::view-transition-new(lang-light) { animation: none; mix-blend-mode: normal; }
-.lang-crossing::view-transition-new(root) { animation: lang-seam var(--bus-time) var(--bus-gait) both; mask-image: linear-gradient(90deg, #000 var(--lang-seam), #0000 0); }
-.lang-crossing::view-transition-group(lang-light) { animation: lang-bus var(--bus-time) var(--bus-gait) both; }
-@keyframes lang-wheel { to { transform: rotate(1turn); } }
-@keyframes lang-bus { from { transform: translate(calc(-1 * var(--bus-long)), -2lvh); } to { transform: translate(100vw, -2lvh); } }
-@keyframes lang-seam { from { --lang-seam: calc(var(--bus-long) * -.56); } to { --lang-seam: calc(100vw + var(--bus-long) * .44); } }
+.lang-crossing::view-transition-new(root) { clip-path: inset(calc(var(--glass-y) - var(--bus) * 55 / 360) calc(100% - var(--glass-x) - var(--bus) * 110 / 360) calc(100% - var(--glass-y) - var(--bus) * 55 / 360) calc(var(--glass-x) - var(--bus) * 110 / 360) round calc(var(--bus) * 16 / 360)); }
+.lang-crossing::view-transition-group(lang-light) { animation: bus-clock var(--bus-time) both; }
+@keyframes bus-clock { from, to { opacity: 1; } }

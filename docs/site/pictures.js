@@ -34,14 +34,19 @@ export const road = (w, y, h = 90) => `<rect y="${y - 40}" width="${w}" height="
   + Array.from({ length: Math.ceil(w / 85) }, (_, i) => `<rect x="${i * 85 + 12}" y="${y + 40}" width="42" height="6" rx="3" fill="var(--dash)"/>`).join('');
 const bubble = (text, x, y, s = 1) => { const w = wide(text) * .86 + 40; return `<g transform="translate(${x} ${y}) scale(${s})"><path d="M ${16 - w / 2} -60 H ${w / 2 - 16} Q ${w / 2} -60 ${w / 2} -44 V -28 Q ${w / 2} -12 ${w / 2 - 16} -12 H 10 L -2 8 L -8 -12 H ${16 - w / 2} Q ${-w / 2} -12 ${-w / 2} -28 V -44 Q ${-w / 2} -60 ${16 - w / 2} -60 Z" fill="${P.cream}" stroke="${INK}" stroke-width="3.5"/><text y="-26" text-anchor="middle" font-size="27" fill="${INK}">${esc(text)}</text></g>`; };
 
-/** So near that the window holds only its side, from the roof to the road: it drives past while the page changes its language. */
-export const PASSING = { top: -219, tall: 214 };
-export function passing(c) {
-  const len = A.busLength(RIDERS.length), x = A.TAIL + RIDERS.length * A.WIN, cab = 'M 82 -190 H 138 Q 150 -190 153 -180 L 164 -126 H 82 Z';
-  const seats = RIDERS.map((r, i) => `<g transform="translate(${A.TAIL + i * A.WIN} 0)"><clipPath id="pp${i}"><rect x="5" y="-194" width="84" height="74" rx="12"/></clipPath><g clip-path="url(#pp${i})"><rect x="5" y="-194" width="84" height="74" rx="12" fill="var(--glass-off)"/><path d="M 24 -116 V -152 Q 24 -168 40 -168 H 54 Q 70 -168 70 -152 V -116 Z" fill="var(--seat)"/>`
-    + `<g data-rider="${r.id}"><rect x="5" y="-194" width="84" height="74" rx="12" fill="var(--glass)"/>${at(r.kind, r.tint, 47, -84, .92)}</g></g><rect x="5" y="-194" width="84" height="74" rx="12" fill="none" stroke="${INK}" stroke-width="4"/></g>`).join('');
-  return `<svg viewBox="-6 ${PASSING.top} ${len + 12} ${PASSING.tall}"><path d="M 14 -50 H ${len - 16} V 0 H 14 Z" fill="#2a1d4b"/>${A.busBody(len)}<g transform="translate(${x} 0)"><clipPath id="ppc"><path d="${cab}"/></clipPath><g clip-path="url(#ppc)"><g transform="translate(114 -92) scale(.8)">${A.animal('shell', P.apricot)}${cap}</g><ellipse cx="128" cy="-134" rx="17" ry="6" transform="rotate(-16 128 -134)" fill="none" stroke="${INK}" stroke-width="4.5"/></g><path d="${cab}" fill="none" stroke="${INK}" stroke-width="4"/>${A.door(0)}</g>${seats}`
-    + `<text x="${A.TAIL + RIDERS.length * A.WIN / 2}" y="-63" text-anchor="middle" font-size="44" fill="${INK}">${esc(c.label)}</text>${A.wheel(74)}${A.wheel(len - 66)}</svg>`;
+/** The little bus of the language menu, seen from the front and large: it comes to the reader, who looks out through its windscreen.
+    The glass is a hole at 60 95 220 110 of 340 x 360; menu/crossing.css cuts the new page to the same place. */
+export function coming(c) {
+  const glass = 'M 76 95 H 264 Q 280 95 280 111 V 189 Q 280 205 264 205 H 76 Q 60 205 60 189 V 111 Q 60 95 76 95 Z', lamp = x => A.el(x, 263, 23, 23, INK) + A.el(x, 263, 17, 17, P.cream) + A.el(x, 263, 9, 9, P.apricot), size = Math.min(44, 210 / (wide(c.label) / 31));
+  const rider = (body, x) => `<g transform="translate(${x} 240) scale(.8)">${body}</g>`;
+  const riders = RIDERS.map((r, i) => `<g data-rider="${r.id}">${rider(A.animal(r.kind, A.tint(r.tint)), [148, 196, 243][i])}</g>`).reverse().join('');
+  return `<svg viewBox="0 0 340 360"><path class="glow" d="${glass}" fill="var(--glass)"/><clipPath id="windscreen"><path d="${glass}"/></clipPath><g clip-path="url(#windscreen)"><g class="riders">${riders}${rider(A.animal('shell', P.apricot) + cap, 98)}</g></g>`
+    + `<path d="M 66 286 H 124 V 340 Q 124 350 114 350 H 76 Q 66 350 66 340 Z M 216 286 H 274 V 340 Q 274 350 264 350 H 226 Q 216 350 216 340 Z" fill="#2c2140"/>${A.ln('M 82 292 V 340 M 95 292 V 342 M 108 292 V 340 M 232 292 V 340 M 245 292 V 342 M 258 292 V 340', '#4a3c74', 3)}`
+    + `<path d="M 27 140 H 8 V 196 H 27 M 313 140 H 332 V 196 H 313" fill="${P.bus}" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/>`
+    + A.pa(`M 88 30 H 252 Q 312 30 312 90 V 282 Q 312 310 284 310 H 56 Q 28 310 28 282 V 90 Q 28 30 88 30 Z ${glass}`, P.bus, 'plumL', 'fill-rule="evenodd"').replace('pointer-events="none"', 'fill-rule="evenodd"') + `<path d="M 32 226 H 308 V 282 Q 308 306 284 306 H 56 Q 32 306 32 282 Z" fill="var(--skirt)"/>`
+    + `<path d="M 32 226 H 308 M 88 30 H 252 Q 312 30 312 90 V 282 Q 312 310 284 310 H 56 Q 28 310 28 282 V 90 Q 28 30 88 30 Z ${glass}" fill="none" stroke="${INK}" stroke-width="6.5" stroke-linejoin="round"/>`
+    + `<rect x="${170 - 125}" y="6" width="250" height="68" rx="15" fill="${INK}"/><rect x="53" y="14" width="234" height="52" rx="10" fill="#0b2523"/><text x="170" y="${40 + size * .36}" text-anchor="middle" font-size="${size.toFixed(1)}" fill="#ffd59a">${esc(c.label)}</text>`
+    + `${lamp(74)}${lamp(266)}${A.ln('M 120 252 H 220 M 120 268 H 220', INK, 6)}<rect x="18" y="292" width="304" height="22" rx="11" fill="${INK}"/></svg>`;
 }
 
 /** Two are back, the frog is not. The page without a script, the card, the poster. */

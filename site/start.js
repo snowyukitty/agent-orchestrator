@@ -9,8 +9,10 @@ addEventListener('click', (event) => {
   if (link) try { localStorage.setItem('agent-orchestrator.lang', link.hreflang.split('-')[0]); } catch { /* the link still works */ }
 }, true);
 
-// The bus drives past while the page changes its language (crossing.js). In its windows: whoever page.js says is aboard.
+// The bus of the menu comes to the reader, who looks out through it at the other language (crossing.js). Behind its
+// windscreen: whoever page.js said is aboard. Read here, before page.js throws the note away.
+let aboard; try { aboard = JSON.parse(sessionStorage.getItem('agent-orchestrator.aboard')); } catch { /* then everybody rides */ }
 document.addEventListener('langcrossing', ({ detail: { light } }) => {
-  light.append(document.getElementById('passing').content.cloneNode(true));
-  try { const aboard = JSON.parse(sessionStorage.getItem('agent-orchestrator.aboard')); if (aboard) for (const seat of light.querySelectorAll('[data-rider]')) if (!aboard.includes(seat.dataset.rider)) seat.remove(); } catch { /* then everybody rides */ }
+  light.append(document.getElementById('coming').content.cloneNode(true));
+  if (aboard) for (const seat of light.querySelectorAll('[data-rider]')) if (!aboard.includes(seat.dataset.rider)) seat.remove();
 });
