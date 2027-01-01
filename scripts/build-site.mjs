@@ -64,6 +64,7 @@ ${LANGS.map(l => `<link rel="alternate" hreflang="${l.lang}" href="${SITE}${l.di
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="${up}site/page.css">
 ${c.dir ? '' : '<script src="site/entry.js"></script>\n'}<script src="${up}site/start.js"></script>
+<script src="${up}site/crossing.js" data-ahead="no"></script>
 <script src="${up}site/langswitch.js" defer></script>
 <script type="module" src="${up}site/page.js"></script>
 </head>`;
@@ -120,6 +121,8 @@ npm run sample</pre><p><a href="${REPO}/blob/main/docs/getting-started.md">${esc
 <footer><p><a href="${MAKER}">${esc(wordsFor(c.lang).madeBy)}</a></p><p>${flow(wordsFor(c.lang).unaffiliated)}</p><p>${flow(c.foot.fonts)}</p><p>${flow(c.foot.none)}</p><p>${flow(c.foot.entry)}</p>${langs(' data-align="start"')}</footer>
 <button class="corner" id="corner" type="button" aria-label="${esc(c.corner)}" hidden><svg aria-hidden="true"></svg></button>
 <script type="application/json" id="copy">${JSON.stringify(copy).replace(/</g, '\\u003c')}</script>
+<template id="passing">${pic.passing(c)}</template>
+<i id="page-end" hidden></i>
 </body>
 </html>
 `;
@@ -129,9 +132,9 @@ export function build() {
   const out = new Map();
   for (const c of LANGS) out.set(path.join(c.dir, 'index.html'), Buffer.from(page(c).replaceAll('url(#sp-hill)', 'url(#sp-still)')));
   for (const [from, to] of Object.entries(SHARED)) out.set(`site/${to}`, Buffer.from(text(`src/js/${from}`).replace(/(from '\.[^']*)\.mjs'/g, "$1.js'")));
-  for (const [from, to] of [['page.js', 'page.js'], ['pictures.mjs', 'pictures.js'], ['marks.mjs', 'marks.js'], ['start.js', 'start.js'], ['entry.js', 'entry.js'], ['menu/langswitch.js', 'langswitch.js']]) out.set(`site/${to}`, Buffer.from(text(`site/${from}`).replaceAll('../src/js/', './').replace(/(from '\.[^']*)\.mjs'/g, "$1.js'")));
+  for (const [from, to] of [['page.js', 'page.js'], ['pictures.mjs', 'pictures.js'], ['marks.mjs', 'marks.js'], ['start.js', 'start.js'], ['entry.js', 'entry.js'], ['menu/langswitch.js', 'langswitch.js'], ['menu/crossing.js', 'crossing.js']]) out.set(`site/${to}`, Buffer.from(text(`site/${from}`).replaceAll('../src/js/', './').replace(/(from '\.[^']*)\.mjs'/g, "$1.js'")));
   // The colours and letters of the window come first; the page adds to them.
-  out.set('site/page.css', Buffer.from(text('src/styles/tokens.css').replaceAll('../fonts/', 'fonts/').replaceAll('format("woff2");', 'format("woff2"); font-display: swap;') + text('site/menu/langswitch.css') + text('site/menu/route.css') + text('site/page.css')));
+  out.set('site/page.css', Buffer.from(text('src/styles/tokens.css').replaceAll('../fonts/', 'fonts/').replaceAll('format("woff2");', 'format("woff2"); font-display: swap;') + text('site/menu/langswitch.css') + text('site/menu/route.css') + text('site/menu/crossing.css') + text('site/page.css')));
   for (const font of FONTS) out.set(`site/fonts/${font}.woff2`, read(`src/fonts/${font}.woff2`));
   out.set('site/fonts/OFL-Barlow.txt', Buffer.from(text('src/fonts/OFL-Barlow.txt')));
   for (const file of ['noto-tc.woff2', 'noto-jp.woff2', 'names-ja.woff2', 'names-zh.woff2', 'OFL-Noto.txt']) out.set(`site/fonts/${file}`, file.endsWith('.txt') ? Buffer.from(text(`site/fonts/${file}`)) : read(`site/fonts/${file}`));

@@ -91,6 +91,21 @@ async function ride() {
   for (const el of all('button, .bar, .heard, h1, h2')) if (el.getClientRects().length && el.scrollWidth > el.clientWidth + 1) say('text is cut off', el.textContent.slice(0, 20));
   return { wrong: [...wrong], heads: seen.size, start, late, sign };
 }
+/** Runs in the page: put the frog on the bus, read on, and choose another language. */
+async function leave([to, section]) {
+  const rest = ms => new Promise(done => realTimeout(done, ms)), $ = sel => document.querySelector(sel);
+  for (let i = 0; i < 100 && !$('#stage .actor'); i++) await rest(100); await document.fonts.ready; await rest(500);
+  const actor = $('#stage .actor'), at = actor.getBoundingClientRect(), o = { bubbles: true, pointerId: 1, button: 0, clientX: at.x + at.width / 2, clientY: at.y + at.height / 2 };
+  $('#stage').setPointerCapture = () => {}; actor.dispatchEvent(new PointerEvent('pointerdown', o)); $('#stage').dispatchEvent(new PointerEvent('pointerup', o)); await rest(1200);
+  const head = $(`${section} h2`); scrollTo({ top: scrollY + head.getBoundingClientRect().top - innerHeight * .4 + 4, behavior: 'instant' }); await rest(200);
+  const top = head.getBoundingClientRect().top; realTimeout(() => $(`header .lang-menu a[hreflang="${to}"]`).click(), 50); return top;
+}
+/** Runs in the page that arrives. */
+async function arrive([section]) {
+  const rest = ms => new Promise(done => realTimeout(done, ms)); await document.fonts.ready; await rest(1500);
+  const seats = [...document.getElementById('passing').content.querySelectorAll('[data-rider]')].map(seat => seat.dataset.rider).join();
+  return { lang: document.documentElement.lang, top: document.querySelector(`${section} h2`).getBoundingClientRect().top, left: document.querySelectorAll('#stage .actor').length, seats, name: document.getElementById('passing').content.querySelector('text').textContent, now: document.querySelector('.lang-now').textContent, over: document.querySelectorAll('.lang-light').length };
+}
 /** Runs in the page for an address that does not exist. */
 async function astray() {
   const wrong = [], say = (what, detail = '') => wrong.push([what, detail]), box = el => el.getBoundingClientRect(); await document.fonts.ready;
@@ -132,6 +147,20 @@ app.whenReady().then(async () => {
     console.log(`${problems.length ? '✗' : '✓'} ${lang} ${width}×${height}${seen.heads ? `: ${seen.heads} headlines` : ''}`); for (const [what, detail] of problems) console.log(`    ${what}${detail === '' ? '' : ` (${detail})`}`);
   };
   await Promise.all(Array.from({ length: 4 }, async () => { while (jobs.length) await one(jobs.shift()); }));
+  // Another language: the same paragraph at the same height, and nobody put out of the bus.
+  for (const [width, height, from, to, section] of [[1280, 900, '', 'ja', '#parcel'], [390, 844, 'ja/', 'zh-Hant', '#desk'], [390, 844, 'zh-Hant/', 'en', '#runs']]) {
+    const window = new BrowserWindow({ width, height, show: false, frame: false, webPreferences: { offscreen: true, sandbox: true } }), { webContents: page } = window, problems = [];
+    try {
+      await window.loadURL('about:blank'); page.debugger.attach('1.3'); await page.debugger.sendCommand('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+      await page.debugger.sendCommand('Page.enable'); await page.debugger.sendCommand('Page.addScriptToEvaluateOnNewDocument', { source: HURRY });
+      await window.loadURL(base + from); const gone = new Promise(done => page.once('did-finish-load', done)), top = await page.executeJavaScript(`(${leave})(${JSON.stringify([to, section])})`, true);
+      await gone; const seen = await page.executeJavaScript(`(${arrive})(${JSON.stringify([section])})`, true);
+      if (seen.lang !== to) problems.push(['another language than chosen', seen.lang]); if (Math.abs(seen.top - top) > 24) problems.push(['the reader lost their place', `${Math.round(top)} to ${Math.round(seen.top)}`]);
+      if (seen.left) problems.push(['the frog was put out of the bus', seen.left]); if (seen.seats !== 'sheep,beaver,frog' || seen.name !== seen.now) problems.push(['the bus that drives past is not this one', `${seen.seats} ${seen.name}`]); if (seen.over) problems.push(['the bus did not drive on']);
+    } catch (error) { problems.push(['the change did not finish', error.message]); }
+    window.destroy(); if (problems.length) bad += 1;
+    console.log(`${problems.length ? '✗' : '✓'} ${width}×${height} to ${to}, at ${section}`); for (const [what, detail = ''] of problems) console.log(`    ${what} (${detail})`);
+  }
   for (const [size, at, lang, home] of [[[1280, 720], 'agent-orchestrator/a/b/c', 'en', '/agent-orchestrator/?lang=en'], [[360, 740], 'agent-orchestrator/ja/deep/er/', 'ja', '/agent-orchestrator/ja/'], [[390, 844], 'zh-Hant/nothing', 'zh-Hant', '/zh-Hant/'], [[740, 360], 'ja/nothing', 'ja', '/ja/'], [[320, 640], 'nothing.html', 'en', '/?lang=en']]) {
     const window = new BrowserWindow({ width: size[0], height: size[1], show: false, frame: false, webPreferences: { offscreen: true, sandbox: true } }), problems = [];
     try {

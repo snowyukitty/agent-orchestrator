@@ -15,16 +15,26 @@
   const links = m => [...m.querySelectorAll('.lang-list a[hreflang]')];
   const menus = () => document.querySelectorAll('.lang-menu[open]');
 
+  // Move the focus without moving the page. A browser counts anything under scroll-padding as covered, a button in a sticky bar too,
+  // and would scroll the page to uncover it. So the list scrolls by itself, and the page only when the target is out of the window.
+  function focus(e) {
+    const l = e.closest('.lang-list'), r = e.getBoundingClientRect(), b = l?.getBoundingClientRect();
+    if (l) l.scrollTop += Math.min(0, r.top - b.top) + Math.max(0, r.bottom - b.bottom);
+    e.focus({ preventScroll: true });
+    const { top, bottom } = e.getBoundingClientRect();
+    if (top < 0 || bottom > innerHeight) e.scrollIntoView({ block: 'nearest' });
+  }
+
   function close(m, back) {
     if (!m.open) return;
     m.open = false;
-    if (back) button(m).focus();
+    if (back) focus(button(m));
   }
 
   // Slide sideways, open upwards, or scroll, whichever keeps every language in reach.
   function place(m) {
     const l = list(m);
-    delete m.dataset.side; l.style.translate = l.style.maxHeight = '';
+    delete m.dataset.side; l.style.translate = l.style.maxHeight = l.style.overflowY = '';
     let r = l.getBoundingClientRect();
     const wide = document.documentElement.clientWidth, b = button(m).getBoundingClientRect();
     const slide = r.left < EDGE ? EDGE - r.left : Math.min(0, wide - EDGE - r.right);
@@ -32,7 +42,9 @@
     if (r.bottom <= innerHeight - EDGE || b.bottom < 0 || b.top > innerHeight) return;
     if (b.top > innerHeight - b.bottom) { m.dataset.side = 'up'; r = l.getBoundingClientRect(); }
     const room = m.dataset.side ? r.bottom - EDGE : innerHeight - EDGE - r.top;
-    if (r.height > room) l.style.maxHeight = `${Math.max(132, Math.floor(room))}px`; // never less than three rows
+    if (r.height <= room) return;
+    l.style.maxHeight = `${Math.max(132, Math.floor(room))}px`; // never less than three rows
+    l.style.overflowY = 'auto'; // also where the site lets a drawing stick out of its list
   }
 
   // Say which language is on: in the list, and on the button.
@@ -60,8 +72,8 @@
     const all = links(m), at = all.indexOf(document.activeElement);
     if (at < 0 && !e.key.startsWith('Arrow')) return;
     e.preventDefault();
-    if (at < 0) { m.open = true; return (all.find(a => a.hasAttribute('aria-current')) || all[0]).focus(); }
-    all[{ Home: 0, End: all.length - 1, ArrowDown: (at + 1) % all.length, ArrowUp: (at + all.length - 1) % all.length }[e.key]].focus();
+    if (at < 0) { m.open = true; return focus(all.find(a => a.hasAttribute('aria-current')) || all[0]); }
+    focus(all[{ Home: 0, End: all.length - 1, ArrowDown: (at + 1) % all.length, ArrowUp: (at + all.length - 1) % all.length }[e.key]]);
   });
 
   document.addEventListener('click', e => {

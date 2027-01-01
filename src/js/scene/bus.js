@@ -15,7 +15,7 @@ export const SEATS = 12;
 export const columnsFor = (n, one = ONE_DECK) => (n > one ? Math.ceil(Math.min(n, SEATS) / 2) : Math.max(n, 0));
 
 let uid = 0;
-const cap = `<g>${pa('M -23 -100 C -22 -116 22 -116 23 -100 Q 0 -107 -23 -100 Z', INK)}${pa('M -25 -101 Q 0 -112 25 -101 Q 30 -96 24 -95 Q 0 -103 -24 -95 Q -30 -96 -25 -101 Z', '#0d2a28')}${el(0, -108, 4, 4, P.apricot)}</g>`;
+export const cap = `<g>${pa('M -23 -100 C -22 -116 22 -116 23 -100 Q 0 -107 -23 -100 Z', INK)}${pa('M -25 -101 Q 0 -112 25 -101 Q 30 -96 24 -95 Q 0 -103 -24 -95 Q -30 -96 -25 -101 Z', '#0d2a28')}${el(0, -108, 4, 4, P.apricot)}</g>`;
 const GLASS = 'x="5" y="-194" width="84" height="74" rx="12"';
 
 export class Bus {

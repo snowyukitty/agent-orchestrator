@@ -42,6 +42,10 @@ const TO = 'sheep', FROG = 'frog';
 const rider = id => RIDERS.find(r => r.id === id);
 const plan = { aboard: ['sheep', 'beaver'], trip: null, timers: [], refused: 0, asked: 0, bubble: null, run: 0, called: false };
 const seen = { hero: true, page: !document.hidden };
+// Nobody is put out of the bus because the reader changed the language.
+const KEPT = 'agent-orchestrator.aboard';
+try { const kept = JSON.parse(sessionStorage.getItem(KEPT)); sessionStorage.removeItem(KEPT); if (Array.isArray(kept)) plan.aboard = RIDERS.map(r => r.id).filter(id => kept.includes(id)); } catch { /* the bus starts as always */ }
+addEventListener('click', (event) => { if (event.target.closest?.('.lang-menu a[hreflang]')) try { sessionStorage.setItem(KEPT, JSON.stringify(plan.aboard)); } catch { /* the bus starts as always */ } }, true);
 
 const stage = new Stage($('stage'), {
   board: id => board(id), alight: id => alight(id),
@@ -205,4 +209,4 @@ addEventListener('beforeprint', () => { unfolded = all('main details:not([open])
 addEventListener('afterprint', () => { for (const one of unfolded) one.open = false; unfolded = []; });
 
 // Letters first: the stage measures names, and the wrong font would cut them.
-await document.fonts?.ready; headline(h.short); measure(); say(h.how); hour(); missing(0); show(); clock();
+await document.fonts?.ready; headline(full() ? h.full : h.short); measure(); say(full() ? h.full : h.how); hour(); missing(0); show(); document.dispatchEvent(new Event('langsettled')); clock();

@@ -8,3 +8,9 @@ addEventListener('click', (event) => {
   const link = event.target.closest?.('.lang-menu a[hreflang]');
   if (link) try { localStorage.setItem('agent-orchestrator.lang', link.hreflang.split('-')[0]); } catch { /* the link still works */ }
 }, true);
+
+// The bus drives past while the page changes its language (crossing.js). In its windows: whoever page.js says is aboard.
+document.addEventListener('langcrossing', ({ detail: { light } }) => {
+  light.append(document.getElementById('passing').content.cloneNode(true));
+  try { const aboard = JSON.parse(sessionStorage.getItem('agent-orchestrator.aboard')); if (aboard) for (const seat of light.querySelectorAll('[data-rider]')) if (!aboard.includes(seat.dataset.rider)) seat.remove(); } catch { /* then everybody rides */ }
+});

@@ -6,6 +6,7 @@
 // same drawings to life.
 // ============================================================
 import * as A from './scene/art.js';
+import { cap } from './scene/bus.js';
 
 const { P, INK } = A;
 export const RIDERS = [{ id: 'sheep', kind: 'claude', tint: 2 }, { id: 'beaver', kind: 'codex', tint: 0 }, { id: 'frog', kind: 'grok', tint: 3 }];
@@ -32,6 +33,16 @@ const land = (w, h, road, k = 1) => A.pa(A.hill([[-20, road - 190 * k], [w * .28
 export const road = (w, y, h = 90) => `<rect y="${y - 40}" width="${w}" height="24" fill="var(--pave)"/><rect y="${y - 18}" width="${w}" height="${h}" fill="var(--road)"/><rect y="${y - 18}" width="${w}" height="${h}" fill="${A.sp('road')}"/>`
   + Array.from({ length: Math.ceil(w / 85) }, (_, i) => `<rect x="${i * 85 + 12}" y="${y + 40}" width="42" height="6" rx="3" fill="var(--dash)"/>`).join('');
 const bubble = (text, x, y, s = 1) => { const w = wide(text) * .86 + 40; return `<g transform="translate(${x} ${y}) scale(${s})"><path d="M ${16 - w / 2} -60 H ${w / 2 - 16} Q ${w / 2} -60 ${w / 2} -44 V -28 Q ${w / 2} -12 ${w / 2 - 16} -12 H 10 L -2 8 L -8 -12 H ${16 - w / 2} Q ${-w / 2} -12 ${-w / 2} -28 V -44 Q ${-w / 2} -60 ${16 - w / 2} -60 Z" fill="${P.cream}" stroke="${INK}" stroke-width="3.5"/><text y="-26" text-anchor="middle" font-size="27" fill="${INK}">${esc(text)}</text></g>`; };
+
+/** So near that the window holds only its side, from the roof to the road: it drives past while the page changes its language. */
+export const PASSING = { top: -219, tall: 214 };
+export function passing(c) {
+  const len = A.busLength(RIDERS.length), x = A.TAIL + RIDERS.length * A.WIN, cab = 'M 82 -190 H 138 Q 150 -190 153 -180 L 164 -126 H 82 Z';
+  const seats = RIDERS.map((r, i) => `<g transform="translate(${A.TAIL + i * A.WIN} 0)"><clipPath id="pp${i}"><rect x="5" y="-194" width="84" height="74" rx="12"/></clipPath><g clip-path="url(#pp${i})"><rect x="5" y="-194" width="84" height="74" rx="12" fill="var(--glass-off)"/><path d="M 24 -116 V -152 Q 24 -168 40 -168 H 54 Q 70 -168 70 -152 V -116 Z" fill="var(--seat)"/>`
+    + `<g data-rider="${r.id}"><rect x="5" y="-194" width="84" height="74" rx="12" fill="var(--glass)"/>${at(r.kind, r.tint, 47, -84, .92)}</g></g><rect x="5" y="-194" width="84" height="74" rx="12" fill="none" stroke="${INK}" stroke-width="4"/></g>`).join('');
+  return `<svg viewBox="-6 ${PASSING.top} ${len + 12} ${PASSING.tall}"><path d="M 14 -50 H ${len - 16} V 0 H 14 Z" fill="#2a1d4b"/>${A.busBody(len)}<g transform="translate(${x} 0)"><clipPath id="ppc"><path d="${cab}"/></clipPath><g clip-path="url(#ppc)"><g transform="translate(114 -92) scale(.8)">${A.animal('shell', P.apricot)}${cap}</g><ellipse cx="128" cy="-134" rx="17" ry="6" transform="rotate(-16 128 -134)" fill="none" stroke="${INK}" stroke-width="4.5"/></g><path d="${cab}" fill="none" stroke="${INK}" stroke-width="4"/>${A.door(0)}</g>${seats}`
+    + `<text x="${A.TAIL + RIDERS.length * A.WIN / 2}" y="-63" text-anchor="middle" font-size="44" fill="${INK}">${esc(c.label)}</text>${A.wheel(74)}${A.wheel(len - 66)}</svg>`;
+}
 
 /** Two are back, the frog is not. The page without a script, the card, the poster. */
 export function poster(c, { w = 1440, h = 620, road: y = h - 110, bus: s = 1.28, frog = 2.3, frogX = 250, frogY = y + 8, back, k = 1, air = '#fbe2a6' } = {}) {

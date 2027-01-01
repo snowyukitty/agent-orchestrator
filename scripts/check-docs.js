@@ -61,8 +61,12 @@ const styles = read('docs/site/page.css');
 const scripts = fs.existsSync(path.join(DOCS, 'site')) ? fs.readdirSync(path.join(DOCS, 'site'), { recursive: true }).filter(file => String(file).endsWith('.js')).map(file => read(`docs/site/${String(file).replaceAll('\\', '/')}`)).join('\n') : '';
 // Two things are allowed, and only these: the English page may ask its own host for the country (entry.js), and one
 // key keeps the language somebody picked (entry.js reads it, start.js writes it). The foot of the page says both.
+// Besides, a change of language hands two notes to the page that comes next, in this tab only, and that page throws them
+// away: where the reader was (crossing.js) and who was on the bus (page.js; start.js looks at it too). Nothing stays.
 const ENTRY = "fetch('/cdn-cgi/trace', { signal: AbortSignal.timeout(1000), credentials: 'omit' })", KEY = 'agent-orchestrator.lang';
-const allowed = [[ENTRY, 1], [`localStorage.getItem('${KEY}')`, 1], [`localStorage.setItem('${KEY}', link.hreflang.split('-')[0])`, 1]];
+const allowed = [[ENTRY, 1], [`localStorage.getItem('${KEY}')`, 1], [`localStorage.setItem('${KEY}', link.hreflang.split('-')[0])`, 1],
+  ['sessionStorage.getItem(KEY)', 1], ['sessionStorage.setItem(KEY, JSON.stringify(v))', 1], ['sessionStorage.removeItem(KEY)', 1],
+  ['sessionStorage.getItem(KEPT)', 1], ['sessionStorage.setItem(KEPT, JSON.stringify(plan.aboard))', 1], ['sessionStorage.removeItem(KEPT)', 1], ["sessionStorage.getItem('agent-orchestrator.aboard')", 1]];
 let others = scripts;
 for (const [part, times] of allowed) { if (scripts.split(part).length - 1 !== times) fail(`docs/site must hold “${part}” exactly ${times} time(s)`); others = others.replaceAll(part, ''); }
 const networkPatterns = [

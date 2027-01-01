@@ -1,0 +1,14 @@
+/* After the choice: the bus drives past, so near that it fills the window, and behind it the page is in the other language.
+   The edge between the two pages is always behind the bus. crossing.js keeps the reader's place and makes the layer; start.js puts the bus in it. */
+@property --lang-seam { syntax: "<length>"; inherits: true; initial-value: 0px; }
+.lang-crossing { --bus-tall: 104lvh; --bus-long: calc(var(--bus-tall) * 578 / 214); --bus-time: 1.7s;
+  --bus-gait: linear(0, 0.1, 0.195, 0.279, 0.349, 0.404, 0.445, 0.475, 0.5, 0.525, 0.555, 0.596, 0.651, 0.721, 0.805, 0.9, 1); }
+.lang-light { inset: -2lvh auto auto 0 !important; width: var(--bus-long); height: var(--bus-tall); } .lang-light svg { width: 100%; height: 100%; max-width: none; }
+.lang-light text { font-family: "Barlow Condensed", "Names ja", "Names zh", sans-serif; } .lang-light .wheel { transform-box: fill-box; transform-origin: center; animation: lang-wheel .55s linear infinite; }
+.lang-crossing .lang-list { view-transition-name: none !important; } .lang-leaving .lang-list [aria-current]::after { animation: none; }
+.lang-crossing::view-transition-group(root), .lang-crossing::view-transition-old(root), .lang-crossing::view-transition-new(root), .lang-crossing::view-transition-new(lang-light) { animation: none; mix-blend-mode: normal; }
+.lang-crossing::view-transition-new(root) { animation: lang-seam var(--bus-time) var(--bus-gait) both; mask-image: linear-gradient(90deg, #000 var(--lang-seam), #0000 0); }
+.lang-crossing::view-transition-group(lang-light) { animation: lang-bus var(--bus-time) var(--bus-gait) both; }
+@keyframes lang-wheel { to { transform: rotate(1turn); } }
+@keyframes lang-bus { from { transform: translate(calc(-1 * var(--bus-long)), -2lvh); } to { transform: translate(100vw, -2lvh); } }
+@keyframes lang-seam { from { --lang-seam: calc(var(--bus-long) * -.56); } to { --lang-seam: calc(100vw + var(--bus-long) * .44); } }
