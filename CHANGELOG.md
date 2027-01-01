@@ -11,6 +11,10 @@ the product story; this file keeps the history.
 - **Clearer drawings.** The printed dots now stay at the shaded edge of a shape
   instead of covering it, and the frog is a deeper green than the hills, so a
   small picture of the stop still reads.
+- **Another language, and nobody put off the bus.** On the page, the little bus
+  in the language menu leaves its stop and comes to you, and through its
+  windscreen you see the page in the language you chose. You stay at the
+  paragraph you were reading, and the frog stays aboard.
 - **Sharper pictures on the page.** The close-ups of the window are taken with
   three pixels to one, so they stay sharp on a phone.
 

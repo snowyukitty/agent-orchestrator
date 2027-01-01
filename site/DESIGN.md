@@ -15,6 +15,11 @@ because the page runs the app's own stage; the pictures prove it.
   2026-12-25 and looked at: real pictures lead, the drawings stand beside them,
   and each says something the picture cannot. hitohira-hana was captured the same
   way and only skimmed; the other two favourites were not opened.
+- **Changing language:** the bus that stands in the menu does it. It comes to the
+  reader and shows the other page through its windscreen; nothing else drives in
+  to hide the change. Aboard are the riders the reader put there. A press skips
+  it, and with less motion, or in a browser that cannot draw it, the page just
+  changes, at the same paragraph.
 
 ## Judged first, then scanned
 
