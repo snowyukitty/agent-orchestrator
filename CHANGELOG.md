@@ -5,6 +5,11 @@ the product story; this file keeps the history.
 
 ## Unreleased
 
+- **The last stop.** The page ends where the bus does: a stop sign says who made
+  this, with two ways to reach them, and the driver lives beside it. The page for
+  a wrong address says the same in one line.
+- **First visits.** Japan reads Japanese, everywhere else English; a choice in the
+  menu is kept as before.
 - **A new icon.** A tortoise in a driver's cap carries the bus on his back and
   waits: two windows are lit, the third is still empty. The tray now uses the
   drawing made for its size.

@@ -12,6 +12,7 @@ import { createHash } from 'node:crypto';
 import * as A from '../src/js/scene/art.js';
 import { at, bus, road } from './pictures.mjs';
 import { languageMenu } from './menu/menu.mjs';
+import { signed } from './foot.mjs';
 
 const { P, INK } = A;
 
@@ -59,9 +60,10 @@ h1:is(:lang(ja), :lang(zh-Hant)) { font-weight: 900; font-size: clamp(min(1.75re
 .scene { display: block; width: 100%; height: 460px; overflow: visible; pointer-events: none; }
 html:not(.js) .lang-menu { display: none; }
 .js body { height: 100svh; min-height: 600px; display: flex; flex-direction: column; position: relative; } .js article { padding-bottom: 14px; } .js .scene { flex: 1 1 0; min-height: 0; }
-.js .home { position: absolute; z-index: 3; left: 50%; translate: -50%; bottom: max(22px, 3.4svh); margin: 0; white-space: nowrap; background: #fffaec; color: ${INK}; } .js .home:hover { background: #c6ea9f; } .js main { position: static; }
+.js .home { position: absolute; z-index: 3; left: 50%; translate: -50%; bottom: max(64px, calc(3.4svh + 42px)); margin: 0; white-space: nowrap; background: #fffaec; color: ${INK}; } .js .home:hover { background: #c6ea9f; } .js main { position: static; }
+footer { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 22px; padding: 4px 20px; line-height: 44px; font-size: 1rem; background: #5a3a78; color: #fff8e6; } footer a { color: inherit; min-width: 44px; text-align: center; text-decoration-thickness: 2px; text-underline-offset: 5px; } .js footer { position: absolute; z-index: 3; inset: auto 0 6px; padding-block: 0; background: none; } footer a:focus-visible { outline-color: #ffbf80; outline-offset: -4px; }
 .tongue { stroke-dasharray: 100 200; animation: lick 5s ease-in-out infinite; } @keyframes lick { 0%, 62%, 100% { stroke-dashoffset: 0; } 70%, 76% { stroke-dashoffset: 100; opacity: 1; } 77%, 80% { stroke-dashoffset: 101; } 88% { stroke-dashoffset: 0; } }
-@media (max-height: 520px) and (min-width: 600px) { .js body { min-height: 340px; } .extra { display: none; } .js article { width: 52%; text-align: left; padding: 0; } .js article p { margin-left: 0; font-size: 1rem; } .js h1 { font-size: 1.7rem; } .js .scene { position: absolute; left: 50%; bottom: 0; width: 50%; height: calc(100% - 62px); min-height: 0; } .js .home { left: clamp(20px, 5vw, 72px); translate: none; bottom: 16px; } }
+@media (max-height: 520px) and (min-width: 600px) { .js body { min-height: 340px; } .extra { display: none; } .js article { width: 52%; text-align: left; padding: 0; } .js article p { margin-left: 0; font-size: 1rem; } .js h1 { font-size: 1.7rem; } .js .scene { position: absolute; left: 50%; bottom: 0; width: 50%; height: calc(100% - 62px); min-height: 0; } .js .home { left: clamp(20px, 5vw, 72px); translate: none; bottom: 58px; } .js footer { justify-content: start; padding-inline: clamp(20px, 5vw, 72px); } }
 @media (prefers-reduced-motion: reduce) { .tongue { animation: none; } }
 @media (forced-colors: active) { .home, .lang-menu summary { border: 2px solid ButtonBorder; } }
 `;
@@ -108,6 +110,7 @@ export function lost({ langs, site, icon, menuCss, menuScript, esc, flow, plain 
 <article lang="${l.lang}" data-code="${l.code}" data-title="${esc(title(l))}" data-hint="${esc(l.langs)}"><small>404</small><h1>${flow(l.lost.h)}</h1><p>${flow(l.lost.p)}</p><a class="home" href="${site}${to(l)}" data-to="${to(l)}">${esc(l.lost.home)}</a></article>`).join('')}
 </main>
 ${scene()}
+${signed()}
 </body>
 </html>
 `;

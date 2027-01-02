@@ -13,7 +13,6 @@
 // src/js/cast.mjs, the one place that holds them.
 // ============================================================
 export const REPO = 'https://github.com/snowyukitty/agent-orchestrator';
-export const MAKER = 'https://github.com/snowyukitty';
 export const SITE = 'https://snowyukitty.github.io/agent-orchestrator/';
 
 export const COPY = {
@@ -131,7 +130,7 @@ export const COPY = {
       guide: 'Getting started, on GitHub',
     },
     lost: { h: 'That’s not a bus stop. It’s a lollipop.', p: 'The frog has been waiting here since breakfast. The page you wanted isn’t on this road either.', home: 'Back to the real stop' },
-    foot: { fonts: 'Lettering: Barlow, under the SIL Open Font License.', none: 'No cookies. No trackers. One frog.', entry: 'On a first visit, the page may ask its own host which country you’re in, to pick a language. If you pick one yourself, only this browser remembers it.' },
+    foot: { fonts: 'Lettering: Barlow, under the SIL Open Font License.', stop: 'Last stop', lives: 'This is where the driver lives.', open: 'open all night', read: 'somebody reads it', none: 'No cookies. No trackers. One frog.', entry: 'On a first visit, the page may ask its own host which country you’re in, to pick a language. If you pick one yourself, only this browser remembers it.' },
   },
 
   ja: {
@@ -248,7 +247,7 @@ export const COPY = {
       guide: 'はじめかた（英語、GitHub）',
     },
     lost: { h: 'それ、|バス停じゃなくて、|飴です。', p: 'カエルは|朝からここで|待っています。|お探しのページも、|この道には|ありません。', home: '本物のバス停へ戻る' },
-    foot: { fonts: '書体：Barlow、Noto Sans JP（SIL Open Font License）。', none: 'Cookie なし、追跡なし。カエル、一匹。', entry: '初めて開いたときは、言語を選ぶために、このページの配信元に国を問い合わせることがあります。自分で選んだ言語は、このブラウザーだけが覚えています。' },
+    foot: { fonts: '書体：Barlow、Noto Sans JP（SIL Open Font License）。', stop: '終点', lives: '運転手は、ここに住んでいます。', open: '一晩中あいています', read: '読んでいます', none: 'Cookie なし、追跡なし。カエル、一匹。', entry: '初めて開いたときは、言語を選ぶために、このページの配信元に国を問い合わせることがあります。自分で選んだ言語は、このブラウザーだけが覚えています。' },
   },
 
   'zh-Hant': {
@@ -365,6 +364,6 @@ export const COPY = {
       guide: '開始使用（英文，GitHub）',
     },
     lost: { h: '這不是站牌，是棒棒糖。', p: '青蛙從早上等到現在。你要找的頁面，也不在這條路上。', home: '回到真的站牌' },
-    foot: { fonts: '字體：Barlow、Noto Sans TC（SIL Open Font License）。', none: '沒有 cookie，沒有追蹤，有一隻青蛙。', entry: '第一次打開時，頁面可能會向自己的主機詢問你在哪個國家，好選擇語言。你自己選過的語言，只有這個瀏覽器會記得。' },
+    foot: { fonts: '字體：Barlow、Noto Sans TC（SIL Open Font License）。', stop: '終點站', lives: '司機就住在這裡。', open: '整夜不關', read: '真的有人會看', none: '沒有 cookie，沒有追蹤，有一隻青蛙。', entry: '第一次打開時，頁面可能會向自己的主機詢問你在哪個國家，好選擇語言。你自己選過的語言，只有這個瀏覽器會記得。' },
   },
 };

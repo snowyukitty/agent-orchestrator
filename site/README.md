@@ -13,6 +13,7 @@ One page, three languages, no framework, and no request to any other site.
 | `menu/` | The language menu: `langswitch.js` and `langswitch.css` are its behaviour and layout, shared by several sites and never edited here; `route.css` draws the sign on the roof and the route, with the bus at the language in use; after a choice `crossing.js`, shared as well, keeps the paragraph being read where it is, and `crossing.css` lets the bus of the menu leave its stop and come to the reader, who looks out through its windscreen, over whoever is aboard, at the page in the other language; `menu.mjs` is the markup, for the page and `404.html` |
 | `entry.js` | Which language a first visit to the root address opens in |
 | `lost.mjs` | `404.html`: one file for any wrong address, at any depth, on both hosts; everything is inside it |
+| `foot.mjs`, `foot.css` | The last stop: who made this, on GitHub and by mail. `404.html` has the same in one line |
 | `icon/` | The app's icon, the tortoise who carries the bus, with its IconFlow contract and receipt, the built files in `out/`, and the case of the snowflake it replaced |
 | `window/` | The real window in each language, whole and as the part a phone shows, from `npm run pictures:window` |
 | `DESIGN.md` | Why the page looks like this, what it learned from, and its proof record |
@@ -25,8 +26,8 @@ app's stage and the app's rules with made-up events, and it says so.
 
 ## First visit
 
-The root address opens in the reader's saved choice, else in Japanese from Japan and in Traditional Chinese from
-Taiwan, else in English. A link to a language, and `?lang=en`, opens as linked. The country comes from
+The root address opens in the reader's saved choice, else in Japanese from Japan,
+else in English. A link to a language, and `?lang=en`, opens as linked. The country comes from
 `/cdn-cgi/trace`, which only Cloudflare answers, so this works on the mirror. **GitHub Pages gives no country:
 there a first visit always opens in English**, and only a saved choice changes that. The foot of the page tells
 readers about both; keep that sentence true when this changes.

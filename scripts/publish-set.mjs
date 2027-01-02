@@ -29,7 +29,8 @@ const SHAPES = [
   [/[A-Za-z]:(?:\\\\|\\|\/)(?!(?:\\\\|\\|\/)|Work\b|work\b|Samples\b|Users(?:\\\\|\\)<you>)[\w.<]/g, 'a path from somebody’s computer'],
   [/\/(?:Users|home)\/[a-z]/gi, 'a home folder'],
   [/\bsnowy-[a-z]+/gi, 'a private machine or project name'],
-  [/[\w.+-]+@(?!(?:latest|types|electron)\b)[\w-]+\.(?:com|net|org|dev|io|jp|tw)\b/gi, 'an e-mail address'],
+  // The one address its owner put at the foot of the page (site/foot.mjs) may be there; no other may.
+  [/(?<![\w.+-])(?!ethosnowy@gmail\.com\b)[\w.+-]+@(?!(?:latest|types|electron)\b)[\w-]+\.(?:com|net|org|dev|io|jp|tw)\b/gi, 'an e-mail address'],
   [/\b(?:sk-[\w-]{16,}|gh[pousr]_\w{20,}|github_pat_\w+|AKIA[0-9A-Z]{16}|AIza[\w-]{30,}|xox[abprs]-[\w-]+)|-----BEGIN [A-Z ]*PRIVATE KEY|\beyJ[\w-]{10,}\.eyJ/g, 'a secret'],
   [/\b(?:10|192\.168|172\.(?:1[6-9]|2\d|3[01])|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7]))(?:\.\d{1,3}){2,3}\b/g, 'a private network address'],
 ];

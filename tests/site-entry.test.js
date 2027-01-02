@@ -21,10 +21,9 @@ async function visit(address, { saved = null, country = null, act = null, chosen
 }
 const MIRROR = 'https://pages.example/', GITHUB = 'https://someone.github.io/agent-orchestrator/';
 
-test('a first visit goes by the country: Japan, Taiwan, and English for everyone else', async () => {
+test('a first visit goes by the country: Japanese from Japan, and English for everyone else', async () => {
   assert.equal((await visit(`${MIRROR}?from=x#desk`, { country: 'JP' })).went, `${MIRROR}ja/?from=x#desk`);
-  assert.equal((await visit(MIRROR, { country: 'TW' })).went, `${MIRROR}zh-Hant/`);
-  for (const country of ['US', 'CN', 'HK', 'XX', null, 'fails']) assert.equal((await visit(MIRROR, { country })).went, null, String(country));
+  for (const country of ['US', 'TW', 'CN', 'HK', 'XX', null, 'fails']) assert.equal((await visit(MIRROR, { country })).went, null, String(country));
 });
 
 test('a saved choice comes first and nobody is asked', async () => {

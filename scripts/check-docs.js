@@ -12,6 +12,8 @@ const crypto = require('crypto');
 const ROOT = path.join(__dirname, '..');
 const DOCS = path.join(ROOT, 'docs');
 const SITE = 'https://snowyukitty.github.io/agent-orchestrator/';
+// Who made it: the same two links at the foot of every page, 404.html too. Nothing else may lead away from the project.
+const SIGNED = ['https://github.com/snowyukitty', 'mailto:ethosnowy@gmail.com?subject=Agent%20Orchestrator'];
 const PAGES = { en: '', ja: 'ja/', 'zh-Hant': 'zh-Hant/' };
 
 const failures = [];
@@ -88,6 +90,7 @@ for (const [lang, dir] of Object.entries(PAGES)) {
   for (const name of SHOTS) must(`site/window/${lang}-${name}.webp" width="1920"`, `show the real window (${name})`);
   must('href="#now"', 'say near the top what a visitor can do today');
   must(`<link rel="canonical" href="${SITE}${dir}">`, 'keep its canonical address');
+  for (const end of ['© Snowy', ...SIGNED.map(to => `href="${to}"`)]) must(end, 'say at its foot who made it');
   for (const [other, at] of Object.entries(PAGES)) must(`hreflang="${other}" href="${SITE}${at}"`, `point at its ${other} version`);
   must(`<meta property="og:image" content="${SITE}site/card-${lang}.png">`, 'use its own card');
   must('href="https://github.com/snowyukitty/agent-orchestrator"', 'link to the project');
@@ -108,7 +111,7 @@ for (const [lang, dir] of Object.entries(PAGES)) {
   for (const [, reference] of html.matchAll(/\s(?:href|src)="([^"]+)"/g)) {
     references += 1;
     if (reference.startsWith('#')) { if (!ids.has(decodeURIComponent(reference.slice(1)))) fail(`${name}: missing anchor target: ${reference}`); continue; }
-    if (/^https:\/\/github\.com\/snowyukitty\/agent-orchestrator/.test(reference) || reference.startsWith(SITE) || reference === 'https://github.com/snowyukitty') continue;
+    if (/^https:\/\/github\.com\/snowyukitty\/agent-orchestrator/.test(reference) || reference.startsWith(SITE) || SIGNED.includes(reference)) continue;
     if (/^[a-z][a-z\d+.-]*:/i.test(reference)) { fail(`${name}: unsupported external reference: ${reference}`); continue; }
     const resolved = path.resolve(DOCS, dir, reference.split(/[?#]/, 1)[0]), relative = path.relative(DOCS, resolved);
     if (relative.startsWith('..') || path.isAbsolute(relative)) fail(`${name}: reference escapes docs/: ${reference}`);
@@ -121,8 +124,8 @@ for (const [lang, dir] of Object.entries(PAGES)) {
   const name = 'docs/404.html', html = read(name).replace(/\r\n?/g, '\n'), // a browser reads line endings this way before it hashes
     script = html.match(/<script>([\s\S]*?)<\/script>/)?.[1] || '';
   if (!html.includes(`script-src 'sha256-${crypto.createHash('sha256').update(script).digest('base64')}'`)) fail(`${name}: its content policy must name exactly its own script`);
-  for (const part of ["default-src 'none'", 'name="robots" content="noindex"', 'href="data:image/svg+xml;base64,']) if (!html.includes(part)) fail(`${name} must keep ${part}`);
-  for (const [, reference] of html.matchAll(/\s(?:href|src)="([^"]+)"/g)) if (!reference.startsWith('data:') && !Object.values(PAGES).some(dir => reference === `${SITE}${dir || '?lang=en'}`)) fail(`${name}: works at one depth only, or leaves the site: ${reference.slice(0, 60)}`);
+  for (const part of ["default-src 'none'", 'name="robots" content="noindex"', 'href="data:image/svg+xml;base64,', '© Snowy', ...SIGNED.map(to => `href="${to}"`)]) if (!html.includes(part)) fail(`${name} must keep ${part}`);
+  for (const [, reference] of html.matchAll(/\s(?:href|src)="([^"]+)"/g)) if (!reference.startsWith('data:') && !SIGNED.includes(reference) && !Object.values(PAGES).some(dir => reference === `${SITE}${dir || '?lang=en'}`)) fail(`${name}: works at one depth only, or leaves the site: ${reference.slice(0, 60)}`);
   for (const lang of Object.keys(PAGES)) if (!new RegExp(`<article lang="${lang}"(?![^>]*hidden)[^>]*>.*<h1>.*class="home" href="https://`).test(html)) fail(`${name} must say it in ${lang}, with a way home, without a script`);
   let rest = script; for (const part of [`localStorage.getItem('${KEY}')`, `localStorage.setItem('${KEY}', now)`]) { if (script.split(part).length !== 2) fail(`${name} must hold “${part}” once`); rest = rest.replace(part, ''); }
   for (const [pattern, label] of networkPatterns) if (pattern.test(rest)) fail(`${name} must not use ${label}`);
